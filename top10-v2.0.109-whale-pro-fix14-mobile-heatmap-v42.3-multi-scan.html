@@ -2118,7 +2118,7 @@ for(let y423=22;y423<=205-3*step423;y423++){
  const cost423=overlap423*100+Math.abs(y423-(py-12));
  if(cost423<bestCost423){bestCost423=cost423;bestY423=y423;}
 }
-if(bot>top){out+=seg(lastX,top,endX,top,'#ffce72',true)+seg(lastX,bot,endX,bot,'#ffce72',true);}
+/* V42.3: hide both horizontal pullback boundaries; keep fill, projection and H/C/L. */
 if(Number.isFinite(py)&&Number.isFinite(textX423)&&textX423>lastX+4){
  out+='<g class="pullback-label423" pointer-events="none">';
  for(const [i423,t423] of pbRows423.entries())out+='<text x="'+textX423+'" y="'+(bestY423+i423*step423)+'" text-anchor="start" fill="#ffce72" stroke="#142237" stroke-width="2" paint-order="stroke" font-size="'+font423+'" font-weight="'+(i423===0?700:500)+'">'+t423+'</text>';
