@@ -72,7 +72,7 @@ window.patternRadar431 = function engine(raw,now=Date.now()){
    if(C(i)>lv+atr*.18&&C(i-1)<=level(i-1)+atr*.18&&vol>0&&o.v/vol>=1.30&&strength>=.20&&closePos>=.65){hit=i;rv=o.v/vol;body=strength;break}
   }
   const entry=hit>=0?level(hit):pivot,target=entry+height;
-  if(d*sl<=0||d*target<=0||entry-sl<=0||height/(entry-sl)<1.2)return;
+  if(d*sl<=0||d*target<=0||entry-sl<=0||height/(entry-sl)<.65)return;
   let retest=-1;
   if(hit>=0){
    for(let i=hit+1;i<=n;i++){if(L(i)<=sl||H(i)>=target||C(i)<entry-atr*.35)return;if(i>hit&&L(i)<=entry+atr*.25&&L(i)>=entry-atr*.45&&C(i)>=entry+atr*.08&&d*(a[i].c-a[i].o)>0)retest=i}
