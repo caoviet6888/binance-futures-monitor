@@ -77,19 +77,20 @@ window.patternRadar433 = function engine(raw,now=Date.now()){
   }
   const entry=hit>=0?level(hit):pivot,target=entry+height;
   if(d*sl<=0||d*target<=0||entry-sl<=0||height/(entry-sl)<.65)return;
+  const unconfirmed=hit<0&&C(n)>pivot+atr*.18&&!!evidence&&C(n)<=pivot+atr*.65;
   let retest=-1;
   if(hit>=0){
    for(let i=hit+1;i<=n;i++){if(L(i)<=sl||H(i)>=target||C(i)<entry-atr*.35)return;if(i>hit&&L(i)<=entry+atr*.25&&L(i)>=entry-atr*.45&&C(i)>=entry+atr*.08&&d*(a[i].c-a[i].o)>0)retest=i}
    if(C(n)<entry-atr*.20)return;
-  }else if(C(n)<stop||C(n)>pivot+atr*.18||pivot-C(n)>Math.min(height*.85,atr*(evidence?5:3)))return;
+  }else if(C(n)<stop||(C(n)>pivot+atr*.18&&!unconfirmed)||pivot-C(n)>Math.min(height*.85,atr*(evidence?5:3)))return;
   const proximity=clamp(1-Math.abs(C(n)-(hit>=0?entry:pivot))/Math.max(atr*3,height*.5));
   const volScore=hit>=0?clamp(rv/2):clamp((1.25-volRatio)/.65);
   const complete=clamp(span/24)*(.6+.4*proximity);
   const parts=[25*geometry,20*contacts,15*prior,15*volScore,10*contraction,hit>=0?10*clamp(.55+body*.45):0,5*complete];
   const score=Math.round(Math.min(99,parts.reduce((t,v)=>t+v,0)));
   if(!Number.isFinite(score)||score<45)return;
-  const state=hit>=0?(retest>=0?'RETEST':'BREAKOUT'):proximity>=.70&&geometry>=.70&&contacts>=.45?'READY':'FORMING';
-  const item={label,family,d,start,end,atr,requiredRV:rule[3],startTime:a[start].t,endTime:a[end].t,hitTime:hit>=0?a[hit].t:null,hitClose:hit>=0?a[hit].c:null,pivot:d*entry,target:d*target,sl:d*sl,score,state,hit,retest,rv,rr:height/(entry-sl),parts:parts.map(v=>Math.round(v*10)/10),scale:span>=60?'LỚN':span>=30?'VỪA':'NHỎ',touches:contactPoints.length,span,lines:lines.map(x=>({i:x.i,j:x.j,v:d*x.v,w:d*x.w})),last:a[n].t};
+  const state=hit>=0?(retest>=0?'RETEST':'BREAKOUT'):unconfirmed?'FORMING':proximity>=.70&&geometry>=.70&&contacts>=.45?'READY':'FORMING';
+  const item={label,family,d,start,end,atr,unconfirmed,requiredRV:rule[3],startTime:a[start].t,endTime:a[end].t,hitTime:hit>=0?a[hit].t:null,hitClose:hit>=0?a[hit].c:null,pivot:d*entry,target:d*target,sl:d*sl,score,state,hit,retest,rv,rr:height/(entry-sl),parts:parts.map(v=>Math.round(v*10)/10),scale:span>=60?'LỚN':span>=30?'VỪA':'NHỎ',touches:contactPoints.length,span,lines:lines.map(x=>({i:x.i,j:x.j,v:d*x.v,w:d*x.w})),last:a[n].t};
   item.swings=contactPoints.map(p=>({i:p.i,v:d*p.v}));
   if(!item.lines.length)item.lines=[{i:start,j:n,v:d*pivot,w:d*pivot},{i:start,j:n,v:d*stop,w:d*stop}];
   const k=label+'|'+d+'|'+item.scale,old=rows.get(k);if(!old||rank[state]*100+score>rank[old.state]*100+old.score)rows.set(k,item);
