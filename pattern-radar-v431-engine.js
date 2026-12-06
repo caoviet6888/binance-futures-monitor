@@ -84,7 +84,7 @@ window.patternRadar431 = function engine(raw,now=Date.now()){
   const parts=[25*geometry,20*contacts,15*prior,15*volScore,10*contraction,hit>=0?10*clamp(.55+body*.45):0,5*complete];
   const score=Math.round(Math.min(99,parts.reduce((t,v)=>t+v,0)));
   if(score<48)return;
-  const state=hit>=0?(retest>=0?'RETEST':'BREAKOUT'):proximity>=.70&&geometry>=.70&&contacts>=.55?'READY':'FORMING';
+  const state=hit>=0?(retest>=0?'RETEST':'BREAKOUT'):proximity>=.70&&geometry>=.70&&contacts>=.45?'READY':'FORMING';
   const item={label,d,start,end,pivot:d*entry,target:d*target,sl:d*sl,score,state,hit,retest,rv,rr:height/(entry-sl),parts:parts.map(v=>Math.round(v*10)/10),scale:span>=60?'LỚN':span>=30?'VỪA':'NHỎ',touches:contactPoints.length,span,lines:lines.map(x=>({i:x.i,j:x.j,v:d*x.v,w:d*x.w})),last:a[n].t};
   if(!item.lines.length)item.lines=[{i:start,j:n,v:d*pivot,w:d*pivot},{i:start,j:n,v:d*stop,w:d*stop}];
   const k=label+'|'+d,old=rows.get(k);if(!old||rank[state]*100+score>rank[old.state]*100+old.score)rows.set(k,item);
