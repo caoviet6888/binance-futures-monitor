@@ -3852,4 +3852,4 @@ const broken=d*(p-root)<-A*.25;if(broken)return {mode:'broken'};
 const pull=best.v,barriers=zones.filter(z=>d>0?z.side==='KC'&&z.p>p:z.side==='HT'&&z.p<p).map(z=>z.p),raw=p+d*Math.min(A*1.8,Math.max(A*.5,median*future*.55)),target=barriers.length?(d>0?Math.min(raw,...barriers):Math.max(raw,...barriers)):raw;
 return {mode:confirmedWeak?'pullback':'watch',p,pull,target,low:pull-A*.25,high:pull+A*.25,continuation:!against&&d*(e9.at(-1)-m)>0,confirmed:cvdKnown&&d*cvd>0&&d*(hist.at(-1)-hist.at(-2))>0&&d*(p-cl.at(-2))>0&&Math.abs(p-pull)<=A*.5};
 };</script>
-<script src="pattern-radar-v433-engine.js?v=1"></script><script src="pattern-radar-v433-ledger.js?v=1"></script><script src="pattern-radar-v433-ui.js?v=1"></script>
+<script src="pattern-radar-v433-engine.js?v=2"></script><script src="pattern-radar-v433-ledger.js?v=2"></script><script src="pattern-radar-v433-ui.js?v=2"></script>
