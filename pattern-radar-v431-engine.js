@@ -10,7 +10,7 @@ window.patternRadar431 = function engine(raw,now=Date.now()){
  for(const d of [1,-1]){
  const H=i=>d===1?a[i].h:-a[i].l,L=i=>d===1?a[i].l:-a[i].h,C=i=>d*a[i].c;
  const max=(i,j)=>Math.max(...a.slice(i,j+1).map(x=>d===1?x.h:-x.l)),min=(i,j)=>Math.min(...a.slice(i,j+1).map(x=>d===1?x.l:-x.h));
- const swings=[];for(let i=3;i<=n-3;i++){let h=true,l=true;for(let j=i-3;j<=i+3;j++)if(j!==i){if(H(i)<=H(j))h=false;if(L(i)>=L(j))l=false}if(h!==l){const p={i,v:h?H(i):L(i),h};const q=swings.at(-1);if(q?.h===p.h){if(h?p.v>q.v:p.v<q.v)swings[swings.length-1]=p}else swings.push(p)}}
+ const swings=[];for(let i=3;i<=n-3;i++){let h=true,l=true;for(let j=i-3;j<=i+3;j++)if(j!==i){if(H(i)<H(j)||(H(i)===H(j)&&j>i))h=false;if(L(i)>L(j)||(L(i)===L(j)&&j>i))l=false}if(h!==l){const p={i,v:h?H(i):L(i),h};const q=swings.at(-1);if(q?.h===p.h){if(h?p.v>q.v:p.v<q.v)swings[swings.length-1]=p}else swings.push(p)}}
  const flat=v=>Math.max(...v)-Math.min(...v)<=tol*1.7;
  const name=(l,s)=>d===1?l:s;
  function add(label,start,end,pivot,stop,height,quality,lines=[],sweep=false){
