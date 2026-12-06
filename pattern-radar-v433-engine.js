@@ -174,7 +174,7 @@ window.patternRadar433 = function engine(raw,now=Date.now()){
     const hv=vol(rimEnd+1,end)/Math.max(1e-12,vol(start,rimEnd)),hc=clamp((1.25-hv)/.65);
     const evidence=ev(q,[...points,pp(lo,false),pp(hi,true)],hc,prior,end);
     add(name('Cốc tay cầm','Cốc tay cầm ngược'),start,end,rim,hl,depth,79,[],evidence);
-    if(hh<rim-atr*.35&&hi>lo)add(name('Cheat Pivot','Cheat Pivot giảm'),start,end,hh,hl,depth*.8,72,[],evidence);
+    const cheatHigh=top(lo+1,end),cheat=H(cheatHigh);if(cheat<rim-atr*.35&&cheat-hl>=atr*.5)add(name('Cheat Pivot','Cheat Pivot giảm'),start,end,cheat,hl,depth*.8,72,[],ev(q,[...points,pp(lo,false),pp(cheatHigh,true)],hc,prior,end));
    }
   }
  }
@@ -184,12 +184,12 @@ window.patternRadar433 = function engine(raw,now=Date.now()){
   if(lows.length<2)continue;
   const floor=avg(lows.map(p=>p.v)),start=lows[0].i-3,ceiling=max(start,sweep-1),width=ceiling-floor;
   if(start<12||width<atr*3||Math.max(...lows.map(p=>p.v))-Math.min(...lows.map(p=>p.v))>Math.max(tol*2,width*.12))continue;
-  if(L(sweep)>=floor-atr*.12||floor-L(sweep)>Math.min(width*.4,atr*4))continue;
+  if(L(sweep)>=floor-Math.max(atr*.10,width*.015)||floor-L(sweep)>Math.min(width*.4,atr*4))continue;
   let reclaim=-1;for(let j=sweep;j<=Math.min(n-1,sweep+3);j++)if(C(j)>=floor+atr*.1){reclaim=j;break}
   if(reclaim<0||min(sweep+1,n-1)<L(sweep)-tol*.2)continue;
-  const pivot=Math.max(H(reclaim),floor+atr*.35),stop=L(sweep),q=clamp(.85-(Math.max(...lows.map(p=>p.v))-Math.min(...lows.map(p=>p.v)))/width);
+  const pivot=Math.max(max(reclaim,Math.min(n-1,reclaim+2)),floor+atr*.35),stop=L(sweep),q=clamp(.85-(Math.max(...lows.map(p=>p.v))-Math.min(...lows.map(p=>p.v)))/width);
   const points=[...lows,pp(sweep,false),pp(reclaim,true)].sort((a,b)=>a.i-b.i);
-  add(name('Wyckoff Spring','Wyckoff UTAD'),start,reclaim,pivot,stop,Math.max(width*.75,pivot-stop),76,[],ev(q,points,clamp(1-band(reclaim,n-1)/Math.max(atr*2,1e-12)),.8,reclaim));
+  add(name('Wyckoff Spring','Wyckoff UTAD'),start,Math.min(n-1,reclaim+2),pivot,stop,Math.max(width*.75,pivot-stop),76,[],ev(q,points,clamp(1-band(reclaim,n-1)/Math.max(atr*2,1e-12)),.8,Math.min(n-1,reclaim+2)));
  }
  // Flags / pennants: identify an impulse before consolidation and fit both boundaries independently.
  for(const end of [n-1,n-2,n-4,n-6])for(const len of [12,16,20,24,28,32]){
@@ -216,12 +216,12 @@ window.patternRadar433 = function engine(raw,now=Date.now()){
   const ratio=bc/ab,sym=cd/ab,time=(B.i-A.i)/(Dp.i-Cp.i);
   if(ab<atr*2||ratio<.382||ratio>.886||sym<.85||sym>1.15||Dp.v>=B.v||time<.55||time>1.8||n-Dp.i>16)continue;
   const confirmed=Dp.i+3;if(confirmed>n-1)continue;
-  const pivot=max(Dp.i+1,confirmed),depth=cd*.618,q=clamp(1-Math.abs(1-sym)*2-Math.abs(1-time)*.15);
-  add(name('AB=CD tăng','AB=CD giảm'),A.i,confirmed,pivot,Dp.v,depth,77,[],ev(q,z,clamp(1-Math.abs(1-sym)*3),1,confirmed));
+  const pivot=max(Dp.i+1,Math.min(n-1,confirmed+2)),depth=cd*.618,q=clamp(1-Math.abs(1-sym)*2-Math.abs(1-time)*.15);
+  add(name('AB=CD tăng','AB=CD giảm'),A.i,Math.min(n-1,confirmed+2),pivot,Dp.v,depth,77,[],ev(q,z,clamp(1-Math.abs(1-sym)*3),1,Math.min(n-1,confirmed+2)));
  }
 
  }
  const sorted=[...rows.values()].sort((x,y)=>rank[y.state]-rank[x.state]||y.score-x.score||y.span-x.span),kept=[];
- for(const x of sorted){if(kept.some(y=>{const overlap=Math.max(0,Math.min(x.end,y.end)-Math.max(x.start,y.start)+1)/Math.min(x.span,y.span);return overlap>=.70&&Math.min(x.span,y.span)/Math.max(x.span,y.span)>=.65&&x.d===y.d&&(x.family===y.family||(['triangle','wedge','channel','box','flag','pennant'].includes(x.family)&&['triangle','wedge','channel','box','flag','pennant'].includes(y.family)))&&Math.abs(x.pivot-y.pivot)<=Math.max(atr*2,Math.abs(x.target-x.pivot)*.35)}))continue;kept.push(x)}
+ for(const x of sorted){if(kept.some(y=>{const overlap=Math.max(0,Math.min(x.end,y.end)-Math.max(x.start,y.start)+1)/Math.min(x.span,y.span);return overlap>=.70&&Math.min(x.span,y.span)/Math.max(x.span,y.span)>=.65&&x.d===y.d&&((x.family===y.family&&!(x.family==='cup'&&x.label!==y.label))||(['triangle','wedge','channel','box','flag','pennant'].includes(x.family)&&['triangle','wedge','channel','box','flag','pennant'].includes(y.family)))&&Math.abs(x.pivot-y.pivot)<=Math.max(atr*2,Math.abs(x.target-x.pivot)*.35)}))continue;kept.push(x)}
  return {a,rows:kept};
 };
