@@ -22,7 +22,7 @@ window.patternLedger432 = function makeLedger(initial=[]){
    if(next[0].t!==r.lastCheckedEnd+1){if(!r.gap){r.gap=true;changed=true}continue}
    if(r.gap){r.gap=false;changed=true}
    for(const c of next){
-    if(c.t!==r.lastCheckedEnd+1){r.gap=true;changed=true;break}
+    if(c.t!==r.lastCheckedEnd+1||![c.t,c.end,c.o,c.h,c.l,c.c].every(Number.isFinite)||c.end<c.t||c.l<=0||c.h<Math.max(c.o,c.c)||c.l>Math.min(c.o,c.c)){r.gap=true;changed=true;break}
     const favorable=r.d===1?c.h:-c.l,adverse=r.d===1?c.l:-c.h,entry=r.d*r.pivot,sl=r.d*r.sl,tp=r.d*r.target,close=r.d*c.c;
     const hitTP=favorable>=tp,hitSL=adverse<=sl;
     r.lastCheckedEnd=c.end;r.steps++;changed=true;
