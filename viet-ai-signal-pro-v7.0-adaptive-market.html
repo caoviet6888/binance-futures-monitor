@@ -419,18 +419,19 @@ function evidence700(a,d){
 function structuralScenarios700(a,v,technical=null){
  const out={LONG:[],SHORT:[]};if(!v||a.length<30||!(v.atr>0))return out;
  const atr=v.atr,price=v.price,tf=v.tf,range=range700(a,atr,tf),trend=v.trend59||trend59(a,atr,smc(a,atr),null);
- const zones=[...range,...(v.reclaims603||[]),...(v.retests60||[]),...(v.structure57||[]),...(v.barriers603||[])].filter(z=>Number.isFinite(z.confirmed)&&z.confirmed<=v.end&&Number.isFinite(z.lo)&&Number.isFinite(z.hi)&&z.lo>0&&z.hi>z.lo&&apState(price,{...z,atr})!=="BROKEN");
+ const e=v.early700,earlyZone=e&&["EARLY","RETEST"].includes(e.kind)&&[1,-1].includes(e.d)&&e.age<=3?earlyCandidate52({tf,bias:e.d===1?"LONG":"SHORT",candles:a,atr,early52:e}):null;
+ const zones=[...range,...(earlyZone?[{...earlyZone,early700:true,earlyKind700:e.kind}]:[]),...(v.reclaims603||[]),...(v.retests60||[]),...(v.structure57||[]),...(v.barriers603||[])].filter(z=>Number.isFinite(z.confirmed)&&z.confirmed<=v.end&&Number.isFinite(z.lo)&&Number.isFinite(z.hi)&&z.lo>0&&z.hi>z.lo&&apState(price,{...z,atr})!=="BROKEN");
  for(const bias of ["LONG","SHORT"]){
   const d=bias==="LONG"?1:-1,side=d===1?"BUY":"SELL",evidence=evidence700(a,d),targets=zones.filter(z=>z.side!==side);
   for(const src of zones.filter(z=>z.side===side)){
    const entry=d===1?src.hi:src.lo,stop=d===1?src.lo-.25*atr:src.hi+.25*atr,risk=Math.abs(entry-stop),gap=Math.max(src.lo-price,price-src.hi,0)/atr;
    if(!(stop>0&&risk>0)||gap>8||d*(price-stop)<=0)continue;
-   const kind=src.range700?"RANGE":src.reclaim603?"RECLAIM":src.adaptive60?"RETEST":trend.d===d?"TREND_PULLBACK":trend.d===-d?"REVERSAL":"STRUCTURE";
+   const kind=src.early700?(src.earlyKind700==="EARLY"?"EARLY_BREAKOUT":"RETEST"):src.range700?"RANGE":src.reclaim603?"RECLAIM":src.adaptive60?"RETEST":trend.d===d?"TREND_PULLBACK":trend.d===-d?"REVERSAL":"STRUCTURE";
    const points=targets.map(z=>({z,p:(d===1?z.lo:z.hi)-d*.10*atr})).filter(x=>x.p>0&&d*(x.p-entry)>.05*atr).sort((x,y)=>d*(x.p-y.p));
    const preferred=kind==="RANGE"?points.filter(x=>x.z.range700):[],ordered=preferred.length?preferred.concat(points.filter(x=>d*(x.p-preferred[0].p)>.15*atr)):points;
    const tp=[],sources=[];for(const x of ordered){if(tp.length&&d*(x.p-tp.at(-1))<.15*atr)continue;tp.push(x.p);sources.push(x.z.name||"Swing xác nhận "+tf);if(tp.length===3)break}
    if(!tp.length||d*(price-tp[0])>=0)continue;
-   const cost=entry*.0012,netR=(d*(tp[0]-entry)-cost)/(risk+cost),fresh=Math.max(0,(v.end-src.confirmed)/heatTF46[tf]),early=(kind==="RETEST"||kind==="RECLAIM")&&fresh<=3;
+   const cost=entry*.0012,netR=(d*(tp[0]-entry)-cost)/(risk+cost),fresh=Math.max(0,(v.end-src.confirmed)/heatTF46[tf]),early=(kind==="EARLY_BREAKOUT"||kind==="RETEST"||kind==="RECLAIM")&&fresh<=3;
    const dirScore=technical&&Number.isFinite(technical[bias==="LONG"?"long":"short"])?technical[bias==="LONG"?"long":"short"]:evidence.score;
    const score=Math.max(0,Math.min(100,Math.round(38+.20*evidence.score+.16*dirScore+(trend.d===d?8:trend.d===-d?-8:0)+(kind==="RANGE"?8:0)+(early?18:0)+Math.min(10,Math.max(0,netR)*3)-gap*5-Math.min(8,fresh*.12))));
    const zone={...src,tf,atr,group:"SMC",name:"V7 "+kind,score,distance:gap,early52:early,heatNote:"Cấu trúc "+kind+" · điểm "+score+"/100 · "+(evidence.support.join("/")||"chưa đồng thuận chỉ báo"),room:null};
@@ -469,11 +470,11 @@ function scan700(r,higherRows,higherTf,now,interval,threshold){
  if(r.preview||!r.candles?.length||!(interval>0)||now-r.end>1.1*interval)return wait("Thiếu dữ liệu nến đóng mới");
  r.guardData604=scanStructures604(r,higherRows,higherTf);
  const v=r.guardData604.get(r.tf);if(!v)return wait("Thiếu lịch sử cấu trúc");
- const a=r.candles.filter(b=>b.end<=r.end);v.trend59=trend59(a,v.atr,smc(a,v.atr),r.early52);
+ const a=r.candles.filter(b=>b.end<=r.end);v.trend59=trend59(a,v.atr,smc(a,v.atr),r.early52);v.early700=r.early52;
  const sc=structuralScenarios700(a,v,r);for(const bias of ["LONG","SHORT"])sc[bias]=sc[bias].map(p=>guard700(p,r.guardData604,now,v.price,r.atr));
  r.scenarios700=sc;r.score700=Math.max(0,...sc.LONG.map(p=>p.score700),...sc.SHORT.map(p=>p.score700));
  const plans=sc[r.bias]||[],candidates=plans.map(p=>({...p.zone,room:p.room,netRoom:p.netRoom,netR:p.netR,plan700:{...p,zone:undefined}}));
- const z=candidates.find(x=>!x.plan700.limited)||candidates[0];if(!z)return wait("Chưa có mục tiêu cấu trúc phù hợp chiều bộ quét · LONG "+sc.LONG.length+" / SHORT "+sc.SHORT.length);
+ const z=candidates.find(x=>x.early52&&!x.plan700.limited)||candidates.find(x=>!x.plan700.limited)||candidates[0];if(!z)return wait("Chưa có mục tiêu cấu trúc phù hợp chiều bộ quét · LONG "+sc.LONG.length+" / SHORT "+sc.SHORT.length);
  const p=z.plan700;return {...p,reference54:false,state:"WATCH",zone:z,candidates,options:[],source:"SCAN_CLOSED",message:"Kịch bản "+p.scenario700+" · điểm "+p.score700+"/100 · LONG "+sc.LONG.length+" / SHORT "+sc.SHORT.length+" · "+p.guardMessage604+" · chờ xác nhận LIVE"};
 }
 function refScore700(p,price,atr){return (p.score700??p.zone?.score??0)+(p.zone?.early52?22:0)-(p.limited?12:0)-Math.max(p.lo-price,price-p.hi,0)/atr*6}
@@ -861,7 +862,7 @@ function referencePlans54(rows,tf,now,modules){
  const p=a.at(-1),atr=a.slice(-14).reduce((sum,b,i)=>{const prev=a[a.length-15+i].c;return sum+Math.max(b.h-b.l,Math.abs(b.h-prev),Math.abs(b.l-prev))},0)/14;
  if(!(atr>0))throw Error("ATR không hợp lệ");
  const pa=smc(a,atr),bars=a.slice(-100),ema20=a.reduce((v,b,i)=>{v.push(i?v.at(-1)+(b.c-v.at(-1))*2/21:b.c);return v},[]).slice(-100),zones=apZones(bars,tf,true),profile=volumeProfileApprox(bars),e=earlyBreakout52(a,modules),result={tf,end:p.end,price:p.c,atr,LONG:[],SHORT:[],structure57:zones,barriers603:intermediate603(a,tf,atr),reclaims603:reclaimZones603(a,tf,atr),retests60:retestZones60(a,tf,atr),trend59:trend59(a,atr,pa,e),trigger55:{LONG:Math.max(...a.slice(-20).map(b=>b.h)),SHORT:Math.min(...a.slice(-20).map(b=>b.l))}};
- const scenarios=structuralScenarios700(a,result);result.LONG=scenarios.LONG;result.SHORT=scenarios.SHORT;
+ result.early700=e;const scenarios=structuralScenarios700(a,result);result.LONG=scenarios.LONG;result.SHORT=scenarios.SHORT;
  return result;
 }
 function referenceState54(p,price){if(!Number.isFinite(price))return "NẾN ĐÓNG · chưa có LIVE";const d=p.bias==="LONG"?1:-1;if(d*(price-p.stop)<=0)return "VÔ HIỆU";if(d*(price-p.tp[0])>=0)return "QUÁ TP1";if(d===1?price<p.lo:price>p.hi)return "GIÁ XUYÊN VÙNG";return price>=p.lo&&price<=p.hi?"TRONG VÙNG · chưa xác nhận":"CHỜ GIÁ VỀ";}
@@ -1185,7 +1186,7 @@ let serverOffset=0;
 const $=id=>document.getElementById(id), fmt=n=>Number(n).toPrecision(7), modules=[["smc","Smart Money"],["trend","EMA xu hướng"],["momentum","MACD + RSI"],["structure","Cấu trúc giá"],["flow","Taker delta"],["liquidity","Quét thanh khoản"],["candle","Mẫu nến"],["mtf","Đa khung"],["volume","Volume"],["volatility","Bollinger"]];
 const tfs=["1m","3m","5m","15m","30m","1h","4h","1d"],upper={"1m":"5m","3m":"15m","5m":"15m","15m":"1h","30m":"4h","1h":"4h","4h":"1d","1d":"1w"},ms={"1m":60000,"3m":180000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"4h":14400000,"1d":86400000,"1w":604800000};
 let bookHistory=new Map(),radarBySymbol=new Map(),lastScanSymbols=[];let results=[],running=false,stop=false,blocked=false,controller=null,cache=new Map(),log=[],selected=null,timer=null;
-try{log=JSON.parse(localStorage.getItem("viet-ai-v35-log")||"[]");if(!Array.isArray(log))log=[]}catch{}
+try{log=JSON.parse(localStorage.getItem("viet-ai-v70-log")||"[]");if(!Array.isArray(log))log=[]}catch{}
 function checks(id,items,defaults){$(id).replaceChildren(...items.map(([v,label])=>{let l=document.createElement("label"),i=document.createElement("input");i.type="checkbox";i.value=v;i.checked=defaults.includes(v);l.append(i,document.createTextNode(" "+label));return l}))}
 checks("frames",tfs.map(t=>[t,t]),["3m","5m","15m","1h"]);checks("modules",modules,modules.map(x=>x[0]));
 const chosen=id=>Array.from($(id).querySelectorAll("input:checked"),e=>e.value);
@@ -1379,7 +1380,7 @@ if(showMascot){const ratio=cv.clientWidth/w,mw=mascot.offsetWidth,anchor=x(a.len
 g.font="10px system-ui";for(let i=0;i<a.length;i+=Math.max(1,Math.floor(a.length/4))){g.fillStyle="#9eb0c6";g.fillText(axisTime(a[i].t,r.tf),Math.max(0,x(i)-10),h-5)}
 if(live?.fresh){$("apTicker").textContent=$("apTicker").textContent.split(" | Mốc:")[0]+" | Mốc: "+(series.gap?"Thiếu nến nối tiếp: hãy tải lại khung":series.added+" nến sau phân tích");}
 }
-function record(r){if(r.side!=="LONG"&&r.side!=="SHORT")return;let key=[r.symbol,r.tf,r.end,r.side].join(":");if(log.some(x=>x.key===key))return;const {candles,ema20,ema50,guardData604,liveGuard604,scenarios700,...rest}=r;log.unshift({...rest,key,recorded:Date.now()});log=log.slice(0,1000);try{localStorage.setItem("viet-ai-v35-log",JSON.stringify(log))}catch{}$("logs").textContent=log.length+" tín hiệu lưu"}
+function record(r){if(r.side!=="LONG"&&r.side!=="SHORT")return;let key=[r.symbol,r.tf,r.end,r.side].join(":");if(log.some(x=>x.key===key))return;const {candles,ema20,ema50,guardData604,liveGuard604,scenarios700,...rest}=r;log.unshift({...rest,key,recorded:Date.now()});log=log.slice(0,1000);try{localStorage.setItem("viet-ai-v70-log",JSON.stringify(log))}catch{}$("logs").textContent=log.length+" tín hiệu lưu"}
 $("logs").textContent=log.length+" tín hiệu lưu";
 function safeRender601(){try{render();return true}catch(e){const p=document.createElement('div');p.textContent='Lỗi hiển thị kết quả: '+e.message;$('scanErrors').append(p);return false}}
 async function scan(){if(running||flowBusy||watchBusy53)return;const frames=chosen("frames"),mods=chosen("modules"),threshold=+$("threshold").value;if(!frames.length||mods.length<3||!Number.isFinite(threshold)||threshold<0||threshold>100){status("Chọn khung, tối thiểu 3 nhóm, điểm 0–100");return}
@@ -1649,6 +1650,7 @@ function refOverlay54(r,robot,price){
  const robotOK=validEntryLevels(robot,r.bias)&&now-r.end<=heatTF46[r.tf]*1.1&&!refTerminal55(referenceState54(robot,ref))&&Number.isFinite(r.atr)&&Math.max(robot.lo-(ref??r.candles.at(-1).c),(ref??r.candles.at(-1).c)-robot.hi,0)<=3*r.atr;
  if(mode==="ROBOT")return robotOK?[robot]:[];
  if(mode==="AUTO"&&robotOK&&String(robot.state).endsWith("_READY"))return [robot];
+ if((refSymbol54!==r.symbol||refSettings54!==chosen("modules").join(",")||!v)&&r.scenarios700&&now-r.end<=heatTF46[r.tf]*1.1){const sides=mode==="LONG"||mode==="SHORT"?[mode]:["LONG","SHORT"],picks=sides.flatMap(side=>(r.scenarios700[side]||[]).filter(p=>!refTerminal55(referenceState54(p,ref))).slice(0,1));return mode==="ALL"?picks:picks.sort((a,b)=>refScore700(b,ref??r.candles.at(-1).c,r.atr)-refScore700(a,ref??r.candles.at(-1).c,r.atr)).slice(0,1)}
  if(refSymbol54!==r.symbol||refSettings54!==chosen("modules").join(",")||!v||now-v.end>heatTF46[r.tf]*1.1)return [];
  observeRefs55(ref);
  if(mode==="LONG"||mode==="SHORT"){const p=refActive55(v,mode,ref,refDead55,refData54,now)[+$("refIndex54").value];return p?[p]:[]}const picks=refChoose55(v,mode,+$("refIndex54").value,ref,refDead55,refData54,now);if(picks.length)return picks;const fallback=structurePlan60(v,mode,ref,refDead55,refData54,now);return fallback?[fallback]:[];
