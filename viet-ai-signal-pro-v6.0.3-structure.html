@@ -983,13 +983,13 @@ function structureKeys603(v){
  return [...(v.LONG||[]),...(v.SHORT||[])].map(refKey55).concat([...(v.retests60||[]),...(v.structure57||[]),...(v.reclaims603||[]),...(v.barriers603||[])].map(z=>refKey55({tf:v.tf,bias:z.side==="BUY"?"LONG":"SHORT",zone:z})));
 }
 
-function barrier58(p,v,data,now,price){
+function barrier58(p,v,data,now,price,dead=new Map()){
  const d=p.bias==="LONG"?1:-1,side=d===1?"SELL":"BUY",a=[];
  for(const [tf,x] of data){
   if(!heatTF46[tf]||heatTF46[tf]<heatTF46[p.tf]||now-x.end>heatTF46[tf]*1.1)continue;
   for(const z of [...(x.structure57||[]),...(x.barriers603||[]),...(x.retests60||[]),...(x.reclaims603||[])]){
    if(z.side!==side||!Number.isFinite(z.lo)||!Number.isFinite(z.hi)||z.lo<=0||z.hi<z.lo||!Number.isFinite(z.confirmed)||z.confirmed>x.end)continue;
-   if(Number.isFinite(price)&&apState(price,z)==="BROKEN")continue;
+   if(dead.has(refKey55({tf,bias:side==="BUY"?"LONG":"SHORT",zone:z}))||Number.isFinite(price)&&apState(price,z)==="BROKEN")continue;
    const raw=d===1?z.lo:z.hi,far=d===1?z.hi:z.lo;
    if(d*(far-p.entry)>0){const edge=d*(raw-p.entry)>0?raw:p.entry;a.push({lo:z.lo,hi:z.hi,edge,tf,source603:z.name||"Swing"})}
   }
@@ -1002,7 +1002,7 @@ function simplePlan58(v,mode,price,dead,data,now){
  const ref=Number.isFinite(price)&&price>0?price:v.price;if(!(ref>0&&v.atr>0))return null;
  const sides=mode==="LONG"||mode==="SHORT"?[mode]:["LONG","SHORT"],a=[];
  for(const bias of sides)for(const p of (v[bias]||[]).filter(p=>validEntryLevels(p,bias)&&!refTerminal55(refState55(p,ref,dead)))){
-  const q=reviewHigher57(p,data,ref,now),c=barrier58(q,v,data,now,ref),d=bias==="LONG"?1:-1,net=c?netRoom48(q.entry,q.stop,d,c.edge,v.atr):null,gap=pointGap59(q,ref,v.atr),role=role59(v.trend59,bias);
+  const q=reviewHigher57(p,data,ref,now),c=barrier58(q,v,data,now,ref,dead),d=bias==="LONG"?1:-1,net=c?netRoom48(q.entry,q.stop,d,c.edge,v.atr):null,gap=pointGap59(q,ref,v.atr),role=role59(v.trend59,bias);
   if(gap.atr>5||refTerminal55(referenceState54(q,ref)))continue;
   const limited=!!q.limited||!c||!Number.isFinite(net?.room)||net.room<1-1e-9;
   const score=Math.min(100,q.zone?.score||0)*.35+(q.zone?.early52?15:0)+Math.max(-3,Math.min(3,net?.room??0))*6-gap.atr*30;
@@ -1041,7 +1041,7 @@ function structurePlan60(v,mode,price,dead,data,now){
   const p={tf:v.tf,bias,entry,stop,lo:z.lo,hi:z.hi,at:v.end,zone:z,simple58:true,reference54:true,structure60:true,state:"REFERENCE",limited:true,trend59:v.trend59,role59:role59(v.trend59,bias),risk:Math.abs(entry-stop)};
   if(!structureValid60(p)||d*(ref-stop)<=0||apState(ref,z)==="BROKEN"||dead.has(refKey55(p)))continue;
   const gap=pointGap59(p,ref,v.atr);if(gap.atr>5)continue;
-  const c=barrier58(p,v,data,now,ref),net=c?netRoom48(entry,stop,d,c.edge,v.atr):null;
+  const c=barrier58(p,v,data,now,ref,dead),net=c?netRoom48(entry,stop,d,c.edge,v.atr):null;
   out.push({...p,live603:ref,barrier58:c,gap58:gap,room59:net?.room??null,limited:!c||!(net?.room>=1),rank58:(z.reclaim603?26:z.adaptive60?25:0)-gap.atr*20});
  }
  return out.sort((a,b)=>Number(a.limited)-Number(b.limited)||b.role59.weight-a.role59.weight||b.rank58-a.rank58)[0]||null;
