@@ -25,7 +25,7 @@ function entryLifecycle(old,plan,z,price,now,interval){
  if(!z||!plan||!Number.isFinite(price)||!(interval>0))return old||null;
  const d=z.side==="BUY"?1:-1;
  if(old&&["MISSED","INVALID","EXPIRED","AFTER_READY"].includes(old.state))return old;
- const levels=old?.levels??(plan.lo!==undefined?plan:null);
+ const levels=plan.lo!==undefined?plan:old?.levels;
  if(!levels)return old||null;
  const first=old?.first??now,wasReady=!!old?.wasReady,inside=price>=levels.lo&&price<=levels.hi;
  const state=d*(price-levels.stop)<=0?"INVALID":d*(price-levels.tp[0])>=0?(wasReady?"AFTER_READY":"MISSED"):now-first>interval*12?"EXPIRED":plan.state.endsWith("_READY")?"CONFIRMED":inside||old?.touched?"TOUCHED":"WATCH";
@@ -678,7 +678,7 @@ const autopilot=(function apController(){
  if(activeEntryKey&&activeEntryKey!==k){const previous=entryStates.get(activeEntryKey);if(previous&&!["MISSED","INVALID","EXPIRED","AFTER_READY"].includes(previous.state)){entryStates.set(activeEntryKey,{...previous,state:"EXPIRED"});logEntry("ENTRY · Vùng cũ thay thế (không phải lệnh)",price)}}
  activeEntryKey=k;
  const next=entryLifecycle(old,plan,z,price,now(),interval);
- if(next){entryStates.set(k,next);if(next.state!==old?.state)logEntry("ENTRY · "+(old?old.state+" → ":"KHỞI TẠO ")+next.state,price);
+ if(next){entryStates.set(k,next);if(next.state!==old?.state)logEntry("ENTRY · "+(old?old.state+" → ":"KHỞI TẠO (không phải khớp lệnh) ")+next.state,price);
  const terminal=["MISSED","INVALID","EXPIRED","AFTER_READY"].includes(next.state);
  if(terminal){const msg={MISSED:"Giá đã tới/vượt TP1 lý thuyết khi chưa xác nhận Entry — không ghi TP",INVALID:"Giá LIVE đã qua mức SL lý thuyết — vùng vô hiệu",EXPIRED:"Vùng hết hạn quan sát (12 nến)",AFTER_READY:"Giá tới/vượt TP1 sau xác nhận quan sát — không có dữ liệu khớp lệnh"}[next.state];plan={state:next.state,message:msg}}
  else if(plan.state==="WATCH"&&next.state==="TOUCHED")plan={...plan,message:"Đã quan sát chạm vùng · "+plan.message};
