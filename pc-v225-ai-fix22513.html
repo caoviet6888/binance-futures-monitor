@@ -4604,18 +4604,18 @@ const get=id=>panel.querySelector("#"+id);
 const parse=a=>a.map(k=>({t:+k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],end:+k[6],v:+k[7],b:+k[10]})).filter(b=>b.end<Date.now()).sort((a,b)=>a.t-b.t);
 function trendAI(a){if(a.length<64)return 0;const z=a.slice(-64);if(z.some((b,i)=>i&&b.t!==z[i-1].end+1))return 0;const c=z.map(b=>b.c),A=early121Mean(z.slice(-14).map((b,i)=>Math.max(b.h-b.l,Math.abs(b.h-z[49+i].c),Math.abs(b.l-z[49+i].c))));if(!(A>0))return 0;const a1=early121Mean(c.slice(-20)),a2=early121Mean(c.slice(-40,-20)),delta=c.at(-1)-c[0],travel=c.slice(1).reduce((s,b,i)=>s+Math.abs(b-c[i]),0);if(Math.abs(delta)<3*A||Math.abs(delta)/Math.max(A,travel)<.23||Math.abs(a1-a2)<.7*A||delta*(a1-a2)<=0)return 0;return Math.sign(delta)}
 async function api213(url,token){
- while(apiIn213>=4){await new Promise(r=>apiWait213.push(r));if(token!==epoch)throw Error("Đã dừng")}
+ while(apiIn213>=4){await new Promise(r=>setTimeout(r,100));if(token!==epoch)throw Error("Đã dừng")}
  if(token!==epoch)throw Error("Đã dừng");apiIn213++;
  try{for(let attempt=0;attempt<3;attempt++){
  const now=Date.now(),slot=Math.max(now,apiNext213,apiBlocked213);apiNext213=slot+400;
- await new Promise(r=>setTimeout(r,Math.max(0,slot-now)));
+ while(Date.now()<slot){if(token!==epoch)throw Error("Đã dừng");await new Promise(r=>setTimeout(r,Math.min(250,Math.max(0,slot-Date.now()))))}
  if(token!==epoch)throw Error("Đã dừng");
  if(Date.now()<apiBlocked213){attempt--;continue}
  const r=await fetch(url,{cache:"no-store",signal:AbortSignal.timeout(20000)});
  if(r.status===429||r.status===418){const delay=Math.max(r.status===418?120000:60000,Number(r.headers.get("Retry-After")||0)*1000);apiBlocked213=Math.max(apiBlocked213,Date.now()+delay);if(r.status===418)throw Error("API 418 · tạm chặn");continue}
  if(!r.ok)throw Error("HTTP "+r.status);return await r.json();
  }throw Error("API giới hạn tốc độ");
- }finally{apiIn213--;apiWait213.shift()?.()}
+ }finally{apiIn213--}
 }
 async function history(sym,tf,pages,token,cutoff=Date.now(),onPage){
  let all=[],end=cutoff;
@@ -4644,7 +4644,7 @@ setInterval(()=>{mountAI();paint209();syncAI()},1000);mountAI();
 
 const key209="viet-pc225-multi-v22513",budget209=43200000;
 let batch209=null,loop209=false,wake209=null;try{batch209=JSON.parse(localStorage.getItem(key209)||"null");if(batch209?.state==="running"){batch209.spent=batch209.savedSpent||batch209.spent||0;batch209.state="paused";for(const r of Object.values(batch209.progress||{}))if(["loading","learning","validating"].includes(r.state))r.state="paused"}}catch{}
-const lanes213=4; let apiNext213=0, apiBlocked213=0, apiIn213=0, apiWait213=[];
+const lanes213=4; let apiNext213=0, apiBlocked213=0, apiIn213=0;
 function locked209(){return !!batch209&&["running","paused","loading"].includes(batch209.state)}
 function save209(){try{if(batch209)batch209.savedSpent=elapsed209();localStorage.setItem(key209,JSON.stringify(batch209))}catch(e){get("ai209state").title="Không lưu được tiến độ: "+e.message}}
 function elapsed209(){return (batch209?.spent||0)+(batch209?.state==="running"?Math.max(0,Date.now()-batch209.since):0)}
