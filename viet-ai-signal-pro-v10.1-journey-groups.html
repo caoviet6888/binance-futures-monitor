@@ -2672,9 +2672,9 @@ $("scan").onclick=manualScan;$("halt").onclick=()=>{stop=true;clearTimeout(timer
 let aiModels8={},aiBusy8=false,aiCancel8=false;
 
 let mtfBusy82=false,mtfCancel82=false,mtfTrainList82=null,mtfPlans82=new Map(),mtfSummary82=[];
-let focusList83=[],focusRun83=0,focusFrames83=[],focusErrors83=[],focusReports83=[],focusDone83=false,focusStarted83=false;
+let scanOnly101=false;let focusList83=[],focusRun83=0,focusFrames83=[],focusErrors83=[],focusReports83=[],focusDone83=false,focusStarted83=false;
 function focusLog83(){const el=$("focusLogs83");el.replaceChildren();for(const msg of [...focusReports83,...focusErrors83]){const d=document.createElement("div");d.textContent=msg;el.append(d)}}
-function focusStatus83(){const n=focusFrames83.filter(key=>aiModels8[key]?.qualified&&!aiModels8[key]?.imported&&aiModels8[key]?.focusRun83===focusRun83).length;$("focusModel83").textContent="AI đạt "+n+"/"+focusFrames83.length+" mã đã chọn · "+focusFrames83.filter(key=>aiModels8[key]?.focusRun83===focusRun83).length+" mã đã xử lý báo cáo · "+(focusDone83?"đã kết thúc lượt học":"chưa kết thúc lượt học")+(n===0?" · chưa có mô hình đủ chuẩn":" · giá Entry được học và kiểm định gộp; chưa xác nhận khớp");}
+function focusStatus83(){if(scanOnly101){$("focusModel83").textContent="Chỉ quét REF · "+mtfSummary82.length+"/"+focusList83.length+" mã có kết quả · chưa huấn luyện lượt này";return}const n=focusFrames83.filter(key=>aiModels8[key]?.qualified&&!aiModels8[key]?.imported&&aiModels8[key]?.focusRun83===focusRun83).length;$("focusModel83").textContent="AI đạt "+n+"/"+focusFrames83.length+" mã đã chọn · "+focusFrames83.filter(key=>aiModels8[key]?.focusRun83===focusRun83).length+" mã đã xử lý báo cáo · "+(focusDone83?"đã kết thúc lượt học":"chưa kết thúc lượt học")+(n===0?" · chưa có mô hình đủ chuẩn":" · giá Entry được học và kiểm định gộp; chưa xác nhận khớp");}
 $("focusOld83").onchange=()=>{$("legacyScan83").hidden=$("legacyResults83").hidden=!$("focusOld83").checked;};
 $("focusRef83").onchange=()=>{render82();if(selected)draw(selected)};
 
@@ -2735,7 +2735,7 @@ async function groupAction101(scan){
  const list=await resolve101(info,tick,+clock.serverTime);
  if(!scan){set82("Danh sách đã xác minh · "+list.length+" mã · chưa huấn luyện");return}
  clearTimeout(timer);$("auto").checked=false;
- focusRun83=Date.now();focusStarted83=true;focusDone83=false;focusList83=list;focusFrames83=list.map(x=>x.symbol+":ALL");focusReports83=[];focusErrors83=[];mtfPlans82.clear();mtfSummary82=[];$("focusRef83").checked=true;
+ scanOnly101=true;focusRun83=Date.now();focusStarted83=true;focusDone83=false;focusList83=list;focusFrames83=list.map(x=>x.symbol+":ALL");focusReports83=[];focusErrors83=[];mtfPlans82.clear();mtfSummary82=[];$("focusRef83").checked=true;
  $("aiN8").value=list.length;$("focusUniverse83").textContent=list.map(x=>x.symbol).join(" · ");focusLog83();focusStatus83();render82();
  let done=0;
  for(const x of list){if(mtfCancel82||blocked)break;try{set82("Quét REF "+(done+1)+"/"+list.length+" · "+x.symbol);const v=await surveyLoad86(x.symbol),plans=await plansForSymbol87(x.symbol,v);if(mtfCancel82||blocked)break;putRow87(x.symbol,v,plans)}catch(e){focusErrors83.push(x.symbol+" · "+String(e.message||e))}done++;$("symbolProgress87").textContent="Đã xử lý "+done+"/"+list.length;focusLog83();await sleep(0)}
@@ -2861,7 +2861,7 @@ async function trainSymbol88(symbol){
 async function plansForSymbol87(symbol,v){
  const plans=[],why=[],at=v.at,price=v.live;v.reason88="";v.research90=[];v.studies91=[];
  if(v.coverage!==9||!Number.isFinite(price)||!Number.isFinite(at)){v.reason88="Thiếu khung hoặc giá LIVE đồng bộ";return plans}
- const m=aiModels8[symbol+":ALL"],trained=freshModel83(m,focusRun83,symbol);
+ const m=aiModels8[symbol+":ALL"],trained=!scanOnly101&&freshModel83(m,focusRun83,symbol);
  for(const tf of [...new Set(v.shortlist.map(k=>k.tf))]){
  if(mtfCancel82||blocked)break;
  const a=frameBars91(v.all,tf,at,120),studies=study91(v.all,tf,price,at,v.shortlist.filter(k=>k.tf===tf));
@@ -2889,7 +2889,7 @@ $("mtfScan82").onclick=async()=>{if(!focusDone83||mtfBusy82||aiBusy8||running||f
  set82((mtfCancel82?"Đã dừng":blocked?"API bị chặn":"Hoàn tất")+" "+mtfSummary82.length+"/"+focusList83.length+" mã · lỗi "+fail+" · "+new Date().toLocaleTimeString());render82();if(selected)draw(selected)
  }catch(e){set82(e.message)}finally{busy82(false)}};
 $("mtfStop82").onclick=()=>{mtfCancel82=true;aiCancel8=true;for(const x of apiControllers)if(["mtf82","learn8"].includes(x.purpose))x.ac.abort();set82("Đang dừng")};
-$("mtfLearn82").onclick=async()=>{if(mtfBusy82||aiBusy8||running||flowBusy||watchBusy53)return;busy82(true);mtfCancel82=false;aiCancel8=false;focusDone83=false;focusStarted83=true;focusRun83=Date.now();focusList83=[];focusFrames83=[];focusErrors83=[];focusReports83=[];mtfPlans82.clear();mtfSummary82=[];render82();focusLog83();$("focusUniverse83").textContent="";$("symbolProgress87").textContent="Chuẩn bị";let done=0;$("aiState8").textContent="Đang nghiên cứu · xem tiến độ phía trên";try{
+$("mtfLearn82").onclick=async()=>{if(mtfBusy82||aiBusy8||running||flowBusy||watchBusy53)return;busy82(true);scanOnly101=false;mtfCancel82=false;aiCancel8=false;focusDone83=false;focusStarted83=true;focusRun83=Date.now();focusList83=[];focusFrames83=[];focusErrors83=[];focusReports83=[];mtfPlans82.clear();mtfSummary82=[];render82();focusLog83();$("focusUniverse83").textContent="";$("symbolProgress87").textContent="Chuẩn bị";let done=0;$("aiState8").textContent="Đang nghiên cứu · xem tiến độ phía trên";try{
  if(Date.now()<apiCooldown)throw Error("API cooldown");blocked=false;clearTimeout(timer);$("auto").checked=false;
  const [info,tick,clock]=await Promise.all([api("/fapi/v1/exchangeInfo","mtf82"),api("/fapi/v1/ticker/24hr","mtf82"),api("/fapi/v1/time","mtf82")]);serverOffset=+clock.serverTime-Date.now();if(!Number.isFinite(serverOffset))throw Error("Thiếu giờ Binance");ticksLoad84(info);
  focusList83=await resolve101(info,tick,+clock.serverTime);
