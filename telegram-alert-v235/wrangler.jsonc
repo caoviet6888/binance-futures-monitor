@@ -1,0 +1,8 @@
+{
+  "name": "viet-robot-alert",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-09",
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true
+}
