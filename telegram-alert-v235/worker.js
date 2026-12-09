@@ -14,11 +14,12 @@ async function equalKey(a,b) {
 async function telegram(env,method,data) {
   if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))return {error:'Chưa cấu hình TELEGRAM_BOT_TOKEN',status:503};
   try{
-    const res=await fetch('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),redirect:'error',signal:AbortSignal.timeout(12000)});
-    const out=await res.json();
+    const res=await fetch('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),redirect:'manual',signal:AbortSignal.timeout(12000)});
+    if(res.status>=300&&res.status<400)return {error:'Telegram trả về chuyển hướng HTTP '+res.status,status:502};
+    let out;try{out=await res.json()}catch{return {error:'Telegram trả phản hồi không phải JSON (HTTP '+res.status+')',status:502}};
     if(!res.ok||!out.ok)return {error:'Telegram HTTP '+res.status+(res.status===409?' · kiểm tra webhook/getUpdates':res.status===403?' · mở bot và gửi /start':''),status:res.status===429?429:502};
     return {result:out.result};
-  }catch{return {error:'Không kết nối được Telegram',status:502}}
+  }catch(e){return {error:(e?.name==='TimeoutError'||e?.name==='AbortError')?'Telegram quá thời gian phản hồi':'Không kết nối được Telegram (lỗi mạng hoặc runtime)',status:502}}
 }
 export default {async fetch(req,env){
   const path=new URL(req.url).pathname;
