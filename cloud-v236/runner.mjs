@@ -44,11 +44,11 @@ const key=randomBytes(32).toString('hex');
 const cors={'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, X-Relay-Key','Cache-Control':'no-store'};
 let queue=Promise.resolve(),lastSend=0;
 async function dispatch(route){
-  const req=route.request(), url=new URL(req.url());
+  const req=route.request(), url=new URL(req.url()), headers=await req.allHeaders();
   const reply=(status,obj)=>route.fulfill({status,headers:{...cors,'Content-Type':'application/json'},body:JSON.stringify(obj)});
   if(url.origin!==RELAY||url.pathname!=='/alert')return reply(404,{ok:false,error:'Invalid relay path'});
   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
-  if(req.method()!=='POST'||req.headers()['origin']!==ORIGIN||req.headers()['x-relay-key']!==key)return reply(403,{ok:false,error:'Unauthorized'});
+  if(req.method()!=='POST'||headers['origin']!==ORIGIN||headers['x-relay-key']!==key)return reply(403,{ok:false,error:'Unauthorized'});
   let data;try{data=req.postDataJSON()}catch{return reply(400,{ok:false,error:'Bad JSON'})}
   if(typeof data?.id!=='string'||!data.id||data.id.length>250||typeof data.text!=='string'||!data.text.trim()||data.text.length>3500)return reply(400,{ok:false,error:'Bad payload'});
   const job=queue.then(async()=>{
@@ -72,7 +72,7 @@ async function run(){
   await context.route(RELAY+'/**',dispatch);
   const page=context.pages()[0]||await context.newPage();
   await page.goto(PAGE,{waitUntil:'domcontentloaded',timeout:90000});
-  await page.waitForFunction(()=>document.querySelector('#vr30status')&&document.querySelector('#vr235url')&&document.querySelector('#vrtf')?.multiple,{timeout:90000});
+  await page.waitForFunction(()=>document.querySelector('#vr30status')&&document.querySelector('#vr235url')&&document.querySelector('#vrtf')?.multiple,null,{timeout:90000});
   const cfg=await page.evaluate(({groups,frames,relay,key})=>{
     const q=id=>document.getElementById(id);
     const bs=[...document.querySelectorAll('#vr229groups button[data-group]')];
