@@ -3805,9 +3805,49 @@ function auditPull291(p,sym,tf,live,now,micros=[],parentClose=0){
  if(good&&higher.counter)state+=' · NGƯỢC KHUNG LỚN';
  return {...p,net,quality,good,baseGood,risk293:risk,atrRisk296:atrRisk,rank296,micro293:refined,flow,higher,state:state+(risk.ok?'':' · '+risk.why)+(atrRisk.ok?'':' · SL dưới 0.35 ATR / thiếu ATR'),live291:live};
 }
+// Observation journal, main only. Quotes are samples; never infer fills or intrabar ordering.
+const observeKey296='vietMainZoneObservations296',observeLive296=new Map();
+let observeHistory296=[];try{const a=JSON.parse(localStorage.getItem(observeKey296)||'[]');if(Array.isArray(a))observeHistory296=a.filter(x=>x&&typeof x.id==='string'&&typeof x.sym==='string'&&Number.isFinite(x.end)).slice(-250)}catch{}
+const observedIDs296=new Set(observeHistory296.map(x=>x.id));
+function observeStep296(x,price,at){
+ if(!(Number.isFinite(price)&&price>0&&Number.isFinite(at)&&at>x.lastAt))return x;
+ const gap=x.gap||at-x.lastAt>30000,inside=price>=x.lo&&price<=x.hi,touched=x.touchAt!==null;
+ let result=null,touchAt=x.touchAt;
+ if(x.side*(price-x.sl)<=0)result=touched?'SL SAU CHẠM':'SL TRƯỚC KHI THẤY CHẠM';
+ else if(x.side*(price-x.tp)>=0)result=touched?'TP1 SAU CHẠM':'TP1 TRƯỚC KHI THẤY CHẠM';
+ else if(inside&&!touched)touchAt=at;
+ return {...x,lastAt:at,lastPrice:price,gap,touchAt,result};
+}
+function observeZones296(sym,now,raw){
+ if(!active||!requested274.has('main')||!botMask249.has('main')||!botUniverse274.get('main')?.has(sym))return false;
+ const q=quotes.get(sym),fresh=q&&Number.isFinite(q.p)&&q.p>0&&now-q.at<=15000&&q.at<=now+5000;let changed=false;
+ const finish=(key,x,result)=>{observeLive296.delete(key);observeHistory296.push({...x,result,end:now});observedIDs296.add(x.id);changed=true};
+ for(const [key,old] of observeLive296){
+  if(old.sym!==sym)continue;
+  if(!dirAllowed267('main',old.side)){observeLive296.delete(key);continue}
+  if(now>=old.expires){finish(key,old,'HẾT HẠN QUAN SÁT');continue}
+  if(!fresh)continue;
+  const x=observeStep296(old,q.p,q.at);if(x.result)finish(key,x,x.result);else observeLive296.set(key,x);
+ }
+ if(!fresh)return changed;
+ for(const r of raw){
+  const p=r.active288;if(!p?.good||p.kind!=='pullback'||![p.lo,p.hi,p.sl,p.tp].every(v=>Number.isFinite(v)&&v>0))continue;
+  const key=[sym,r.tf,p.side,p.type].join('|'),id=key+'|'+[p.lo,p.hi,p.sl,p.tp].map(v=>v.toPrecision(8)).join('|');
+  if(observeLive296.has(key)||observedIDs296.has(id)||observeLive296.size>=300)continue;
+  const x={id,sym,tf:r.tf,side:p.side,type:p.type,lo:p.lo,hi:p.hi,sl:p.sl,tp:p.tp,start:now,expires:now+8*span239(r.tf),lastAt:q.at,lastPrice:q.p,touchAt:q.p>=p.lo&&q.p<=p.hi?q.at:null,gap:false,result:null};
+  observeLive296.set(key,x);
+ }
+ return changed;
+}
+function persistObservation296(){observeHistory296=observeHistory296.slice(-250);observedIDs296.clear();for(const x of observeHistory296)observedIDs296.add(x.id);try{localStorage.setItem(observeKey296,JSON.stringify(observeHistory296))}catch{}}
+function observationRow296(sym){
+ const all=observeHistory296.filter(x=>x.sym===sym),live=[...observeLive296.values()].filter(x=>x.sym===sym),count=t=>all.filter(x=>x.result===t).length;
+ if(!all.length&&!live.length)return null;
+ return {tf:'HỒI EMA',id288:'observations296',label:'QUAN SÁT VÙNG · '+live.length+' đang theo dõi / '+all.length+' kết thúc',detail:'TP1 sau chạm: '+count('TP1 SAU CHẠM')+' · SL sau chạm: '+count('SL SAU CHẠM')+' · còn lại: '+(all.length-count('TP1 SAU CHẠM')-count('SL SAU CHẠM'))+'\n'+all.slice(-6).map(x=>planFrame286(x.tf)+' '+(x.side===1?'LONG':'SHORT')+' '+x.type+' · '+x.result+(x.gap?' · GIÁ GIÁN ĐOẠN':'')+' · '+new Date(x.end).toLocaleString()).join('\n')+'\nChỉ ghi nhận mẫu giá LIVE, không suy diễn khớp lệnh hoặc thứ tự trong nến. Có thể bỏ sót chạm giữa hai mẫu. Không phải backtest hay tỷ lệ thắng. Tối đa 250 kết quả lưu cục bộ; vùng đang theo dõi mất khi tải lại trang.'};
+}
 function compactPull291(sym,now,raw){
  const valid=raw.filter(x=>x.active288?.good),weak=raw.filter(x=>x.active288&&!x.active288.good),other=raw.filter(x=>!x.active288);
- const merged=mergePull291(valid).sort(compareZone296);recordPull291(sym,now,valid);for(const x of raw)if(x.active288)logEntry294(sym,x.active288,now);const log=journalRow291(sym),entryLog=entryJournalRow294(sym);if(log)other.push(log);if(entryLog)other.push(entryLog);
+ const merged=mergePull291(valid).sort(compareZone296);recordPull291(sym,now,valid);for(const x of raw)if(x.active288)logEntry294(sym,x.active288,now);const log=journalRow291(sym),entryLog=entryJournalRow294(sym);if(log)other.push(log);if(entryLog)other.push(entryLog);const observed=observationRow296(sym);if(observed)other.push(observed);
  if(weak.length)other.push({tf:'HỒI EMA',id288:'weak291',label:'VÙNG HỒI CHƯA ĐẠT ('+weak.length+') · xem lý do',detail:weak.map(x=>{const p=x.active288;return planFrame286(x.tf)+' '+(p.side===1?'LONG':'SHORT')+' '+p.type+' · '+fmt(p.lo)+'–'+fmt(p.hi)+' · TP '+fmt(p.tp)+' · SL '+fmt(p.sl)+' · R:R net '+(p.net===null?'—':p.net.toFixed(2))+' · '+(!p.fresh?'LIVE cũ':!p.structural||p.conflict?'cấu trúc chưa thuận':!p.confluence?'thiếu pivot hội tụ':p.net===null?'thiếu TP/SL hợp lệ':p.net<1.2?'R:R sau phí <1.2':!p.risk293?.ok?p.risk293?.why||'SL chưa đạt':!p.atrRisk296?.ok?'SL dưới 0.35 ATR / thiếu ATR':'điểm vùng <50')}).join('\n')});
  const refined=raw.filter(x=>x.active288?.micro293).map(x=>{const p=x.active288,m=p.micro293;return {tf:x.tf,id288:'micro293|'+x.id288,label:x.label+' · Entry nhỏ',active288:{...p,...m,tf:x.tf,source:'Robot · ENTRY '+planFrame286(m.tf),type:p.type,mode:p.mode,rr:p.side*(m.tp-m.entry)/(p.side*(m.entry-m.sl)),risk293:m.risk,good:true,dist:Math.abs(p.live291-m.entry),distancePct:100*Math.abs(p.live291-m.entry)/p.live291,rank296:{...p.rank296,...{reach:zoneRank296({...p,dist:Math.abs(p.live291-m.entry),distancePct:100*Math.abs(p.live291-m.entry)/p.live291},null,null).reach,atrDistance:Math.abs(p.live291-m.entry)/p.atr}},atrRisk296:atrStop296(m,m.atr),state:p.higher.aligned&&p.flow==='THUẬN'?'BOS/CHoCH · ỨNG VIÊN':'CẤU TRÚC NHỎ · CHỜ FLOW/BỐI CẢNH',confirm:m.tf,micro293:m}}});return [...refined.sort(compareZone296),...merged,...other];
 }
@@ -3837,13 +3877,13 @@ function pullbackRows289(sym,now,diagnostics=false){
  return out;
 }
 function pullbackWatch290(now){
- if(!active||!requested274.has('main')||!botMask249.has('main')){watchSyms291=[];microWatch293=[];flowPullRank294.clear();return []}
- const pool=[],microPool=[];flowPullRank294=new Map();
+ if(!active||!requested274.has('main')||!botMask249.has('main')){watchSyms291=[];microWatch293=[];flowPullRank294.clear();observeLive296.clear();return []}
+ const pool=[],microPool=[];flowPullRank294=new Map();let observedChanged296=false;for(const [key,x] of observeLive296)if(!botUniverse274.get('main')?.has(x.sym)||!dirAllowed267('main',x.side))observeLive296.delete(key);
  for(const sym of botUniverse274.get('main')||[]){
-  const all=pullbackRows289(sym,now),ps=all.filter(x=>x.active288&&(x.active288.good||x.active288.micro293)&&x.active288.dist<=x.active288.atr),ms=all.filter(x=>x.active288?.baseGood&&x.active288.dist<=.5*x.active288.atr);
+  const all=pullbackRows289(sym,now);if(observeZones296(sym,now,all))observedChanged296=true;const ps=all.filter(x=>x.active288&&(x.active288.good||x.active288.micro293)&&x.active288.dist<=x.active288.atr),ms=all.filter(x=>x.active288?.baseGood&&x.active288.dist<=.5*x.active288.atr);
   const ranks=all.filter(x=>x.active288?.fresh&&x.active288.structural&&!x.active288.conflict).map(x=>{const p=x.active288;return flowRank294(p.dist,p.atr,p.live291)});if(ranks.length)flowPullRank294.set(sym,Math.max(...ranks));if(ms.length)microPool.push({sym,d:ms[0].active288.dist/ms[0].active288.atr});if(ps.length){const p=ps.slice().sort((a,b)=>(b.active288.rank296?.reach??-1)-(a.active288.rank296?.reach??-1)||compareZone296(a,b))[0].active288;pool.push({sym,d:p.dist/p.atr,score:p.quality,rank:.55*(p.rank296?.structural??0)+.45*(p.rank296?.reach??0)-20*(p.higher?.counter?1:0)})}
  }
- microWatch293=microPool.sort((a,b)=>a.d-b.d).slice(0,4).map(x=>x.sym);watchSyms291=pool.sort((a,b)=>b.rank-a.rank||a.d-b.d||a.sym.localeCompare(b.sym)).slice(0,12).map(x=>x.sym);return watchSyms291;
+ if(observedChanged296)persistObservation296();microWatch293=microPool.sort((a,b)=>a.d-b.d).slice(0,4).map(x=>x.sym);watchSyms291=pool.sort((a,b)=>b.rank-a.rank||a.d-b.d||a.sym.localeCompare(b.sym)).slice(0,12).map(x=>x.sym);return watchSyms291;
 }
 
 function movePct292(e,t,d){if(![e,t].every(v=>Number.isFinite(v)&&v>0)||![1,-1].includes(d))return '';const p=100*d*(t-e)/e;return (p>0?'+':'')+p.toFixed(2)+'%'}
