@@ -3673,6 +3673,16 @@ const entryJournalKey294='vietMainConfirmedEntry294';
 let entryJournal294=[];try{const a=JSON.parse(localStorage.getItem(entryJournalKey294)||'[]');if(Array.isArray(a))entryJournal294=a.filter(x=>x&&typeof x.id==='string').slice(-400)}catch{}
 function logEntry294(sym,p,now){if(!p.micro293||!p.micro293.structure294?.ready||p.flow!=='THUẬN'||!p.higher?.aligned||!p.fresh)return;const m=p.micro293,id=[sym,p.tf,m.tf,p.side,m.at,m.entry,m.sl,m.tp].join('|');if(entryJournal294.some(x=>x.id===id))return;entryJournal294.push({id,sym,tf:p.tf,entryTf:m.tf,at:now,candleAt:m.at,side:p.side,entry:m.entry,sl:m.sl,tp:m.tp,net:m.net,stage:m.structure294.stage,rv:m.structure294.rv,flow:p.flow});entryJournal294=entryJournal294.slice(-400);try{localStorage.setItem(entryJournalKey294,JSON.stringify(entryJournal294))}catch{}}
 function entryJournalRow294(sym){const a=entryJournal294.filter(x=>x.sym===sym).slice(-8);return a.length?{tf:'HỒI EMA',id288:'entryJournal294',label:'NHẬT KÝ ENTRY XÁC NHẬN · '+a.length+' gần nhất',detail:a.map(x=>new Date(x.at).toLocaleString()+' · '+planFrame286(x.entryTf)+' '+(x.side===1?'LONG':'SHORT')+' · '+x.stage+' · E '+fmt(x.entry)+' SL '+fmt(x.sl)+' TP '+fmt(x.tp)+' · '+x.net.toFixed(2)+'R net').join('\n')+'\nChỉ lưu quan sát từ lúc chạy; chưa có kết quả backtest / lệnh khớp.'}:null}
+function cycleRead294(b){
+ if(!Array.isArray(b)||b.length<48)return 'Chờ dữ liệu chu kỳ';
+ const base=b.slice(-48,-12),recent=b.slice(-12);
+ if(![...base,...recent].every(x=>[x.o,x.p,x.hi,x.lo].every(Number.isFinite)&&x.lo>0&&x.hi>=x.lo))return 'Dữ liệu không hợp lệ';
+ const atr=recent.reduce((n,x)=>n+x.hi-x.lo,0)/recent.length;if(!(atr>0))return 'Chưa rõ chu kỳ';
+ const change=base.at(-1).p-base[0].p,range=Math.max(...recent.map(x=>x.hi))-Math.min(...recent.map(x=>x.lo)),path=recent.slice(1).reduce((n,x,i)=>n+Math.abs(x.p-recent[i].p),0),eff=path>0?Math.abs(recent.at(-1).p-recent[0].p)/path:0;
+ const vol=recent.filter(x=>Number.isFinite(x.vol)&&x.vol>0&&Number.isFinite(x.buy)&&x.buy>=0&&x.buy<=x.vol),total=vol.reduce((n,x)=>n+x.vol,0),delta=vol.reduce((n,x)=>n+2*x.buy-x.vol,0),imb=vol.length>=10&&total>0?delta/total:null;
+ if(range<=5*atr&&eff<=.35){if(change< -3*atr&&imb!==null&&imb>.08)return 'Tích lũy ứng viên sau giảm · cần phá cản';if(change>3*atr&&imb!==null&&imb<-.08)return 'Phân phối ứng viên sau tăng · cần phá hỗ trợ';return 'Đi ngang / tích lũy chưa rõ chiều'}
+ if(eff>=.45&&recent.at(-1).p-recent[0].p>2*atr)return 'Nhịp tăng';if(eff>=.45&&recent.at(-1).p-recent[0].p< -2*atr)return 'Nhịp giảm';return 'Chuyển tiếp / chưa rõ';
+}
 function structuralLabel294(m){if(!m)return 'Chờ nến/pivot khung nhỏ';return m.stage+(m.sweep?' · sweep':'')+(m.rv!==null&&Number.isFinite(m.rv)?' · RVOL '+m.rv.toFixed(2)+'×':'')+(m.fvg?' · FVG '+fmt(m.fvg.lo)+'–'+fmt(m.fvg.hi):'')+(m.ob?' · OB ứng viên '+fmt(m.ob.lo)+'–'+fmt(m.ob.hi):'')}
 function pullbackState290(p,live,micros=[],parentClose=0,fresh=true){
  if(!(live>0))return null;
@@ -3763,7 +3773,7 @@ function microRefine293(p,micros,parentClose,live,cfg){
  const q={side,entry:e,lo:e,hi:e,sl,tp:p.tp},risk=riskAudit293(q,p.tf||src.tf,cfg);
  return {...q,tf:src.tf,at:p.structure294.at,net:null,risk,anchor,atr,structure294:p.structure294};
 }
-function priority293(p){return p.quality>=85&&!p.higher?.counter&&p.distancePct<=1?'ƯU TIÊN CAO':p.quality>=70&&!p.higher?.counter?'TIỀM NĂNG':'THEO DÕI'}
+function priority293(p){return p.quality>=85&&!p.higher?.counter&&p.distancePct<=1&&p.structure294?.ready&&p.flow==='THUẬN'?'ƯU TIÊN CAO':p.quality>=70&&!p.higher?.counter?'TIỀM NĂNG':'THEO DÕI'}
 function microFrames293(tf){const base=entryFrames239[tf]||lower265[tf]||[];return [...new Set([...(span239(tf)>=3600000?['15m','5m','3m','1m']:[]),...base])].filter(t=>span239(t)<span239(tf)).slice(0,5)}
 function riskSettings293(){const d=grid.children[11];if(!d||d.querySelector('[data-risk293]'))return;const box=document.createElement('div');box.dataset.risk293='1';const title=document.createElement('strong');title.textContent='Giới hạn SL (%) · Robot chính · thử nghiệm';box.append(title);for(const [k,n] of [['scalp','SCALP'],['intraday','INTRADAY'],['swing','SWING H4–H12'],['macro','SWING D1+']]){const label=document.createElement('label');label.style.cssText='display:inline-flex;align-items:center;gap:5px;margin:5px';label.textContent=n+' ';const inp=document.createElement('input');inp.type='number';inp.min='.1';inp.max='50';inp.step='.1';inp.value=riskCfg293[k];inp.style.width='72px';inp.onchange=()=>{const v=+inp.value;if(!(v>=.1&&v<=50)){inp.value=riskCfg293[k];return}riskCfg293[k]=v;try{localStorage.setItem(riskKey293,JSON.stringify(riskCfg293))}catch{};nativePlans293.clear();renderSignature251='';if(active)render()};label.append(inp);box.append(label)}const note=document.createElement('small');note.textContent='Chỉ lọc vùng Robot chính, không kéo SL tùy ý. Bot chuyên biệt giữ thuật toán.';box.append(note);d.append(box)}
 const nativePlans293=new Map();
@@ -3773,9 +3783,9 @@ function auditPull291(p,sym,tf,live,now,micros=[],parentClose=0){
  const higher=contextGrade242({sym,tf,side:p.side},now),w=flowWindow285(flowStates285.get(sym),now,60);
  const net=netRR291(p),flow=w.kind==='ready'?(p.side*w.ratio>=.2?'THUẬN':p.side*w.ratio<=-.2?'NGƯỢC':'TRUNG TÍNH'):'CHƯA ĐỦ';
  const st=nativeStructure265(frame239(sym,tf,now)),strength=strength292(st,p,tf);const sr=p.confluence?10+Math.min(15,(strength?.touches||0)*3+(strength?.wick||0)*2+(strength?.volume||0)*3):0;const quality=sr+(p.structural&&!p.conflict?20:0)+(higher.known?Math.round(15*higher.same/Math.max(1,higher.known)):0)+(net!==null?Math.round(15*Math.max(0,Math.min(1,net/3))):0)+(flow==='THUẬN'?10:0)+(p.confirm?10:0)+(p.fresh?5:0);
- const risk=riskAudit293(p,tf,riskCfg293),baseGood=p.fresh&&p.structural&&p.confluence&&!p.conflict&&net!==null&&net>=1.2&&quality>=50;const good=baseGood&&risk.ok;const microPlan=microRefine293({...p,tf},micros,parentClose,live,riskCfg293);if(microPlan)microPlan.net=netRR291(microPlan);const refined=microPlan&&quality>=50&&microPlan.risk.ok&&microPlan.net!==null&&microPlan.net>=1.2?microPlan:null;
+ const risk=riskAudit293(p,tf,riskCfg293),baseGood=p.fresh&&p.structural&&p.confluence&&!p.conflict&&net!==null&&net>=1.2&&quality>=50;const good=baseGood&&risk.ok;const microPlan=microRefine293({...p,tf},micros,parentClose,live,riskCfg293);if(microPlan){microPlan.net=netRR291(microPlan);microPlan.liveNet294=netRR291({...microPlan,lo:live,hi:live});microPlan.liveRisk294=riskAudit293({...microPlan,lo:live,hi:live},tf,riskCfg293)}const refined=microPlan&&quality>=50&&microPlan.risk.ok&&microPlan.liveRisk294.ok&&microPlan.net!==null&&microPlan.net>=1.2&&microPlan.liveNet294!==null&&microPlan.liveNet294>=1.2?microPlan:null;
  let state=p.state;
- if(p.structure294?.fake)state='NGHI PHÁ GIẢ · CHỜ LẠI';else if(p.structure294?.ready)state=good&&higher.aligned&&flow==='THUẬN'?'CẤU TRÚC NHỎ · ỨNG VIÊN':'CẤU TRÚC NHỎ · CHỜ BỐI CẢNH/FLOW';
+ if(p.structure294?.fake)state='NGHI PHÁ GIẢ · CHỜ LẠI';else if(p.structure294?.ready)state=good&&higher.aligned&&flow==='THUẬN'?'CẤU TRÚC NHỎ · ỨNG VIÊN':'CẤU TRÚC NHỎ · CHỜ RỦI RO/BỐI CẢNH/FLOW';
  if(good&&higher.counter)state+=' · NGƯỢC KHUNG LỚN';
  return {...p,net,quality,good,baseGood,risk293:risk,micro293:refined,flow,higher,state:state+(risk.ok?'':' · '+risk.why),live291:live};
 }
@@ -3858,7 +3868,7 @@ function deepTools292(now){
   panel(9,'NHỊP NHÓM ROBOT · nến đóng, không đại diện toàn thị trường\n'+lines.join('\n'));
  }
  if(grid.children[10]?.open){
-  const lines=planFrames238.map(tf=>{const a=frame239(sym,tf,now),d=a?.main278?.deep283;return planFrame286(tf)+' · '+(d?d.stage+' · '+(d.dir===1?'↑':d.dir===-1?'↓':'↔'):'chờ dữ liệu')});
+  const lines=planFrames238.map(tf=>{const a=frame239(sym,tf,now),d=a?.main278?.deep283;return planFrame286(tf)+' · '+(d?d.stage+' · '+(d.dir===1?'↑':d.dir===-1?'↓':'↔')+' · '+cycleRead294(a.planBars265):'chờ dữ liệu')});
   panel(10,sym+' · CHU KỲ CẤU TRÚC (không dự báo thời điểm đảo chiều)\n'+lines.join('\n'));
  }
  if(grid.children[11]?.open){riskSettings293();const all=[...activeZones288(sym,now).map(mainSignalAudit292),...mergePull291(ok)];panel(11,'SCALP / INTRADAY / SWING · '+sym+'\n'+(['SCALP','INTRADAY','SWING'].map(mode=>mode+'\n'+(all.filter(x=>x.active288.mode===mode).map(x=>activeZoneCells288(x).join(' | ')).join('\n')||'Chưa có kế hoạch')).join('\n\n'))+'\n% giá chưa đòn bẩy; n = R:R sau phí giả định.');}
@@ -3869,7 +3879,7 @@ function activeZoneCells288(x){
 }
 function activeZoneText288(x){
  const p=x.active288;
- if(p.kind==='pullback')return 'PULLBACK · '+p.state+'\n'+p.kindAnchor+' · EMA9 '+fmt(p.ema9)+' / EMA20 '+fmt(p.ema20)+'\nVùng '+fmt(p.lo)+'–'+fmt(p.hi)+' · cách LIVE '+p.distancePct.toFixed(2)+'%\n'+p.higher.label+' · '+p.quality+'/100 (điểm heuristic, không phải xác suất)\nFLOW 60s '+p.flow+' · '+(p.structure294?structuralLabel294(p.structure294)+' · '+planFrame286(p.structure294.tf):'Chờ nến khung nhỏ')+'\nR:R gộp theo cạnh bất lợi '+p.rr.toFixed(2)+' · net '+p.net.toFixed(2)+' · giả định phí 0.05% + trượt 0.02% mỗi chiều, chưa funding'+(p.children291?'\nTP/SL lấy nguyên cặp từ '+planFrame286(p.tf)+'; chỉ gộp vùng giao thực sự, chưa xác nhận vùng gộp.\n'+p.children291.map(y=>planFrame286(y.tf)+' '+y.active288.type+' '+fmt(y.active288.lo)+'–'+fmt(y.active288.hi)+' · TP '+fmt(y.active288.tp)+' SL '+fmt(y.active288.sl)).join('\n'):'')+(p.structuralNotes292?'\nCẤU TRÚC TRÙNG VÙNG (kế hoạch nguồn riêng):\n'+p.structuralNotes292.join('\n\n'):'')+(p.micro293?'\nEntry nến đóng '+planFrame286(p.micro293.tf)+' · '+fmt(p.micro293.entry)+' · SL theo râu/pivot '+fmt(p.micro293.sl)+' · không thay thế SL vùng gốc.':'')+'\nSL '+(p.risk293?.risk?.toFixed(2)??'—')+'% / giới hạn '+(p.risk293?.cap??'—')+'% · '+priority293(p)+'\nKhông gửi lệnh; không thay đổi 5 bot chuyên biệt.';
+ if(p.kind==='pullback')return 'PULLBACK · '+p.state+'\n'+p.kindAnchor+' · EMA9 '+fmt(p.ema9)+' / EMA20 '+fmt(p.ema20)+'\nVùng '+fmt(p.lo)+'–'+fmt(p.hi)+' · cách LIVE '+p.distancePct.toFixed(2)+'%\n'+p.higher.label+' · '+p.quality+'/100 (điểm heuristic, không phải xác suất)\nFLOW 60s '+p.flow+' · '+(p.structure294?structuralLabel294(p.structure294)+' · '+planFrame286(p.structure294.tf):'Chờ nến khung nhỏ')+'\nR:R gộp theo cạnh bất lợi '+p.rr.toFixed(2)+' · net '+p.net.toFixed(2)+' · giả định phí 0.05% + trượt 0.02% mỗi chiều, chưa funding'+(p.children291?'\nTP/SL lấy nguyên cặp từ '+planFrame286(p.tf)+'; chỉ gộp vùng giao thực sự, chưa xác nhận vùng gộp.\n'+p.children291.map(y=>planFrame286(y.tf)+' '+y.active288.type+' '+fmt(y.active288.lo)+'–'+fmt(y.active288.hi)+' · TP '+fmt(y.active288.tp)+' SL '+fmt(y.active288.sl)).join('\n'):'')+(p.structuralNotes292?'\nCẤU TRÚC TRÙNG VÙNG (kế hoạch nguồn riêng):\n'+p.structuralNotes292.join('\n\n'):'')+(p.micro293?'\nEntry nến đóng '+planFrame286(p.micro293.tf)+' · '+fmt(p.micro293.entry)+' · SL theo râu/pivot '+fmt(p.micro293.sl)+' · R:R LIVE '+p.micro293.liveNet294.toFixed(2)+'n · không thay thế SL vùng gốc.':'')+'\nSL '+(p.risk293?.risk?.toFixed(2)??'—')+'% / giới hạn '+(p.risk293?.cap??'—')+'% · '+priority293(p)+'\nKhông gửi lệnh; không thay đổi 5 bot chuyên biệt.';
  return 'TÍN HIỆU BOT · '+p.mode+' · '+p.source+' · '+(p.side===1?'LONG':'SHORT')+'\n'+p.state+'\n'+(p.reference?'Vùng chờ, chưa xác nhận Entry':'Mốc Entry do bot cung cấp, không phải lệnh đã khớp')+'\n'+(p.entry===null?'Chưa có Entry':'Entry tham chiếu '+fmt(p.entry))+' · '+(p.tp===null?'Chưa có TP cấu trúc xác thực':'TP1 '+fmt(p.tp))+' · '+(p.sl===null?'Chưa có SL xác thực':'SL '+fmt(p.sl))+(Number.isFinite(p.rr)?'\n* R:R tính theo mốc Entry tham chiếu, chưa tính phí':'')+'\n% TP1/SL tính từ cạnh Entry bất lợi, chưa phí/đòn bẩy. Không thay đổi thuật toán bot.';
 }
 function plansText238(sym,now){
@@ -4066,7 +4076,7 @@ function flowWanted285(now=Date.now()){
  }
  put(symbol(),90);
  const ranked=[...ranks].sort((a,b)=>b[1]-a[1]||Number(flowStates285.has(b[0]))-Number(flowStates285.has(a[0]))||a[0].localeCompare(b[0]));
- return ranked.slice(0,8).map(x=>x[0]).sort();
+ return [...new Set([symbol(),...ranked.filter(x=>x[0]!==symbol()).slice(0,7).map(x=>x[0])])].sort();
 }
 function connect(){
  if(!active)return;
@@ -4086,7 +4096,7 @@ function connect(){
  socket.onopen=()=>{if(active&&id===epoch&&gen===flowGeneration285)for(const st of flowStates285.values())st.started=Date.now()};
  socket.onmessage=e=>{if(!active||id!==epoch||gen!==flowGeneration285)return;try{const raw=JSON.parse(e.data);if(raw.code!==undefined){socket.close();return}if(raw.id!==undefined){if(raw.result===null)flowAck294.delete(raw.id);else if(flowAck294.has(raw.id))socket.close();return}const t=raw.data||raw,sym=t.s,st=flowStates285.get(sym),at=+t.T,p=+t.p;if(!st||!flowTrade285(st,t,Date.now()))return;const old=quotes.get(sym);if(!old||at>=old.at)quotes.set(sym,{p,at});}catch{}};
  socket.onclose=()=>{if(active&&id===epoch&&gen===flowGeneration285){flowStates285.clear();flowAck294.clear();flowSignature285='';panel(6,'FLOW · mất kết nối');clearTimeout(retry);retry=setTimeout(connect,10000)}};
- clearInterval(liveTimer);liveTimer=setInterval(()=>{if(!active)return;refreshLive();panel(6,liveSym+' · LIVE '+flowStates285.size+'/8 mã ưu tiên\n'+flowLine285(liveSym,Date.now())+'\n'+[...flowStates285.keys()].map(x=>x+' · '+flowWindow285(flowStates285.get(x),Date.now(),60).kind).join('\n'));if(Date.now()-flowLastConnect285>=10000)connect()},1000);
+ clearInterval(liveTimer);liveTimer=setInterval(()=>{if(!active)return;refreshLive();panel(6,liveSym+' · LIVE '+flowStates285.size+'/8 mã ưu tiên\n'+flowLine285(liveSym,Date.now())+'\n'+[...flowStates285.keys()].map(x=>x+' · '+({ready:'đủ 60s',warming:'đang gom 60s',thin:'ít giao dịch',stale:'chờ LIVE'}[flowWindow285(flowStates285.get(x),Date.now(),60).kind]||'chờ LIVE')).join('\n'));if(Date.now()-flowLastConnect285>=10000)connect()},1000);
 }
 async function candles237(sym,tf,parent){const child=new AbortController(),cancel=()=>child.abort();if(parent.aborted)throw Error('Đã dừng');parent.addEventListener('abort',cancel,{once:true});const timeout=setTimeout(cancel,25000);try{return await window.vr23candles(sym,tf,child.signal)}catch(e){if(child.signal.aborted&&!parent.aborted)throw Error('Quá thời gian tải nến 25s');throw e}finally{clearTimeout(timeout);parent.removeEventListener('abort',cancel)}}
 
