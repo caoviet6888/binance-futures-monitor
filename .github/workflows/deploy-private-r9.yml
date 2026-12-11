@@ -1,0 +1,53 @@
+name: Deploy protected VIET ROBOT R9
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/deploy-private-r9.yml'
+      - 'secure-r9/**'
+permissions:
+  contents: read
+concurrency:
+  group: viet-robot-private-r9
+  cancel-in-progress: false
+jobs:
+  test-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test protected host and build
+        run: |
+          node --check secure-r9/worker.mjs
+          node secure-r9/test.mjs
+          node secure-r9/build.mjs
+      - name: Deploy separate authenticated Worker only
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          APP_PASSWORD: ${{ secrets.VIET_ROBOT_APP_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$APP_PASSWORD" || "${#APP_PASSWORD}" -lt 12 ]]; then
+            echo "::error::Set repository Actions secret VIET_ROBOT_APP_PASSWORD (minimum 12 characters). No Worker deployed."
+            exit 1
+          fi
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || ! "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ ]]; then
+            echo "::error::Cloudflare deployment credentials unavailable. No Worker deployed."
+            exit 1
+          fi
+          umask 077
+          secrets_file="$(mktemp)"
+          trap 'rm -f "$secrets_file"' EXIT
+          node -e 'const fs=require("fs"),crypto=require("crypto");fs.writeFileSync(process.argv[1],JSON.stringify({APP_PASSWORD:process.env.APP_PASSWORD,APP_SESSION_KEY:crypto.randomBytes(32).toString("hex")}))' "$secrets_file"
+          npx --yes wrangler@4.162.0 deploy --config secure-r9/wrangler.jsonc --secrets-file "$secrets_file"
+      - name: Explain source visibility
+        if: success()
+        run: echo "::notice::The Worker URL requires authentication; public GitHub Pages/source remain accessible until separately retired."
