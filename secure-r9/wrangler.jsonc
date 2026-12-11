@@ -18,5 +18,11 @@
         "period": 60
       }
     }
+  ],
+  "services": [
+    {
+      "binding": "TELEGRAM_RELAY",
+      "service": "viet-robot-alert"
+    }
   ]
 }
