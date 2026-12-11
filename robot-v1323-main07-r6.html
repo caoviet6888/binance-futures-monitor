@@ -7382,3 +7382,73 @@ html body #vr249controls #bot07LaunchDock .b1322switches button[data-side="-1"][
 
 <style id="main07R3UI">#vr249controls [data-main-locked1323="1"] .vr267directions,#vr249controls [data-main-locked1323="1"] .vr273frames:not(.vr274groupPicker){display:none!important}#vr249controls [data-main-r3-directions]{display:grid;grid-template-columns:1fr;gap:4px}#vr249controls [data-main-r3-directions] details{border:1px solid #405368;border-radius:5px;padding:4px}#vr249controls [data-main-r3-directions] summary{font-size:11px;overflow-wrap:anywhere;color:#b9d3de}#vr249controls .mainR3frames{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}#vr249controls [data-main-r3-directions] button{font-size:10px;padding:4px 2px;min-height:29px}#vr249controls [data-main-r3-directions] [data-side="long"] button[aria-pressed="true"]{color:#70edb7;background:#17392f;border-color:#48b892}#vr249controls [data-main-r3-directions] [data-side="short"] button[aria-pressed="true"]{color:#ff9ba4;background:#3a252d;border-color:#e86b7b}.mainR3tg{border:1px solid #405368;padding:5px;margin:4px 0}.mainR3tg button{margin:3px;font-size:11px}</style>
 <style id="r6-ui">.r5entry{color:#f5ce74!important;font-weight:700}.r5tp{color:#78dfb2!important;font-weight:700}.r5sl{color:#ff8c98!important;font-weight:700}#vr249controls [data-main-micro-r6]{border:1px solid #405368;border-radius:5px;padding:4px;min-width:0}#vr249controls [data-main-micro-r6][hidden]{display:none!important}#vr249controls [data-main-micro-r6] [data-choices]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}#vr249controls [data-main-micro-r6] button{font-size:10px;overflow-wrap:anywhere}#vr249controls [data-main-micro-r6] button[aria-pressed=true]{color:#78dfb2;background:#17392f;border-color:#48b892}#bot07Outside18[data-b1320closed="1"]>label,#bot07Outside18[data-b1320closed="1"]>div:not([data-out18]):not([data-tg18]){display:none!important}</style>
+
+<style id="vrGlobalPasswordLockR6Style">
+#vrGlobalLockBarR6{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin:0 0 10px;padding:7px;border:1px solid #405368;border-radius:8px;background:#181c24}
+#vrGlobalLockBarR6 button{font-size:12px;padding:8px 10px;min-height:38px}
+#vrGlobalLockBarR6 [data-lock]{background:#263746;border-color:#7894ab}
+#vrGlobalLockDialogR6{box-sizing:border-box;width:min(92vw,420px);max-height:88dvh;overflow:auto;color:#e5edf5;background:#19212b;border:1px solid #52677d;border-radius:16px;padding:22px;position:fixed;margin:auto;inset:0;z-index:2147483647}
+#vrGlobalLockDialogR6::backdrop{background:#111820}
+#vrGlobalLockDialogR6 h2{font-size:20px;margin:0 0 12px;color:#f5ce74}
+#vrGlobalLockDialogR6 p{font-size:13px;line-height:1.5;margin:10px 0}
+#vrGlobalLockDialogR6 label{display:block;margin:10px 0;font-size:13px}
+#vrGlobalLockDialogR6 input{display:block;width:100%;margin:6px 0;padding:12px;font-size:16px}
+#vrGlobalLockDialogR6 button{width:100%;margin:5px 0}
+#vrGlobalLockDialogR6 [data-error]{color:#ff9ba4;min-height:1.5em;overflow-wrap:anywhere}
+#vrGlobalLockDialogR6 [hidden]{display:none!important}
+html.vrPasswordModalR6,html.vrPasswordModalR6 body{overflow:hidden!important}
+</style>
+<script id="vrGlobalPasswordLockR6">
+(()=>{
+'use strict';
+const KEY='vrGlobalPasswordLockR6.v1',SIGNAL=KEY+'.lock',FAIL=KEY+'.retry',ITER=600000,enc=new TextEncoder();
+let mode='setup',busy=false,locked=false,record=null,readError='',initialized=false;
+const hex=a=>Array.from(new Uint8Array(a),b=>b.toString(16).padStart(2,'0')).join('');
+const bytes=s=>Uint8Array.from(s.match(/../g),b=>parseInt(b,16));
+function read(){try{const raw=localStorage.getItem(KEY);if(!raw)return null;const x=JSON.parse(raw);if(x.v!==1||x.iter!==ITER||!(/^[a-f0-9]{32}$/.test(x.salt))||!(/^[a-f0-9]{64}$/.test(x.hash)))throw Error('Hồ sơ khóa không hợp lệ');readError='';return x}catch(e){readError='Không đọc được hồ sơ mật khẩu trên trình duyệt. '+e.message;return null}}
+async function digest(password,salt){const k=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:bytes(salt),iterations:ITER},k,256))}
+function equal(a,b){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0}
+function retry(){try{const v=JSON.parse(localStorage.getItem(FAIL)||'{}');return {n:Number(v.n)||0,until:Number(v.until)||0}}catch{return {n:0,until:0}}}
+function failure(){const r=retry(),n=r.n+1,until=n>=5?Date.now()+Math.min(300000,30000*Math.pow(2,Math.min(4,n-5))):0;try{localStorage.setItem(FAIL,JSON.stringify({n,until}))}catch{}return until}
+function clearRetry(){try{localStorage.removeItem(FAIL)}catch{}}
+const bar=document.createElement('div');bar.id='vrGlobalLockBarR6';bar.innerHTML='<small data-state></small><button type="button" data-lock>🔒 KHÓA TOÀN BỘ BOT</button><button type="button" data-change>Đổi mật khẩu</button>';
+const dialog=document.createElement('dialog');dialog.id='vrGlobalLockDialogR6';dialog.setAttribute('aria-labelledby','vrLockTitleR6');dialog.innerHTML='<form><h2 id="vrLockTitleR6"></h2><p data-info></p><label data-current-row>Mật khẩu hiện tại<input type="password" data-current autocomplete="current-password" autocapitalize="off" spellcheck="false"></label><label data-new-row>Mật khẩu mới (ít nhất 8 ký tự)<input type="password" data-new autocomplete="new-password" autocapitalize="off" spellcheck="false" maxlength="256"></label><label data-confirm-row>Nhập lại mật khẩu mới<input type="password" data-confirm autocomplete="new-password" autocapitalize="off" spellcheck="false" maxlength="256"></label><p data-error role="alert"></p><button type="submit" data-submit></button><button type="button" data-cancel>Hủy</button><p>Khóa giao diện trên trình duyệt này; không phải xác thực máy chủ. Bot đang chạy và Telegram không bị dừng bởi chức năng khóa.</p></form>';
+const q=s=>dialog.querySelector(s),bq=s=>bar.querySelector(s),current=q('[data-current]'),next=q('[data-new]'),confirm=q('[data-confirm]'),err=q('[data-error]'),submit=q('[data-submit]'),cancel=q('[data-cancel]');
+function paint(){bq('[data-state]').textContent=record?'🔐 Đã cài mật khẩu':'Chưa đặt mật khẩu';bq('[data-change]').hidden=!record;bq('[data-lock]').textContent=record?'🔒 KHÓA TOÀN BỘ BOT':'🔒 ĐẶT MẬT KHẨU'}
+function resetFields(){current.value=next.value=confirm.value='';err.textContent=''}
+function display(m){mode=m;locked=m==='unlock'||m==='error';resetFields();q('h2').textContent=m==='unlock'?'🔒 VIET ROBOT ĐÃ KHÓA':m==='change'?'Đổi mật khẩu':m==='error'?'Không thể mở khóa':'Đặt mật khẩu bảo vệ 7 bot';q('[data-info]').textContent=m==='unlock'?'Nhập mật khẩu để mở toàn bộ bảng điều khiển.':m==='change'?'Xác nhận mật khẩu cũ rồi đặt mật khẩu mới.':m==='error'?readError:'Mật khẩu do anh đặt, không gửi đi máy chủ. Sau khi đặt, giao diện sẽ khóa ngay.';q('[data-current-row]').hidden=!(m==='unlock'||m==='change');q('[data-new-row]').hidden=q('[data-confirm-row]').hidden=m==='unlock'||m==='error';submit.hidden=m==='error';submit.textContent=m==='unlock'?'MỞ KHÓA HỆ THỐNG':m==='change'?'LƯU MẬT KHẨU MỚI':'ĐẶT MẬT KHẨU VÀ KHÓA';cancel.hidden=locked;document.documentElement.classList.add('vrPasswordModalR6');if(!dialog.open)dialog.showModal();if(m==='unlock'||m==='change')current.focus();else if(m==='setup')next.focus()}
+function close(){if(locked)return;resetFields();if(dialog.open)dialog.close();document.documentElement.classList.remove('vrPasswordModalR6')}
+function lock(broadcast=true){record=read();paint();if(readError){display('error');return}if(!record){display('setup');return}display('unlock');if(broadcast){try{localStorage.setItem(SIGNAL,Date.now()+':'+Math.random())}catch{}}}
+bq('[data-lock]').onclick=()=>lock();bq('[data-change]').onclick=()=>display('change');
+cancel.onclick=()=>{if(!busy&&!locked)close()};
+dialog.addEventListener('cancel',e=>{e.preventDefault();if(!busy&&!locked)close()});
+dialog.addEventListener('close',()=>{if(locked&&!dialog.open)display(mode)});
+for(const t of ['keydown','keyup','click','pointerdown','pointerup','touchstart','touchend'])dialog.addEventListener(t,e=>e.stopPropagation());
+q('form').addEventListener('submit',async e=>{
+ e.preventDefault();if(busy||mode==='error')return;
+ const active=mode,old=current.value,p=next.value,c=confirm.value;busy=true;submit.disabled=true;cancel.disabled=true;err.textContent='';
+ try{
+ if(!globalThis.isSecureContext||!globalThis.crypto?.subtle)throw Error('Cần trình duyệt hỗ trợ Web Crypto qua HTTPS.');
+ if(active!=='setup'){
+   const r=retry();if(r.until>Date.now())throw Error('Thử lại sau '+Math.ceil((r.until-Date.now())/1000)+' giây.');
+   const latest=read();if(!latest)throw Error(readError||'Hồ sơ mật khẩu đã thay đổi.');
+   if(old.length>256||!equal(await digest(old,latest.salt),latest.hash)){const until=failure();throw Error(until?'Sai mật khẩu nhiều lần. Tạm khóa thử lại '+Math.ceil((until-Date.now())/1000)+' giây.':'Mật khẩu không đúng.')}
+   const after=read();if(!after||after.hash!==latest.hash||after.salt!==latest.salt||mode!==active)throw Error('Mật khẩu hoặc trạng thái khóa vừa thay đổi. Hãy thử lại.');
+   clearRetry();
+   if(active==='unlock'){locked=false;close();return}
+ }
+ if(p.length<8||p.length>256)throw Error('Mật khẩu cần từ 8 đến 256 ký tự.');
+ if(p!==c)throw Error('Hai mật khẩu mới không trùng nhau.');
+ const salt=hex(crypto.getRandomValues(new Uint8Array(16))),hash=await digest(p,salt);
+ if(mode!==active)throw Error('Trạng thái khóa vừa thay đổi. Hãy thử lại.');
+ const latest=read();if(readError)throw Error(readError);if(active==='setup'&&latest)throw Error('Mật khẩu đã được đặt ở tab khác. Hãy tải lại.');
+ if(active==='change'&&(!latest||latest.hash!==record?.hash||latest.salt!==record?.salt))throw Error('Mật khẩu đã thay đổi ở tab khác.');
+ const value={v:1,iter:ITER,salt,hash};localStorage.setItem(KEY,JSON.stringify(value));record=value;clearRetry();paint();lock();
+ }catch(ex){err.textContent=String(ex.message||ex);current.value='';if(active==='unlock')current.focus()}finally{busy=false;submit.disabled=false;cancel.disabled=false}
+});
+function init(){if(initialized)return;initialized=true;document.body.prepend(bar);document.body.append(dialog);record=read();paint();if(readError)display('error');else if(record)lock(false);
+ window.addEventListener('storage',e=>{if(e.key===KEY||e.key===SIGNAL||e.key===null){const old=record;record=read();paint();if(readError)display('error');else if(record)lock(false);else if(old){readError='Hồ sơ mật khẩu đã bị xóa ở tab khác. Tải lại trang để thiết lập mới.';display('error')}}});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
