@@ -29,7 +29,7 @@ console.log('Protected host tests passed: missing secret, login, bad password, d
  // Telegram service binding regression: authenticated forwarding only, no live Telegram calls.
 const relayKey='c'.repeat(64), relayHeaders={Cookie:cookie,Origin:origin,'X-Relay-Key':relayKey,'Content-Type':'application/json'};
 let relayCalls=0;
-const bound={...env,TELEGRAM_RELAY:{fetch:async req=>{relayCalls++;assert.equal(req.method,'POST');assert.equal(new URL(req.url).pathname,'/alert');assert.equal(req.headers.get('X-Relay-Key'),relayKey);assert.equal(req.headers.get('Origin'),'https://caoviet6888.github.io');assert.deepEqual(await req.json(),{test:true});return new Response(JSON.stringify({ok:true}),{status:200})}}};
+const bound={...env,TELEGRAM_RELAY:{fetch:async req=>{relayCalls++;assert.equal(req.method,'POST');assert.equal(req.redirect,'manual');assert.equal(new URL(req.url).pathname,'/alert');assert.equal(req.headers.get('X-Relay-Key'),relayKey);assert.equal(req.headers.get('Origin'),'https://caoviet6888.github.io');assert.deepEqual(await req.json(),{test:true});return new Response(JSON.stringify({ok:true}),{status:200})}}};
 r=await call('/relay/alert',{method:'POST',headers:relayHeaders,body:'{"test":true}'},bound);assert.equal(r.status,200);assert.deepEqual(await r.json(),{ok:true});assert.equal(relayCalls,1);
 r=await call('/relay/alert',{method:'POST',headers:{...relayHeaders,Cookie:''},body:'{"test":true}'},bound);assert.equal(r.status,401);assert.equal(relayCalls,1);
 r=await call('/relay/alert',{method:'POST',headers:{...relayHeaders,Origin:'https://other.example'},body:'{"test":true}'},bound);assert.equal(r.status,403);assert.equal(relayCalls,1);
@@ -47,3 +47,6 @@ r=await call('/session/renew',{method:'POST',headers:{Origin:'https://other.exam
 r=await call('/session/renew',{method:'POST',headers:{Origin:origin},body:JSON.stringify({password:'bad'})});assert.equal(r.status,401);
 r=await call('/session/renew',{method:'POST',headers:{Origin:origin},body:JSON.stringify({password})},{...env,AUTH_LIMIT:{limit:async()=>({success:false})}});assert.equal(r.status,429);
 console.log('Session renewal regression passed.');
+
+r=await call('/relay/alert',{method:'POST',headers:relayHeaders,body:'{"test":true}'},{...env,TELEGRAM_RELAY:{fetch:async req=>{assert.equal(req.redirect,'manual');return new Response(null,{status:302,headers:{Location:'https://other.example'}})}}});assert.equal(r.status,502);assert.match((await r.json()).error,/HTTP 302/);
+console.log('Manual redirect compatibility regression passed.');
