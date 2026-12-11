@@ -1,18 +1,19 @@
-name: Deploy protected VIET ROBOT R9
+name: Deploy protected VIET ROBOT PC1
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [pc-r10-desktop]
     paths:
       - '.github/workflows/deploy-private-r9.yml'
       - 'secure-r9/**'
 permissions:
   contents: read
 concurrency:
-  group: viet-robot-private-r9
+  group: viet-robot-pc-r10
   cancel-in-progress: false
 jobs:
   test-and-deploy:
+    if: github.ref == 'refs/heads/pc-r10-desktop'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -27,7 +28,7 @@ jobs:
           node --check secure-r9/worker.mjs
           node secure-r9/test.mjs
           node secure-r9/build.mjs
-      - name: Deploy separate authenticated Worker only
+      - name: Deploy separate authenticated PC Worker only
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -47,6 +48,7 @@ jobs:
           secrets_file="$(mktemp)"
           trap 'rm -f "$secrets_file"' EXIT
           node -e 'const fs=require("fs"),crypto=require("crypto");fs.writeFileSync(process.argv[1],JSON.stringify({APP_PASSWORD:process.env.APP_PASSWORD,APP_SESSION_KEY:crypto.randomBytes(32).toString("hex")}))' "$secrets_file"
+          node -e 'const c=JSON.parse(require("fs").readFileSync("secure-r9/wrangler.jsonc","utf8"));if(c.name!=="viet-robot-pc-r10")throw Error("Wrong Worker target")'
           npx --yes wrangler@4.162.0 deploy --config secure-r9/wrangler.jsonc --secrets-file "$secrets_file"
       - name: Explain source visibility
         if: success()
