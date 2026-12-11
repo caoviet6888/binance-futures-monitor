@@ -77,6 +77,15 @@ const s=pilot07Check({"tf":"1h","atr":2,"context08":{"valid":true,"major":-1,"ma
 if(s.status!=='HỘI TỤ THAM CHIẾU'||!(s.candidate.sl>s.candidate.entry&&s.candidate.tp1<s.candidate.entry))throw Error('SHORT fixture');
 if(pilot07Check({...{"tf":"15m","atr":6.358,"context08":{"valid":true,"major":-1,"majorLow":1421.65,"majorHigh":1451},"structure":-1,"pivots12":[{"side":1,"v":1421.65},{"side":1,"v":1422.1},{"side":-1,"v":1451}],"ema":1444.57,"ma":1452.04,"ind18":{"macd":"DIF<DEA","rsi":40.7,"cvPct":0.77},"histSlope":-1,"rv":1},pivots12:[{side:1,v:1422},{side:-1,v:1423}],context08:{valid:true,major:0},support:1422,resistance:1423},1,1430,null).candidate)throw Error('nearest resistance fixture');
 
+// R11.1: identify the isolated pilot visibly even before market data loads.
+html=html.replace(/<title>[^<]*<\/title>/i,'<title>VIET ROBOT · R11.1 BOT 07 STRUCTURE PILOT</title>');
+html=html.replaceAll('V13.23-MAIN07 R10.5 · 7 BOT','R11.1 · BOT 07 STRUCTURE PILOT · 7 BOT');
+replace('BOT 07 · KẾT QUẢ LIVE / TELEGRAM','BOT 07 · R11.1 · KẾT QUẢ LIVE / TELEGRAM');
+replace('So sánh độc lập · không phát Telegram / không đổi kịch bản cũ','R11.1 · So sánh độc lập · không phát Telegram / không đổi kịch bản cũ');
+html=html.replaceAll('BOT07 V13.19 / CHART V190','BOT07 R11.1 PILOT / CHART V190');
+html += '<script id="r11PilotVersionScript">(()=>{const mount=()=>{if(document.getElementById("r11PilotVersion"))return;const e=document.createElement("div");e.id="r11PilotVersion";e.textContent="R11.1 · BOT 07 PILOT";e.style.cssText="position:fixed;top:0;right:0;z-index:2147483000;pointer-events:none;background:#163d30;color:#d1fae5;border:1px solid #4ade80;border-radius:0 0 0 8px;padding:4px 8px;font:600 11px system-ui";document.body.append(e)};if(document.body)mount();else document.addEventListener("DOMContentLoaded",mount,{once:true})})();<\/script>';
+if(!html.includes('id="r11PilotVersionScript"')||!html.includes('function bot07StructurePilotR11')||!html.includes('BOT 07 · R11.1 · KẾT QUẢ'))throw Error('Pilot identity check');
+
 const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
 for(const m of scripts){if(m[0].includes('id="vrGlobalPasswordLockR6"')||m[1].includes('function relayURL(path)'))new Function(m[1])}
 fs.mkdirSync('secure-r9/dist',{recursive:true});fs.writeFileSync('secure-r9/dist/index.html',html);fs.copyFileSync('top10-v2.0.29-price-cursor.js','secure-r9/dist/top10-v2.0.29-price-cursor.js');
