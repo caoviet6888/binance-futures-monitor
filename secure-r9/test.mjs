@@ -38,3 +38,12 @@ r=await call('/relay/alert',{method:'POST',headers:relayHeaders,body:'{"test":tr
 r=await call('/relay/alert',{method:'POST',headers:relayHeaders,body:'{"test":true}'},{...env,TELEGRAM_RELAY:{fetch:async()=>new Response('bad gateway',{status:502})}});assert.equal(r.status,502);assert.match((await r.json()).error,/HTTP 502/);
 r=await call('/relay/chat-id',{method:'POST',headers:relayHeaders,body:'{}'},{...env,TELEGRAM_RELAY:{fetch:async req=>{assert.equal(new URL(req.url).pathname,'/chat-id');return new Response(JSON.stringify({ok:false,error:'Relay Key không đúng'}),{status:401})}}});assert.equal(r.status,401);assert.equal((await r.json()).ok,false);
 console.log('Telegram service binding regression tests passed (mocked, no live sends).');
+
+r=await call('/session/status');assert.equal(r.status,401);assert.equal((await r.json()).code,'APP_SESSION_REQUIRED');
+r=await call('/session/status',{headers:{Cookie:cookie}});assert.equal(r.status,200);
+r=await call('/session/renew',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({password})});assert.equal(r.status,200);const renewed=r.headers.get('set-cookie').split(';')[0];assert.match(r.headers.get('set-cookie'),/HttpOnly; Secure; SameSite=Strict/);
+r=await call('/session/status',{headers:{Cookie:renewed}});assert.equal(r.status,200);
+r=await call('/session/renew',{method:'POST',headers:{Origin:'https://other.example'},body:JSON.stringify({password})});assert.equal(r.status,403);
+r=await call('/session/renew',{method:'POST',headers:{Origin:origin},body:JSON.stringify({password:'bad'})});assert.equal(r.status,401);
+r=await call('/session/renew',{method:'POST',headers:{Origin:origin},body:JSON.stringify({password})},{...env,AUTH_LIMIT:{limit:async()=>({success:false})}});assert.equal(r.status,429);
+console.log('Session renewal regression passed.');
