@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-const source=fs.readFileSync('robot-v1323-main07-r9.html','utf8');
+const source=fs.readFileSync('robot-v1323-main07-r10.html','utf8');
 let html=source;
 const replace=(a,b)=>{if(html.split(a).length!==2)throw Error('Build mismatch: '+a.slice(0,80));html=html.replace(a,()=>b)};
 const start=html.indexOf('<script id="vrGlobalPasswordLockR6">'),end=html.indexOf('</script>',start);
