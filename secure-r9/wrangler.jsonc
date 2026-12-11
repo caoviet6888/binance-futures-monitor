@@ -24,5 +24,21 @@
       "binding": "TELEGRAM_RELAY",
       "service": "viet-robot-alert"
     }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "SIGNAL_GUARD",
+        "class_name": "SignalGuardR121"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "r121-signal-guard",
+      "new_sqlite_classes": [
+        "SignalGuardR121"
+      ]
+    }
   ]
 }
