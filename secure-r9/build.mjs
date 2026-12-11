@@ -206,6 +206,9 @@ const rows118=[{tf:'15m',side:1,r:{entry:46172.75,tp1:46768.71,sl:46069.45,netRR
 if(!uiCheckR118.note(rows118,'15m',1).includes('46172.75')||!uiCheckR118.note(rows118,'15m',1).includes('CHỜ XÁC MINH'))throw Error('Missing memory note');
 if(uiCheckR118.missing(rows118,'15m',[]).length!==1||uiCheckR118.missing(rows118,'15m',[{side:1}]).length!==0||uiCheckR118.note(rows118,'1h',1)!=='')throw Error('Frame / direction isolation');
 
+
+// R118ReleaseLabels: actual release identity, presentation only.
+for(const [oldLabel,newLabel,count] of [["<title>VIET ROBOT · R11.6 BOT 07 STRUCTURE PILOT</title>","<title>VIET ROBOT · R11.8 COMPACT UI</title>",1],["VIET ROBOT MASTER PRO · R11.6 · BOT 07 STRUCTURE PILOT · 7 BOT","VIET ROBOT MASTER PRO · R11.8 COMPACT UI · 7 BOT",5],["BOT 07 · R11.6 · KẾT QUẢ LIVE / TELEGRAM","BOT 07 · R11.8 · KỊCH BẢN LIVE / TELEGRAM",1],["BOT07 R11.6 PILOT / CHART V190","BOT07 R11.8 / CHART V190",1],["R11.6 · Đối chứng pivot không phát Telegram · kịch bản chính dùng HT/KC xa + trend","Đối chứng pivot · Engine R11.6 · không phát Telegram",1],["content:\" · R11.8 COMPACT UI\"","content:\" · V190\"",1]]){if(html.split(oldLabel).length-1!==count)throw Error('Release label mismatch '+oldLabel);html=html.replaceAll(oldLabel,newLabel);}
 const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
 for(const m of scripts){if(m[0].includes('id="vrGlobalPasswordLockR6"')||m[1].includes('function relayURL(path)'))new Function(m[1])}
 fs.mkdirSync('secure-r9/dist',{recursive:true});fs.writeFileSync('secure-r9/dist/index.html',html);fs.copyFileSync('top10-v2.0.29-price-cursor.js','secure-r9/dist/top10-v2.0.29-price-cursor.js');
