@@ -1,0 +1,18 @@
+import worker from './worker.mjs';
+import assert from 'node:assert/strict';
+const origin='https://test.workers.dev', password='synthetic-test-password-not-production';
+const env={APP_PASSWORD:password,APP_SESSION_KEY:'a'.repeat(64),AUTH_LIMIT:{limit:async()=>({success:true})},ASSETS:{fetch:async()=>new Response('TEST PROTECTED ASSET')}};
+const call=(path,opts={},e=env)=>worker.fetch(new Request(origin+path,opts),e);
+let r=await call('/');assert.equal(r.status,200);assert.match(await r.text(),/ĐĂNG NHẬP/);
+r=await call('/index.html',{},{});assert.equal(r.status,503);
+r=await call('/top10-v2.0.29-price-cursor.js');assert.equal(r.status,401);
+r=await call('/login',{method:'POST',headers:{Origin:origin},body:'password=incorrect'});assert.equal(r.status,401);
+r=await call('/login',{method:'POST',headers:{Origin:origin},body:new URLSearchParams({password})});assert.equal(r.status,303);
+const cookie=r.headers.get('set-cookie').split(';')[0];assert.match(r.headers.get('set-cookie'),/HttpOnly; Secure; SameSite=Strict/);
+r=await call('/',{headers:{Cookie:cookie}});assert.equal(await r.text(),'TEST PROTECTED ASSET');
+r=await call('/',{headers:{Cookie:cookie+'0'}});assert.match(await r.text(),/ĐĂNG NHẬP/);
+r=await call('/verify',{method:'POST',headers:{Cookie:cookie,Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({password})});assert.equal(r.status,200);
+r=await call('/verify',{method:'POST',headers:{Cookie:cookie,Origin:'https://other.example'},body:JSON.stringify({password})});assert.equal(r.status,403);
+r=await call('/relay/alert',{method:'POST',headers:{Origin:origin},body:'{}'});assert.equal(r.status,401);
+r=await call('/login',{method:'POST',headers:{Origin:origin},body:new URLSearchParams({password})},{...env,AUTH_LIMIT:{limit:async()=>({success:false})}});assert.equal(r.status,429);
+console.log('Protected host tests passed: missing secret, login, bad password, direct asset, cookie, local unlock, origin, relay, rate limit.');
