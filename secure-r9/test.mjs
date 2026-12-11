@@ -15,4 +15,13 @@ r=await call('/verify',{method:'POST',headers:{Cookie:cookie,Origin:origin,'Cont
 r=await call('/verify',{method:'POST',headers:{Cookie:cookie,Origin:'https://other.example'},body:JSON.stringify({password})});assert.equal(r.status,403);
 r=await call('/relay/alert',{method:'POST',headers:{Origin:origin},body:'{}'});assert.equal(r.status,401);
 r=await call('/login',{method:'POST',headers:{Origin:origin},body:new URLSearchParams({password})},{...env,AUTH_LIMIT:{limit:async()=>({success:false})}});assert.equal(r.status,429);
+// Regression: form navigation may send Origin:null in mobile browsers.
+r=await call('/login');assert.equal(r.headers.get('referrer-policy'),'same-origin');
+const csrfCookie=r.headers.get('set-cookie').split(';')[0],csrf=(await r.text()).match(/name="csrf" value="([a-f0-9]{64})"/)[1];
+assert.match(r.headers.get('set-cookie'),/HttpOnly; Secure; SameSite=Strict/);
+r=await call('/login',{method:'POST',headers:{Origin:'null',Cookie:csrfCookie},body:new URLSearchParams({password,csrf})});assert.equal(r.status,303);
+r=await call('/login',{method:'POST',headers:{Origin:'null'},body:new URLSearchParams({password,csrf})});assert.equal(r.status,403);
+r=await call('/login',{method:'POST',headers:{Origin:'https://other.example',Cookie:csrfCookie},body:new URLSearchParams({password,csrf})});assert.equal(r.status,403);
+r=await call('/login',{method:'POST',headers:{Origin:'null',Cookie:csrfCookie},body:new URLSearchParams({password,csrf:'b'.repeat(64)})});assert.equal(r.status,403);
+console.log('Mobile login Origin:null regression tests passed.');
 console.log('Protected host tests passed: missing secret, login, bad password, direct asset, cookie, local unlock, origin, relay, rate limit.');
