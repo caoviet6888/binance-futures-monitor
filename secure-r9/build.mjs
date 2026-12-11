@@ -9,6 +9,14 @@ const r0=html.indexOf('function relayURL(path){'),r1=html.indexOf('function vali
 if(r0<0||r1<r0)throw Error('Relay function missing');
 html=html.slice(0,r0)+"function relayURL(path){if(!['/alert','/chat-id'].includes(path))throw Error('Invalid relay path');return location.origin+'/relay'+path}\\n".replace('\\n','\n')+html.slice(r1);
 replace("redirect:'error',cache:'no-store',credentials:'omit'","redirect:'error',cache:'no-store',credentials:'same-origin'");
+// R10.1: isolate the Micro5 control in MAIN and expose the existing snapshot UI.
+replace("a=(micro280.locked?'🔒 ':'🔓 ')+'Top '+micro280.list.length+'/30 · '+(d.locked?'🔒 ':'🔓 ')+d.selected.length+'/5'","a='Dưới 10M · '+(micro280.locked?'🔒':'🔓')+' '+micro280.list.length+'/30 · '+(d.locked?'🔒':'🔓')+' '+d.selected.length+'/5'");
+replace("if(m&&m.textContent!=='Xem Top 30 / chọn & khóa 5 mã')m.textContent='Xem Top 30 / chọn & khóa 5 mã'","if(m&&m.textContent!=='DƯỚI 10M: chọn / khóa 1–5 mã')m.textContent='DƯỚI 10M: chọn / khóa 1–5 mã'");
+replace("Số mã theo dõi đồng thời <select data-cap>","Số mã LIVE đồng thời (mọi nhóm, không phải giới hạn nhóm) <select data-cap>");
+replace("function mount(){const host=document.getElementById('vr295botStatus');if(host&&box.parentNode!==host)host.append(box)}","function mount(){const grid=document.getElementById('vr249controls');if(grid?.parentNode){if(box.nextElementSibling!==grid)grid.before(box);return}const host=document.getElementById('vr295botStatus');if(host&&box.parentNode!==host)host.append(box)}");
+replace("Lưu lựa chọn 7 bot · không tự khởi chạy.","Lưu nhóm mã, khóa riêng dưới 10M, khung LONG/SHORT và tùy chọn 7 bot · không tự khởi chạy.");
+replace("BOT CHÍNH · ENGINE 07 · CŨ KHÓA","BOT CHÍNH · ENGINE 07 · CŨ KHÓA · R10.1");
+html += "<style id=\"mainMicroScopeR101\">#vr249controls [data-main-locked1323=\"1\"] .vr274groupGrid [data-key=\"micro\"]:not([aria-pressed=\"true\"])+[data-micro-manage]{display:none!important}#vr249controls [data-main-locked1323=\"1\"] [data-main-micro-r6][hidden]{display:none!important}</style>";
 const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
 for(const m of scripts){if(m[0].includes('id="vrGlobalPasswordLockR6"')||m[1].includes('function relayURL(path)'))new Function(m[1])}
 fs.mkdirSync('secure-r9/dist',{recursive:true});fs.writeFileSync('secure-r9/dist/index.html',html);fs.copyFileSync('top10-v2.0.29-price-cursor.js','secure-r9/dist/top10-v2.0.29-price-cursor.js');
