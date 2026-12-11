@@ -27,9 +27,20 @@ export default {async fetch(req,env){
   if(!pass||pass.length>256||!await eq(pass,env.APP_PASSWORD))return login('Mật khẩu không đúng.',401);
   return res('',303,{'Location':'/','Set-Cookie':cookie(await token(env))});
  }
+ if(path==='/session/renew'){
+  if(!postOK(req,url))return json({ok:false,error:'Yêu cầu xác thực không hợp lệ. Mở trang trong Safari.'},403);
+  if(await limited(req,env))return json({ok:false,error:'Quá nhiều lần thử đăng nhập'},429);
+  let p;try{p=JSON.parse(await readBody(req)).password}catch{return json({ok:false,error:'Dữ liệu không hợp lệ'},400)}
+  if(typeof p!=='string'||!p||p.length>256||!await eq(p,env.APP_PASSWORD))return json({ok:false,error:'Mật khẩu không đúng'},401);
+  return json({ok:true},200,{'Set-Cookie':cookie(await token(env))});
+ }
+ if(path==='/session/status'){
+  if(req.method!=='GET')return json({ok:false,error:'Method not allowed'},405);
+  return await session(req,env)?json({ok:true}):json({ok:false,code:'APP_SESSION_REQUIRED',error:'Phiên VIET ROBOT không hợp lệ'},401);
+ }
  if(!await session(req,env)){
   if(req.method==='GET'&&(path==='/'||path==='/index.html'))return login();
-  return json({ok:false,error:'Yêu cầu đăng nhập'},401);
+  return json({ok:false,code:'APP_SESSION_REQUIRED',error:'Yêu cầu đăng nhập lại VIET ROBOT'},401);
  }
  if(path==='/verify'){
   if(!postOK(req,url))return json({ok:false,error:'Forbidden'},403);
@@ -46,5 +57,5 @@ export default {async fetch(req,env){
  }
  if(req.method!=='GET'&&req.method!=='HEAD')return json({ok:false,error:'Method not allowed'},405);
  if(!['/','/index.html','/top10-v2.0.29-price-cursor.js'].includes(path))return json({ok:false,error:'Not found'},404);
- const asset=await env.ASSETS.fetch(req);const headers=new Headers(asset.headers);for(const [k,v] of Object.entries(base))headers.set(k,v);return new Response(asset.body,{status:asset.status,headers});
+ const asset=await env.ASSETS.fetch(req);const headers=new Headers(asset.headers);for(const [k,v] of Object.entries(base))headers.set(k,v);headers.set('Referrer-Policy','same-origin');return new Response(asset.body,{status:asset.status,headers});
 }};
