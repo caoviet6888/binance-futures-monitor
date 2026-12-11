@@ -1,4 +1,4 @@
-import worker from './worker.mjs';
+import worker,{SignalGuardR121,signalIdentity} from './worker.mjs';
 import assert from 'node:assert/strict';
 const origin='https://test.workers.dev', password='synthetic-test-password-not-production';
 const env={APP_PASSWORD:password,APP_SESSION_KEY:'a'.repeat(64),AUTH_LIMIT:{limit:async()=>({success:true})},ASSETS:{fetch:async()=>new Response('TEST PROTECTED ASSET')}};
@@ -50,3 +50,19 @@ console.log('Session renewal regression passed.');
 
 r=await call('/relay/alert',{method:'POST',headers:relayHeaders,body:'{"test":true}'},{...env,TELEGRAM_RELAY:{fetch:async req=>{assert.equal(req.redirect,'manual');return new Response(null,{status:302,headers:{Location:'https://other.example'}})}}});assert.equal(r.status,502);assert.match((await r.json()).error,/HTTP 302/);
 console.log('Manual redirect compatibility regression passed.');
+
+ // R12.1 content guard: synthetic requests, no live Telegram calls.
+ const text121="CXMTUSDT\nR12.1 · M15 · LONG\nLIVE 5.975\nENTRY: 🟡 5.9668\nTP1: 🟢 6.021128\nSL: 🔴 5.957083\nHT 5.96–5.97 · 2 điểm chạm\nKC 6.01–6.03 · 3 điểm chạm\nCVD20 ÂM −6.36%",payload121=(id,text=text121)=>({id,text});
+ const p121=payload121('main07:plan:CXMTUSDT:15m:1:123'),p122=payload121('bot07:plan:CXMTUSDT:15m:1:456',text121.replace('5.975','5.968'));
+ assert.equal(signalIdentity(p121).key,signalIdentity(p122).key);
+ assert.notEqual(signalIdentity(p121).key,signalIdentity(payload121(p121.id,text121.replace('5.9668','5.9600'))).key);
+ assert.ok(signalIdentity(payload121(p121.id,text121.replace('R12.1 · ',''))).error);
+ let sends121=0;const db121=new Map();
+ let chain121=Promise.resolve();const storage121={transaction(fn){const p=chain121.then(()=>fn(this));chain121=p.catch(()=>{});return p},async get(k){return db121.get(k)},async put(k,v){db121.set(k,structuredClone(v))},async delete(k){db121.delete(k)},async setAlarm(){}};
+ const guard121=new SignalGuardR121({storage:storage121},{TELEGRAM_RELAY:{fetch:async()=>{sends121++;return new Response(JSON.stringify({ok:true,message_id:123}),{status:200})}}});
+ const invoke121=p=>guard121.fetch(new Request('https://signal-guard.internal/alert',{method:'POST',headers:{'X-Relay-Key':relayKey},body:JSON.stringify(p)}));
+ assert.equal((await invoke121(p121)).status,200);assert.equal((await (await invoke121(p122)).json()).duplicate,true);assert.equal(sends121,1);
+ const confirmed121=payload121('main07:entry:CXMTUSDT:15m:1:123');assert.equal((await invoke121(confirmed121)).status,200);assert.equal(sends121,2);
+ assert.equal((await (await invoke121(p121)).json()).duplicate,true);assert.equal(sends121,2);
+ console.log('R12.1 server dedupe tests passed.');
+ 
