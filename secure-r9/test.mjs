@@ -25,3 +25,16 @@ r=await call('/login',{method:'POST',headers:{Origin:'https://other.example',Coo
 r=await call('/login',{method:'POST',headers:{Origin:'null',Cookie:csrfCookie},body:new URLSearchParams({password,csrf:'b'.repeat(64)})});assert.equal(r.status,403);
 console.log('Mobile login Origin:null regression tests passed.');
 console.log('Protected host tests passed: missing secret, login, bad password, direct asset, cookie, local unlock, origin, relay, rate limit.');
+
+ // Telegram service binding regression: authenticated forwarding only, no live Telegram calls.
+const relayKey='c'.repeat(64), relayHeaders={Cookie:cookie,Origin:origin,'X-Relay-Key':relayKey,'Content-Type':'application/json'};
+let relayCalls=0;
+const bound={...env,TELEGRAM_RELAY:{fetch:async req=>{relayCalls++;assert.equal(req.method,'POST');assert.equal(new URL(req.url).pathname,'/alert');assert.equal(req.headers.get('X-Relay-Key'),relayKey);assert.equal(req.headers.get('Origin'),'https://caoviet6888.github.io');assert.deepEqual(await req.json(),{test:true});return new Response(JSON.stringify({ok:true}),{status:200})}}};
+r=await call('/relay/alert',{method:'POST',headers:relayHeaders,body:'{"test":true}'},bound);assert.equal(r.status,200);assert.deepEqual(await r.json(),{ok:true});assert.equal(relayCalls,1);
+r=await call('/relay/alert',{method:'POST',headers:{...relayHeaders,Cookie:''},body:'{"test":true}'},bound);assert.equal(r.status,401);assert.equal(relayCalls,1);
+r=await call('/relay/alert',{method:'POST',headers:{...relayHeaders,Origin:'https://other.example'},body:'{"test":true}'},bound);assert.equal(r.status,403);assert.equal(relayCalls,1);
+r=await call('/relay/alert',{method:'POST',headers:{...relayHeaders,'X-Relay-Key':'bad'},body:'{"test":true}'},bound);assert.equal(r.status,401);assert.equal(relayCalls,1);
+r=await call('/relay/alert',{method:'POST',headers:relayHeaders,body:'{"test":true}'},env);assert.equal(r.status,503);
+r=await call('/relay/alert',{method:'POST',headers:relayHeaders,body:'{"test":true}'},{...env,TELEGRAM_RELAY:{fetch:async()=>new Response('bad gateway',{status:502})}});assert.equal(r.status,502);assert.match((await r.json()).error,/HTTP 502/);
+r=await call('/relay/chat-id',{method:'POST',headers:relayHeaders,body:'{}'},{...env,TELEGRAM_RELAY:{fetch:async req=>{assert.equal(new URL(req.url).pathname,'/chat-id');return new Response(JSON.stringify({ok:false,error:'Relay Key không đúng'}),{status:401})}}});assert.equal(r.status,401);assert.equal((await r.json()).ok,false);
+console.log('Telegram service binding regression tests passed (mocked, no live sends).');
