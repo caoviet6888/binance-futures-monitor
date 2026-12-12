@@ -117,4 +117,4 @@ export function applyR150(html){
  html=html.replaceAll('R14.4 STRUCTURE HIERARCHY BRAIN DEV','R15.0 WAVE INTELLIGENCE DEV').replaceAll('R14.4 · STRUCTURE HIERARCHY BRAIN','R15.0 · WAVE INTELLIGENCE').replaceAll('R14.4 · Bật SCALP / SWING / SOS / UPDATE','R15.0 · Bật SCALP / SWING / SOS / UPDATE').replaceAll('R14.4 tự đọc 12 khung','R15.0 tự đọc 12 khung').replaceAll('cảnh báo R14.4 dùng bảng tổng hợp','cảnh báo R15.0 dùng bảng sóng').replaceAll('R14.4 · lỗi gửi','R15.0 · lỗi gửi').replaceAll("R14.4 · '+sym","R15.0 · '+sym").replaceAll("R14.4 · '+p.kind","R15.0 · '+p.kind").replaceAll("R14.4 '+kind","R15.0 '+kind").replaceAll("'research144',sym","'research150',sym").replaceAll("'b07Research144:'","'b07Research150:'");
  console.log(waveFixtures150());return html;
 }
-export {waveRead150,waveBrain150};
+export {waveRead150,wavePlan150,waveBrain150};
