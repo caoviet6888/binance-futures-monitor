@@ -1,4 +1,72 @@
 
+function applyCompactR47(html){
+ const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R47 marker '+a.slice(0,100)+' count '+(html.split(a).length-1));html=html.replace(a,()=>b)};
+ html=html.replaceAll('VIET ROBOT MASTER PRO · R12.4 BOT07 TELEGRAM · 7 BOT','VIET ROBOT · ENTRY V4.7 · 7 BOT').replaceAll('VIET ROBOT · R12.4 BOT07 TELEGRAM','VIET ROBOT · ENTRY V4.7');
+ one("label.textContent='BOT 01 · BOT CHÍNH · ENGINE 07 · CŨ KHÓA · R10.5'","label.textContent='BOT 01 · ROBOT CHÍNH'");
+ one("BOT 07 · BTC · ETH · XAU · R8</strong>","BOT 07 · BTC · ETH · XAU</strong>");
+ // Move existing real selectors out of nested details. No duplicate state or click handlers.
+ one("sides46.className='r46sides';detail.append(sides46);","sides46.className='r46sides';cell.append(sides46);");
+ one("box.append(cap);sides46.append(box);","box.append(cap,dirButtons267.get(id+'|'+side));sides46.append(box);");
+ one("label=title+' · '+(fs[k].map(labelFrame273).join(' / ')||'chưa chọn')","label=title+' · '+((chosenDirs267[id]&dirBit267(side))?(fs[k].map(labelFrame273).join('/')||'Chưa chọn'):'TẮT')");
+ one("d.append(dirs,frames);if(!isMain)d.append(groups);","d.append(dirs,frames);if(!isMain){cell.append(groups);groups.open=false}");
+ // Main groups no longer occupy the left half; collapse by default, preserve subsequent UI choice.
+ one("groups.open=localStorage.getItem('mainGroupsOpenR122')!=='0'}catch{groups.open=true}","groups.open=localStorage.getItem('mainGroupsOpenR47')==='1'}catch{groups.open=false}");
+ one("localStorage.setItem('mainGroupsOpenR122',groups.open?'1':'0')","localStorage.setItem('mainGroupsOpenR47',groups.open?'1':'0')");
+ one("const f=frameSummaries273.get(id).parentElement;f.open=true;const outer=f.closest('.vr1321config');if(outer)outer.open=true","const cell=botButtons249.get(id).parentElement;for(const [k,bit] of [['long',1],['short',2]])if((chosenDirs267[id]&bit)&&!chosenSideFramesR44[id]?.[k]?.length){const box=cell.querySelector('.r46side[data-side='+k+']');if(box)box.open=true}");
+ one("hint276.delete(id);frameSummaries273.get(id).parentElement.open=false;groupUI274.get(id).summary.parentElement.open=false;requested274.add(id)","hint276.delete(id);for(const box of botButtons249.get(id).parentElement.querySelectorAll('.r46side'))box.open=false;groupUI274.get(id).summary.parentElement.open=false;requested274.add(id)");
+ // Visible per-side labels use the familiar M15/H4 notation.
+ one("d[k].map(x=>x.toUpperCase()).join('/')","d[k].map(labelFrame273).join('/')");
+ one("const c=cfg[sym],on=union(c).length;label.textContent=sym.replace(/USDT$/,'')+' · LONG '+(c.longOn?(c.long.map(x=>x.toUpperCase()).join('/')||'Chưa chọn'):'TẮT')+' · SHORT '+(c.shortOn?(c.short.map(x=>x.toUpperCase()).join('/')||'Chưa chọn'):'TẮT')","const c=cfg[sym],fmt=tf=>tf.slice(-1).toUpperCase()+tf.slice(0,-1);label.textContent=sym.replace(/USDT$/,'')+' · LONG '+(c.longOn?(c.long.map(fmt).join('/')||'Chưa chọn'):'TẮT')+' · SHORT '+(c.shortOn?(c.short.map(fmt).join('/')||'Chưa chọn'):'TẮT')");
+ // Group the existing configuration transfer controls, preserve selectors and event handlers.
+ one("<button type=\"button\" data-export>⬇ XUẤT CẤU HÌNH HIỆN TẠI</button>","<details class=\"r47advanced\"><summary>Xuất / nhập cấu hình</summary><div><button type=\"button\" data-export>⬇ XUẤT CẤU HÌNH HIỆN TẠI</button>");
+ one("<input type=\"file\" data-file accept=\".json,application/json\" hidden>","<input type=\"file\" data-file accept=\".json,application/json\" hidden></div></details>");
+ return html+String.raw`
+<style id="r47compact">
+html body #vr249controls .vr267botCell,html body #vr249controls #bot07LaunchDock{--r47fill:#233744;--r47edge:#63849a;--r47ink:#e8f5ff;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(92px,auto)!important;align-items:center!important;gap:5px!important;padding:7px!important;border:1px solid var(--r47edge)!important;border-left-width:4px!important;border-radius:10px!important;background:#17232d!important;min-width:0}
+#vr249controls [data-bot-r46="01"]{--r47fill:#2e5f4f!important;--r47edge:#66d6a6!important;--r47ink:#d8fff0!important}
+#vr249controls [data-bot-r46="02"]{--r47fill:#214d66!important;--r47edge:#63bdf2!important;--r47ink:#ddf4ff!important}
+#vr249controls [data-bot-r46="03"]{--r47fill:#4a3d73!important;--r47edge:#b89cff!important;--r47ink:#f0e9ff!important}
+#vr249controls [data-bot-r46="04"]{--r47fill:#6b5a1f!important;--r47edge:#e6c85e!important;--r47ink:#fff6d5!important}
+#vr249controls [data-bot-r46="05"]{--r47fill:#6b3550!important;--r47edge:#f59ac3!important;--r47ink:#ffe5f0!important}
+#vr249controls [data-bot-r46="06"]{--r47fill:#185460!important;--r47edge:#59d9e6!important;--r47ink:#ddfbff!important}
+#vr249controls [data-bot-r46="07"]{--r47fill:#5a4a1e!important;--r47edge:#e8c96a!important;--r47ink:#fff6cf!important}
+html body #vr249controls .vr267botCell>.vr249bot,html body #vr249controls .vr267botCell>strong,html body #vr249controls #bot07LaunchDock>strong{grid-column:1;grid-row:1;background:var(--r47fill)!important;border:1px solid var(--r47edge)!important;color:var(--r47ink)!important;border-radius:7px;padding:7px!important;font-size:13px!important;font-weight:800!important;line-height:1.3;min-width:0;overflow-wrap:anywhere}
+html body #vr249controls [data-main-locked1323="1"]>.vr249bot{display:none!important}
+html body #vr249controls .vr267botCell>.vr249bot small{display:none!important}
+html body #vr249controls .vr267botCell>.vr274run{grid-column:2!important;grid-row:1!important;min-height:44px!important;min-width:0;font-size:11px!important;padding:5px!important}
+html body #vr249controls .vr267botCell>.vr1321config{display:none!important}
+html body #vr249controls .vr267botCell>.r46sides,html body #vr249controls .vr267botCell>[data-main-r3-directions]{grid-column:1/-1!important;grid-row:2;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important;align-items:start}
+html body #vr249controls .vr267botCell>.vr274groupPicker{grid-column:1/-1!important;grid-row:auto!important;min-width:0;width:100%;max-width:100%;margin:0!important}
+html body #vr249controls .vr267botCell>.vr276status{grid-column:1/-1!important;grid-row:auto!important;font-size:11px!important;order:9}
+html body #vr249controls .vr267botCell>[data-main-groups-r104],html body #vr249controls .vr267botCell>[data-main-micro-r6]{grid-column:1/-1!important;grid-row:auto!important}
+html body #vr249controls .vr267botCell>.vr274groupPicker[open]>.vr274groupGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;width:100%}
+#vr249controls .r46side,#vr249controls [data-main-r3-directions]>details{min-width:0;padding:4px!important;margin:0!important;overflow-wrap:anywhere}
+#vr249controls .r46side>summary,#vr249controls [data-main-r3-directions]>details>summary{font-size:12px!important;line-height:1.35;min-height:28px;padding:5px 2px!important;margin:0!important;cursor:pointer}
+html body #vr249controls .r46side[data-side=long],html body #vr249controls [data-main-r3-directions]>details[data-side=long]{background:#173d30!important;border:1px solid #4bd39a!important;border-radius:7px}
+html body #vr249controls .r46side[data-side=short],html body #vr249controls [data-main-r3-directions]>details[data-side=short]{background:#47262e!important;border:1px solid #e46d82!important;border-radius:7px}
+#vr249controls [data-main-r3-directions]>details[data-side=long]>summary{color:#78f0bc!important}
+#vr249controls [data-main-r3-directions]>details[data-side=short]>summary{color:#ffa7b4!important}
+html body #vr249controls .r46side .vr267direction{width:100%;min-height:38px;margin:4px 0!important}
+html body #vr249controls .r46side .vr273frameGrid,html body #vr249controls .mainR3frames{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px}
+html body #vr249controls .r46side .vr273frameGrid button,html body #vr249controls .mainR3frames button{min-height:38px!important}
+html body #vr249controls #bot07LaunchDock>strong{grid-column:1/-1!important;grid-row:1!important}
+html body #vr249controls #bot07LaunchDock>.b1320pick{grid-column:1/-1!important;grid-row:2!important;grid-template-columns:1fr!important;gap:3px!important}
+html body #vr249controls #bot07LaunchDock>div:not(.b1320pick){grid-column:1/-1!important;grid-row:3;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html body #vr249controls #bot07LaunchDock>small{grid-column:1/-1!important;grid-row:4}
+html body #vr249controls #bot07LaunchDock .b1320pick summary{font-size:11px!important;line-height:1.4;padding:3px!important;color:#ffe6a1}
+html body #vr249controls #bot07LaunchDock button{min-height:40px!important;font-size:11px!important}
+#vrConfigSaveR6 .r47advanced{flex:1 1 100%;padding:3px 0}
+#vrConfigSaveR6 .r47advanced>summary{font-size:12px;color:#c3d3e4;cursor:pointer}
+#vrConfigSaveR6 .r47advanced>div{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+#vrConfigSaveR6 .r47advanced button{flex:1 1 100px}
+html body #vrGlobalLockBarR6:not([data-fallback]) [data-state]{flex:1 1 120px}
+html body #vrGlobalLockBarR6:not([data-fallback]) [data-lock]{min-height:38px!important;font-size:11px!important}
+html body #vr1>h2{font-size:16px!important;line-height:1.3!important}
+@media(min-width:700px){html body #vr249controls .vr267botCell{grid-template-columns:minmax(150px,1fr) minmax(0,2fr) minmax(100px,auto)!important}html body #vr249controls .vr267botCell>.r46sides,html body #vr249controls .vr267botCell>[data-main-r3-directions]{grid-column:2!important;grid-row:1}html body #vr249controls .vr267botCell>.vr274run{grid-column:3!important}html body #vr249controls #bot07LaunchDock>.b1320pick{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+</style>`;
+}
+
+
 function applyRowsR46(html){
  const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R46 marker '+a.slice(0,100)+' count '+(html.split(a).length-1));html=html.replace(a,()=>b)};
  // Keep original names, controls, event handlers and storage. Only add an ordinal to the existing card.
@@ -292,6 +360,6 @@ export function applyFastR11(html){
  p=p.replaceAll('Telegram tổng TẮT / thiếu cấu hình','Telegram 07 riêng TẮT / thiếu cấu hình');
  html=html.slice(0,start)+p+html.slice(end);
  }
- return applyRowsR46(applySOSR45(applySideFramesR44(html)));
+ return applyCompactR47(applyRowsR46(applySOSR45(applySideFramesR44(html))));
 }
 export {entryDistanceR4,moneyFlowRadarR11,radarViewR11,radarSessionR2,adaptiveMetricsR2,fastTradeR11,fastPriorityR11,fastNextR11};
