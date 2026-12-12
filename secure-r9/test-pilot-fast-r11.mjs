@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {moneyFlowRadarR11 as radar,radarViewR11 as view,radarSessionR2 as session,liquidityBookR3 as book,liquidityRadarR3 as liquidity,radarPlanAuditR3 as audit,radarAuditDiffR3 as diff,fastTradeR11 as trade,fastPriorityR11 as priority,fastNextR11 as next} from './pilot-fast-r11.mjs';
+import {moneyFlowRadarR11 as radar,radarViewR11 as view,radarSessionR2 as session,liquidityBookR3 as book,liquidityRadarR3 as liquidity,radarPlanAuditR3 as audit,radarAuditDiffR3 as diff,radarFollowAuditR3 as follow,fastTradeR11 as trade,fastPriorityR11 as priority,fastNextR11 as next} from './pilot-fast-r11.mjs';
 const now=100000,sym='BTCUSDT',tf='1m',x={atr:10,span12:60000,closedAt:59999,watch12:{}},e={tf,side:1,entry:100,sl:95,tp1:125,from:{low:98.5,high:101.5},closedAt:59999,bucket:60000};
 const st={stage:2,idx:1,target:'3m',selected:['1m','3m','5m'],phase:'reading',p:{symbol:{value:sym}},zones:new Map([[tf,x]]),fastPlansR11:{sym,at:now,entries:[e]}};
 let hits=0;const react=(p,x,live)=>{hits++;x.watch12[String(p.side)]={hitAt:live.at}};
@@ -56,3 +56,5 @@ function lsRun(t,p){ls.moneyRadarR11.last=t;ls.moneyRadarR11.metrics={at:t,recei
 assert.equal(lsRun(100000,100),null);assert.equal(lsRun(101000,103).kind,'VƯỢT KHÁNG CỰ LIVE');assert.equal(lsRun(102000,104),null);lsRun(103000,100);assert.equal(ls.liquidityR3.current.kind,'NGHI PHÁ VỠ GIẢ');assert.equal(ls.liquidityR3.events,1);
 ls.fastPlansR11={sym:'BTCUSDT',at:100000,entries:[{tf:'1h',side:1,entry:90,sl:85,tp1:110}]};const before=audit(ls,100000);ls.fastPlansR11.entries[0].entry=91;assert.equal(diff(before,audit(ls,100001)).changed,1);assert.equal(diff(before,audit(ls,110000)).result,'THIẾU KỊCH BẢN ĐỐI CHIẾU');
 assert.ok(html.includes('radarBookR3'));assert.ok(html.includes('a.freshReads.push'));assert.ok(html.includes('SAU tính cache'));console.log('V3 liquidity snapshot, live breach/fake candidate and plan audit passed');
+
+const entry={sym:'BTCUSDT',at:100000,before,selected:['1h'],freshReads:[]};ls.radarAuditR3=[entry];follow(ls,100001);assert.equal(entry.follow,undefined);entry.freshReads.push({tf:'1h',at:100002});follow(ls,100003);assert.equal(entry.followDiff.changed,1);assert.ok(html.includes('radarFollowAuditR3(st,now);summary13'));console.log('Post-read audit requires all selected frame reads before recording follow-up');
