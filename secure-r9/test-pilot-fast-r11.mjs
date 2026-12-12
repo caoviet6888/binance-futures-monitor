@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {fastTradeR11 as trade,fastPriorityR11 as priority,fastNextR11 as next} from './pilot-fast-r11.mjs';
+import {moneyFlowRadarR11 as radar,fastTradeR11 as trade,fastPriorityR11 as priority,fastNextR11 as next} from './pilot-fast-r11.mjs';
 const now=100000,sym='BTCUSDT',tf='1m',x={atr:10,span12:60000,closedAt:59999,watch12:{}},e={tf,side:1,entry:100,sl:95,tp1:125,from:{low:98.5,high:101.5},closedAt:59999,bucket:60000};
 const st={stage:2,idx:1,target:'3m',selected:['1m','3m','5m'],phase:'reading',p:{symbol:{value:sym}},zones:new Map([[tf,x]]),fastPlansR11:{sym,at:now,entries:[e]}};
 let hits=0;const react=(p,x,live)=>{hits++;x.watch12[String(p.side)]={hitAt:live.at}};
@@ -20,7 +20,7 @@ priority(st,{tf,rank:3},now);assert.equal(next(st,now),tf);assert.equal(st.fastR
 st.idx=2;assert.equal(next(st,now+1),null);assert.equal(st.idx,1);
 priority(st,{tf,rank:3},now+2);assert.equal(next(st,now+2),null);
 const html=fs.readFileSync('secure-r9/dist/index.html','utf8');
-assert.ok(html.includes('st.flow16=bot07Flow16(sym,(code,p,t,n)=>'));
+assert.ok(html.includes('st.flow16=bot07Flow16(sym,(code,p,t,n,q,side)=>'));
 assert.ok(html.includes('scheduleFastR11(st,null);st.idx++;next(st,now)'));
 assert.ok(html.includes('bot07FilterPlanR11Fix(stableRowsR117'));
 assert.ok(html.includes('function bot07Ready18'));
@@ -28,3 +28,21 @@ const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
 const found=scripts.find(m=>m[1].includes('function scheduleFastR11'));
 assert.ok(found);new Function(found[1]);
 console.log('PILOT FAST R11: event touch, invalidation, stale/out-of-order/symbol guards, bounded scheduling, priority cursor and syntax passed');
+
+const rs={phase:'reading',p:{symbol:{value:'BTCUSDT'}}},events=[];
+const epoch=200000;
+function sample(sec,p,q,dir){for(let j=0;j<2;j++){const t=epoch+sec*1000+j*100;const ev=radar(rs,'BTCUSDT',p,q,dir===0?(j?1:-1):dir,t,t);if(ev)events.push(ev)}}
+for(let i=0;i<35;i++)sample(i,100,1,0);
+assert.equal(events.length,0);
+for(let i=35;i<47;i++)sample(i,100+(i-34)*.05,10,1);
+assert.equal(events.length,1,'single wake-up for the same burst');
+assert.ok(events[0].rvol>=2&&events[0].cvd>=35);
+assert.ok(!('entry' in events[0])&&!('side' in events[0]),'radar cannot choose entry or direction');
+const old=rs.moneyRadarR11.last;
+assert.equal(radar(rs,'BTCUSDT',100,1,1,old-6000,old),null);
+assert.equal(radar(rs,'ETHUSDT',100,1,1,old+1,old+1),null);
+assert.equal(rs.moneyRadarR11.last,old);
+rs.phase='paused';assert.equal(radar(rs,'BTCUSDT',100,1,1,old+1,old+1),null);
+assert.ok(html.includes('M1 MONEY FLOW RADAR'));
+assert.ok(html.includes('if(ev||radar)scheduleFastR11(st,ev)'));
+console.log('M1 radar: warm-up, flow acceleration, single wake-up, no decision authority and stale/symbol/pause guards passed');
