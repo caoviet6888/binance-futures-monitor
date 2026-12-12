@@ -1,3 +1,4 @@
+import {applyR144} from './hierarchy-r144.mjs';
 import {applyR143} from './live-structure-r143.mjs';
 import {applyR142} from './free-strategy-r142.mjs';
 import fs from 'node:fs';
@@ -584,6 +585,7 @@ if(pt141.includes('LỖI R14.1')||!pt141.includes('R14.1 · 1H')||!ps141.researc
 console.log('R14.1 emitted panel and strategy cache integration passed.');
 html=applyR142(html);
 html=applyR143(html);
+html=applyR144(html);
 const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
 for(const m of scripts){if(m[0].includes('id="vrGlobalPasswordLockR6"')||m[1].includes('function relayURL(path)'))new Function(m[1])}
 fs.mkdirSync('secure-r9/dist',{recursive:true});fs.writeFileSync('secure-r9/dist/index.html',html);fs.copyFileSync('top10-v2.0.29-price-cursor.js','secure-r9/dist/top10-v2.0.29-price-cursor.js');
