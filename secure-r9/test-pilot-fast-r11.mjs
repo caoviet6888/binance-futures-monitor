@@ -42,3 +42,9 @@ const liveView=view(rs,old);assert.equal(liveView.state,'LIVE');assert.equal(liv
 const sparse={phase:'reading',p:{symbol:{value:'XAUUSDT'}}};for(let i=0;i<180;i+=10){const t=epoch+i*1000;assert.equal(radar(sparse,'XAUUSDT',100,1,1,t,t),null)}assert.equal(sparse.radarDiagR11.wakes,0);
 assert.equal(session('XAUUSDT',Date.parse('2026-12-12T12:00:00Z')),'NGOÀI PHIÊN THAM CHIẾU');assert.equal(session('XAUUSDT',Date.parse('2026-12-14T12:00:00Z')),'PHIÊN THAM CHIẾU THƯỜNG');assert.equal(session('BTCUSDT',epoch),'24/7');
 assert.ok(html.includes('M1 MONEY FLOW RADAR V2'));assert.ok(html.includes('if(ev||radar)scheduleFastR11(st,ev)'));assert.ok(html.includes('pending.diag.completed++'));console.log('Adaptive radar 4 windows, burst, sparse data, socket and session guards passed');
+
+const absorption={phase:'reading',p:{symbol:{value:'ETHUSDT'}}},absEvents=[];
+for(let i=0;i<85;i++){for(let j=0;j<4;j++){const t=epoch+i*1000+j*100;const e=radar(absorption,'ETHUSDT',100,i<70?1:12,i<70?(j%2?1:-1):1,t,t);if(e)absEvents.push(e)}}
+assert.equal(absEvents.length,1);assert.equal(absEvents[0].kind,'NGHI HẤP THỤ');assert.ok(!('entry' in absEvents[0]));
+const gapped=absorption.moneyRadarR11.last+31000;assert.equal(radar(absorption,'ETHUSDT',100,1,1,gapped,gapped),null);assert.equal(absorption.moneyRadarR11.buckets.length,1);
+console.log('Absorption candidate and baseline reset passed');
