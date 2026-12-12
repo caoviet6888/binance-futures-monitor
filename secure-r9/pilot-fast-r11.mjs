@@ -1,4 +1,57 @@
 
+function compactTelegramR49(id,text){
+ const signal=/^(bot07|main07):(plan|entry|sos):/.exec(String(id));if(!signal)return text;
+ const kind=signal[2],out=[];
+ for(let l of String(text).split('\n')){
+  l=l.trim();if(!l)continue;
+  if(l.startsWith('ĐANG ĐƯỢC BỘ LỌC XÁC NHẬN · chỉ là kế hoạch')){out.push('Đạt lọc sơ bộ · chờ phản ứng, không đuổi giá.');continue}
+  if(l==='CHỜ ENTRY'&&kind==='plan')continue;
+  if(l==='Chỉ tham chiếu; không phải lệnh đã khớp.'){out.push('Tham chiếu · chưa xác nhận khớp lệnh.');continue}
+  out.push(l.replace(' · CHỜ ENTRY · CHƯA XÁC NHẬN',' · CHỜ ENTRY').replace(' · CHỜ ENTRY (CHƯA XÁC NHẬN)',' · CHỜ ENTRY').replace(' · khoảng cách, không xác nhận khớp lệnh','').replace(/(\d+) điểm chạm/g,'$1 chạm'));
+ }
+ return out.join('\n');
+}
+function applyStableR49(html){
+ const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R49 marker '+a.slice(0,100)+' count '+(html.split(a).length-1));html=html.replace(a,()=>b)};
+ html=html.replaceAll('VIET ROBOT · ENTRY V4.8.1','VIET ROBOT · ENTRY V4.9');
+ const compact=compactTelegramR49.toString()+'\n';
+ one("function telegramSymbolFirstR6(id,body){",compact+"function telegramSymbolFirstR6(id,body){");
+ one("text:telegramSymbolFirstR6(id,text)","text:compactTelegramR49(id,telegramSymbolFirstR6(id,text))");
+ one("function makePrivateRelay07(){",compact+"function makePrivateRelay07(){");
+ one("request('alert',{id,text:msg.slice(0,3500)})","request('alert',{id,text:compactTelegramR49(id,msg).slice(0,3500)})");
+ one("const box=document.createElement('details'),sum=document.createElement('summary'),toggle=document.createElement('button'),grid=document.createElement('div');box.dataset.side=side;","const box=document.createElement('div'),sum=document.createElement('button'),toggle=document.createElement('button'),grid=document.createElement('div'),body=document.createElement('div');box.className='r49mainSide';box.dataset.side=side;sum.type='button';sum.className='r48open';sum.setAttribute('aria-expanded','false');body.className='r48edit';body.hidden=true;sum.onclick=()=>{body.hidden=!body.hidden;sum.setAttribute('aria-expanded',String(!body.hidden))};");
+ one("box.append(sum,toggle,grid);panel.append(box)","body.append(toggle,grid);box.append(sum,body);panel.append(box)");
+ one("for(const box of panel.querySelectorAll('details')){const k=box.dataset.side","for(const box of panel.querySelectorAll('.r49mainSide')){const k=box.dataset.side");
+ one("const sum=box.querySelector('summary');if(sum.textContent!==label)","const sum=box.querySelector('.r48open');if(sum.textContent!==label)");
+ one("b.onclick=()=>{const d=main07GetR3();main07SaveR3({...d,[side]:d[side].includes(tf)?d[side].filter(x=>x!==tf):[...d[side],tf]})};","b.onclick=e=>{e.preventDefault();e.stopPropagation();const d=main07GetR3();main07SaveR3({...d,[side]:d[side].includes(tf)?d[side].filter(x=>x!==tf):[...d[side],tf]})};");
+ one("btn.textContent=tf.toUpperCase();btn.onclick=()=>{cfg[sym]=toggleFrame(cfg[sym],k,tf);apply(sym);update.forEach(f=>f())};","btn.textContent=tf.toUpperCase();btn.onclick=e=>{e.preventDefault();e.stopPropagation();cfg[sym]=toggleFrame(cfg[sym],k,tf);apply(sym);update.forEach(f=>f())};");
+ one("label.textContent=sym.replace(/USDT$/,'')+' · LONG '+(c.longOn?(c.long.map(fmt).join('/')||'Chưa chọn'):'TẮT')+' · SHORT '+(c.shortOn?(c.short.map(fmt).join('/')||'Chưa chọn'):'TẮT')","const txt=sym.replace(/USDT$/,'')+' · LONG '+(c.longOn?(c.long.map(fmt).join('/')||'Chưa chọn'):'TẮT')+' · SHORT '+(c.shortOn?(c.short.map(fmt).join('/')||'Chưa chọn'):'TẮT');if(label.textContent!==txt)label.textContent=txt");
+ one("q('vr249count').textContent=effectiveBots273(chosen249,chosenBotFrames273).size","setText246(q('vr249count'),effectiveBots273(chosen249,chosenBotFrames273).size");
+ one("+'/12 chiều';for(const [id,b] of botButtons249)","+'/12 chiều');for(const [id,b] of botButtons249)");
+ one("b.lastChild.textContent=running?(on&&configured?'● Đang chạy':'Tắt lượt sau'):on?(configured?(active?'Bật lượt sau':'Đã chọn'):'Chưa chọn khung'):'Đã tắt';","setText246(b.lastChild,running?(on&&configured?'● Đang chạy':'Tắt lượt sau'):on?(configured?(active?'Bật lượt sau':'Đã chọn'):'Chưa chọn khung'):'Đã tắt');");
+ one("q('vr249state').textContent=!chosen249.size?","setText246(q('vr249state'),!chosen249.size?");
+ one("+(queued?' · Áp dụng lựa chọn ở lượt sau':'')}\nfunction setSideFramesR44","+(queued?' · Áp dụng lựa chọn ở lượt sau':''))}\nfunction setSideFramesR44");
+ one("if(r.textContent!==labelRun)r.textContent=labelRun;","if(id!=='main'&&r.textContent!==labelRun)r.textContent=labelRun;");
+ one("if(g.status.textContent!==st)g.status.textContent=st;g.status.dataset.warn","if(id!=='main'&&g.status.textContent!==st)g.status.textContent=st;g.status.dataset.warn");
+ one("r.textContent=mainUiTest1323?'DỪNG BOT CHÍNH':'▶ KHỞI CHẠY ENGINE 07';","setText246(r,mainUiTest1323?'DỪNG BOT CHÍNH':'▶ KHỞI CHẠY ENGINE 07');");
+ one("microBox280.querySelector('summary').textContent=(micro280.locked?'🔒 ':'🔓 ')+'Dưới 10M USD · '+micro280.list.length+'/30 mã';","setText246(microBox280.querySelector('summary'),(micro280.locked?'🔒 ':'🔓 ')+'Dưới 10M USD · '+micro280.list.length+'/30 mã');");
+ one("lock280.textContent=micro280.locked?'🔓 Mở khóa / kiểm tra lại':'🔒 Khóa danh sách';","setText246(lock280,micro280.locked?'🔓 Mở khóa / kiểm tra lại':'🔒 Khóa danh sách');");
+ one("function bot07PaintPricesR5(el,t){if(el.textContent===t)return;","function bot07PaintPricesR5(el,t){if(el.textContent===t)return;if(window.vr49InteractionBusy?.()&&el.isConnected&&el.childNodes.length)return;");
+ one("if(now-(st.lastOutsidePaint19||0)>=3000||st.forceOutside19){","if((now-(st.lastOutsidePaint19||0)>=3000||st.forceOutside19)&&!window.vr49InteractionBusy?.()){");
+ one("+(cfg?.resolveWarnings?' · '+cfg.resolveWarnings:'');paint()}\nasync function start(config)","+(cfg?.resolveWarnings?' · '+cfg.resolveWarnings:'');if(!window.vr49InteractionBusy?.()&&now-(mainPaintAtR49||0)>=1000){mainPaintAtR49=now;paint()}}\nasync function start(config)");
+ one("let tgStatsR3={sent:0,dup:0,expired:0,errors:0,plans:0},tgLastR3='',tgCursorR3=0,tgTestR3=false;","let tgStatsR3={sent:0,dup:0,expired:0,errors:0,plans:0},tgLastR3='',tgCursorR3=0,tgTestR3=false,mainPaintAtR49=0;");
+ // Only modify the dedicated R119 display functions, not older variants.
+ const a=html.indexOf('function bot07MemoryLineR119('),b=html.indexOf('function bot07DpR119(',a);if(a<0||b<a)throw Error('R49 memory range');
+ let block=html.slice(a,b);const stamp="(Number.isFinite(r.firstAt)?new Date(r.firstAt).toLocaleString('vi-VN'):'chưa có mốc')";
+ block=block.replace("return 'Ghi nhớ '+","return 'Tạo: '+"+stamp+"+' · Ghi nhớ '+");
+ block=block.replace("+p.state+'\\nEntry '","+p.state+' · Tạo: '+(Number.isFinite(p.firstAt)?new Date(p.firstAt).toLocaleString('vi-VN'):'chưa có mốc')+'\\nEntry '");
+ html=html.slice(0,a)+block+html.slice(b);
+ one("function paintCompact246(key,data){const n=compact246.get(key);if(!n)return;setText246(n.status,data.status);","function paintCompact246(key,data){const n=compact246.get(key);if(!n)return;const signal=crossHits248.get(key),at=signal?.lockedAt;setText246(n.status,(Number.isFinite(at)?'Tạo: '+new Date(at).toLocaleString('vi-VN')+' · ':'')+data.status);");
+ one("if(old.invalid&&match(r)&&r.state!=='HẾT HIỆU LỰC')return {...r,state:'HẾT HIỆU LỰC',why:'Vòng đời Telegram đã đóng: '+old.invalid,pending:r.pending};","if(match(r)&&Number.isFinite(old.at)&&old.at>0&&old.at<r.firstAt)r={...r,firstAt:old.at};if(old.invalid&&match(r)&&r.state!=='HẾT HIỆU LỰC')return {...r,state:'HẾT HIỆU LỰC',why:'Vòng đời Telegram đã đóng: '+old.invalid,pending:r.pending};");
+ return html+'<style id="r49stableUI">html body #vr249controls .r49mainSide{min-width:0;max-width:100%;border-radius:7px;box-sizing:border-box;overflow:hidden;padding:4px}html body #vr249controls .r49mainSide[data-side=long]{background:#173d30;border:1px solid #4bd39a}html body #vr249controls .r49mainSide[data-side=short]{background:#47262e;border:1px solid #e46d82}html body #vr249controls .r49mainSide>.r48open{display:block;width:100%;min-height:44px;background:transparent!important;border:0!important;text-align:left;font-size:12px!important;white-space:normal;overflow-wrap:anywhere}html body #vr249controls .r49mainSide[data-side=long]>.r48open{color:#78f0bc!important}html body #vr249controls .r49mainSide[data-side=short]>.r48open{color:#ffa7b4!important}html body #vr249controls .r49mainSide>.r48open:after{content:" ▾"}html body #vr249controls .r49mainSide>.r48open[aria-expanded=true]:after{content:" ▴"}html body #vr249controls .r49mainSide .mainR3frames{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}html body #vr249controls .r49mainSide [data-toggle]{width:100%}html body #vr249controls .r49mainSide[data-side=short] [data-tf][aria-pressed=true]{background:#713342!important;color:#ffd4dd!important;border-color:#ff8d9e!important}html body #vr249controls .r48open,html body #vr249controls .r48edit button,html body #vr249controls #bot07LaunchDock button{touch-action:manipulation;min-height:44px!important}html body #vr249controls .vr249grid{overflow-anchor:none}html body #vr249controls .vr267botCell{contain:layout style;align-items:start!important}html body #vr249controls .vr274run{width:100%;min-width:94px;max-width:150px;justify-self:end}html body #main07R1Results pre,html body #bot07Outside18 pre{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}</style><script id="r49Interaction">(()=>{let pressed=false,last=0;const mark=()=>{last=Date.now()};document.addEventListener("touchstart",()=>{pressed=true;mark()},{passive:true,capture:true});for(const e of ["touchend","touchcancel"])document.addEventListener(e,()=>{pressed=false;mark()},{passive:true,capture:true});document.addEventListener("scroll",mark,{passive:true,capture:true});document.addEventListener("pointerdown",mark,{passive:true,capture:true});window.vr49InteractionBusy=()=>pressed||Date.now()-last<350})();</script>';
+}
+
+
 function applyMainTelegramR481(html){
  const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R481 marker '+a.slice(0,100)+' count '+(html.split(a).length-1));html=html.replace(a,()=>b)};
  html=html.replaceAll('VIET ROBOT · ENTRY V4.8','VIET ROBOT · ENTRY V4.8.1');
@@ -431,6 +484,6 @@ export function applyFastR11(html){
  p=p.replaceAll('Telegram tổng TẮT / thiếu cấu hình','Telegram 07 riêng TẮT / thiếu cấu hình');
  html=html.slice(0,start)+p+html.slice(end);
  }
- return applyMainTelegramR481(applyTouchR48(applyCompactR47(applyRowsR46(applySOSR45(applySideFramesR44(html))))));
+ return applyStableR49(applyMainTelegramR481(applyTouchR48(applyCompactR47(applyRowsR46(applySOSR45(applySideFramesR44(html)))))));
 }
 export {entryDistanceR4,moneyFlowRadarR11,radarViewR11,radarSessionR2,adaptiveMetricsR2,fastTradeR11,fastPriorityR11,fastNextR11};
