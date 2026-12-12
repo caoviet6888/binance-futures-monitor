@@ -1,4 +1,48 @@
 
+function applyRowsR46(html){
+ const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R46 marker '+a.slice(0,100)+' count '+(html.split(a).length-1));html=html.replace(a,()=>b)};
+ // Keep original names, controls, event handlers and storage. Only add an ordinal to the existing card.
+ one("cell.className='vr267botCell';cell.append(b);","cell.className='vr267botCell';cell.dataset.botR46=String(botIDs249.indexOf(id)+1).padStart(2,'0');b.dataset.r46number=cell.dataset.botR46;cell.append(b);");
+ one("label.textContent='BOT CHÍNH · ENGINE 07 · CŨ KHÓA", "label.textContent='BOT 01 · BOT CHÍNH · ENGINE 07 · CŨ KHÓA");
+ // A missing timeframe on an enabled side is a configuration error, even if the other side has frames.
+ one("!chosenBotFrames273[id]?.length?'khung thời gian':null,!validGroups274(id).length?'nhóm mã':null","(chosenDirs267[id]&1)&&!chosenSideFramesR44[id]?.long.length?'khung LONG':null,(chosenDirs267[id]&2)&&!chosenSideFramesR44[id]?.short.length?'khung SHORT':null,!validGroups274(id).length?'nhóm mã':null");
+ one("if(!chosenBotFrames273[id].length)frameSummaries273.get(id).parentElement.open=true;","if(!chosenBotFrames273[id].length||((chosenDirs267[id]&1)&&!chosenSideFramesR44[id]?.long.length)||((chosenDirs267[id]&2)&&!chosenSideFramesR44[id]?.short.length)){const f=frameSummaries273.get(id).parentElement;f.open=true;const outer=f.closest('.vr1321config');if(outer)outer.open=true}");
+ // Compact independent selectors, each containing the same existing buttons and reset.
+ one("grid273.style.display='none';clear.style.display='none';","grid273.style.display='none';clear.style.display='none';const sides46=document.createElement('div');sides46.className='r46sides';detail.append(sides46);");
+ one("const cap=document.createElement('div');cap.style.cssText='font-weight:700;margin:6px 0;color:'+(side===1?'#4de1a7':'#ff858c');detail.append(cap);","const box=document.createElement('details');box.className='r46side';box.dataset.side=k;const cap=document.createElement('summary');cap.style.cssText='font-weight:700;margin:4px 0;color:'+(side===1?'#4de1a7':'#ff858c');box.append(cap);sides46.append(box);");
+ one("detail.append(grid);const reset=document.createElement('button');reset.type='button';reset.textContent='Bỏ khung '+title;reset.className='vr273clear';reset.onclick=()=>setSideFramesR44(id,k,[]);detail.append(reset)","box.append(grid);const reset=document.createElement('button');reset.type='button';reset.textContent='Bỏ khung '+title;reset.className='vr273clear';reset.onclick=()=>setSideFramesR44(id,k,[]);box.append(reset)");
+ // Outside the collapsed settings show distinct actual selections, including disabled directions.
+ one("const remain=Math.max(0,Math.ceil((next249-Date.now())/1000)),names=","for(const [id,fs] of Object.entries(chosenSideFramesR44)){const sum=botButtons249.get(id).parentElement.querySelector('.vr1321config>summary');const label=['long','short'].map((k,i)=>k.toUpperCase()+' '+((chosenDirs267[id]&(1<<i))?(fs[k].map(labelFrame273).join('/')||'Chưa chọn'):'TẮT')).join(' · ');if(sum&&sum.textContent!==label)sum.textContent=label}const remain=Math.max(0,Math.ceil((next249-Date.now())/1000)),names=");
+ one("sum.textContent='Cấu hình LONG/SHORT · Khung · Nhóm';","sum.textContent='Cấu hình LONG/SHORT · Khung · Nhóm';if(cell.dataset.botR46!=='01'){const p=frames.querySelector('.r46sides');if(p){const label=[...p.querySelectorAll('summary')].map(x=>x.textContent).filter(Boolean).join(' · ');if(label)sum.textContent=label}}");
+ // BOT07 uses its own original per-symbol config, not the auxiliary scanner.
+ one("if(dock.parentNode!==g)g.append(dock);","if(dock.parentNode!==g)g.append(dock);dock.dataset.botR46='07';");
+ one("label.textContent=sym.replace(/USDT$/,'')+' · '+(on?'LONG '+(c.longOn?c.long.length:0)+' / SHORT '+(c.shortOn?c.short.length:0):'TẮT')+' · '+on+' khung'","label.textContent=sym.replace(/USDT$/,'')+' · LONG '+(c.longOn?(c.long.map(x=>x.toUpperCase()).join('/')||'Chưa chọn'):'TẮT')+' · SHORT '+(c.shortOn?(c.short.map(x=>x.toUpperCase()).join('/')||'Chưa chọn'):'TẮT')");
+ return html+'<style id="r46horizontalRows">'+
+ 'html body #vr249controls .vr249grid{grid-template-columns:minmax(0,1fr)!important;gap:6px!important;align-items:start!important}'+
+ 'html body #vr249controls .vr267botCell{display:grid!important;grid-template-columns:minmax(112px,1fr) minmax(0,2fr) minmax(100px,0.8fr);align-items:center;gap:6px!important;min-width:0}'+
+ '#vr249controls .vr267botCell>.vr249bot,#vr249controls .vr267botCell>strong{grid-column:1;grid-row:1;min-width:0;overflow-wrap:anywhere}'+
+ '#vr249controls .vr267botCell>.vr249bot:before{content:"BOT " attr(data-r46number) " · ";font-weight:800}'+
+ '#vr249controls .vr267botCell>.vr1321config{grid-column:2;grid-row:1;min-width:0;overflow-wrap:anywhere}'+
+ '#vr249controls .vr267botCell>.vr274run{grid-column:3;grid-row:1;min-width:0;width:100%;white-space:normal;font-size:11px!important}'+
+ '#vr249controls .vr267botCell>.vr276status{grid-column:1/-1;grid-row:2;margin:0!important}'+
+ '#vr249controls .vr267botCell>.vr1321config[open]{grid-column:1/-1;grid-row:3}'+
+ '#vr249controls .vr267botCell:has(>.vr1321config[open])>.vr274run{grid-column:3}'+
+ '#vr249controls .vr267botCell>[data-main-r3-directions],#vr249controls .vr267botCell>[data-main-groups-r104],#vr249controls .vr267botCell>[data-main-micro-r6]{grid-column:1/-1}'+
+ 'html body #vr249controls [data-main-r3-directions],#vr249controls .r46sides{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px;min-width:0}'+
+ '#vr249controls .r46side{border:1px solid #405368;border-radius:6px;padding:5px;min-width:0;overflow-wrap:anywhere}'+
+ '#vr249controls .r46side[data-side=long]{border-color:#388e72}#vr249controls .r46side[data-side=short]{border-color:#a95563}'+
+ '#vr249controls .r46side[data-side=short] .vr273frameGrid button[aria-pressed=true]{background:#47262e!important;border-color:#e86b7b!important;color:#ff9ba4!important}'+
+ 'html body #vr249controls #bot07LaunchDock{grid-column:1/-1!important;display:grid!important;grid-template-columns:minmax(110px,1fr) minmax(0,2fr);align-items:start}'+
+ '#vr249controls #bot07LaunchDock>strong{grid-column:1;grid-row:1;overflow-wrap:anywhere}'+
+ 'html body #vr249controls #bot07LaunchDock>.b1320pick{grid-column:2;grid-row:1;display:grid;grid-template-columns:1fr!important;min-width:0}'+
+ '#vr249controls #bot07LaunchDock>div:not(.b1320pick),#vr249controls #bot07LaunchDock>small{grid-column:1/-1}'+
+ '#vr249controls #bot07LaunchDock .b1320pick summary{overflow-wrap:anywhere;white-space:normal}'+
+ '@media(min-width:700px){html body #vr249controls #bot07LaunchDock .b1320pick{grid-template-columns:repeat(3,minmax(0,1fr))!important}}'+
+ '@media(max-width:500px){html body #vr249controls .vr267botCell{grid-template-columns:minmax(0,1fr) minmax(90px,0.65fr)}#vr249controls .vr267botCell>.vr274run,#vr249controls .vr267botCell:has(>.vr1321config[open])>.vr274run{grid-column:2;grid-row:1}#vr249controls .vr267botCell>.vr1321config,#vr249controls .vr267botCell>.vr1321config[open]{grid-column:1/-1;grid-row:3}#vr249controls .r46side .vr273frameGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}html body #vr249controls #bot07LaunchDock{grid-template-columns:1fr}#vr249controls #bot07LaunchDock>strong,html body #vr249controls #bot07LaunchDock>.b1320pick{grid-column:1;grid-row:auto}}'+
+ '</style>';
+}
+
+
 function applySOSR45(html){
  const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R45 marker '+a.slice(0,110)+' count '+(html.split(a).length-1));html=html.replace(a,()=>b)};
  // BOT07 transport: per-kind independent authorization, same private endpoint.
@@ -248,6 +292,6 @@ export function applyFastR11(html){
  p=p.replaceAll('Telegram tổng TẮT / thiếu cấu hình','Telegram 07 riêng TẮT / thiếu cấu hình');
  html=html.slice(0,start)+p+html.slice(end);
  }
- return applySOSR45(applySideFramesR44(html));
+ return applyRowsR46(applySOSR45(applySideFramesR44(html)));
 }
 export {entryDistanceR4,moneyFlowRadarR11,radarViewR11,radarSessionR2,adaptiveMetricsR2,fastTradeR11,fastPriorityR11,fastNextR11};
