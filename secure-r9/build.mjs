@@ -325,6 +325,41 @@ const st1321={p:{symbol:{value:'TEST'}},rows:new Map([['1h',{span12:3600000,cont
 for(const s of [1,-1]){const v=choose1321(st1321,{},fixture1321,s,1000+s*5,1,false);if(v.plan?.tp1!==1000+s*30||v.plan.netRR<1.5)throw Error('R1321 integrated strategy '+s+' '+v.why)}
 if(dpCalls1321!==2||choose1321(st1321,{},fixture1321,1,1005,1,true).plan)throw Error('R1321 pending gate');
 console.log('R13.2.1 emitted strategy + host closure integration passed for LONG/SHORT.');
+
+// R13.3 isolated dynamic pullback watch: no resurrection of terminal Telegram identities.
+for(const [a133,b133] of [["if(s*(target-price)<=0)return {plan:null,why:'Cản trung gian '+fmt(target)+' đã qua LIVE trước Entry · chờ cấu trúc mới'};","if(s*(target-price)<=0){const watch=first&&rr>=1.5&&sideSafeR133(p,x,price)?{entry:p.entry,target,sl:p.sl,rr,low:p.from.low,high:p.from.high}:null;return {plan:null,watchR133:watch,why:'Cản trung gian '+fmt(target)+' đã qua LIVE · '+(watch?'vùng chờ hồi, chưa phải tín hiệu':'chờ cấu trúc mới')};}"],["function bot07ReviewR132(p,x,price,walls){","function sideSafeR133(p,x,price){return p.from&&[p.entry,p.sl,p.from.low,p.from.high].every(v=>Number.isFinite(v)&&v>0)&&p.from.high>=p.from.low&&p.side*(price-p.sl)>0&&Math.abs(price-p.entry)<=3*x.atr&&p.from.touches>=2;}\nfunction bot07PullbackR133(prev,result,x,side,price,now){\n const a=x?.atr,span=x?.span12,fmt=v=>Number(v.toPrecision(7)),hold=why=>({...result,plan:null,alternatives:[],why});\n const valid=Number.isFinite(price)&&price>0&&a>0&&span>0&&Number.isFinite(x.at)&&Number.isFinite(x.closedAt);\n if(!valid)return {state:null,result:hold('R13.3 · CHỜ DỮ LIỆU MỚI')};\n const w=result.watchR133;\n let state=prev;\n if(state&&(now-state.firstAt>2*span||side*(price-state.sl)<=0||side*(x.price-(side===1?state.low:state.high))<0&&x.closedAt>state.closedAt)){\n  return {state:null,result:hold('R13.3 · HỦY VÙNG THEO DÕI · hết hạn / phá vùng / SL · cần cấu trúc mới')};\n }\n if(w){\n  const same=state&&Math.abs(state.entry-w.entry)<=.15*a&&Math.abs(state.target-w.target)<=.15*a&&Math.abs(state.sl-w.sl)<=.15*a;\n  state=same?state:{...w,firstAt:now,closedAt:x.closedAt,approachAt:null,readAt:null};\n  return {state,result:hold('R13.3 · CHỜ HỒI VỀ '+fmt(state.entry)+' · cản '+fmt(state.target)+' · RR tham chiếu '+state.rr.toFixed(2)+' · không phát Telegram; '+result.why)};\n }\n if(!state)return {state:null,result};\n const p=result.plan;\n if(!p||Math.abs(p.entry-state.entry)>.15*a){\n  return {state,result: p?hold('R13.3 · CHỜ XÁC MINH VÙNG MỚI · khác Entry đang theo dõi; '+result.why):hold('R13.3 · CHỜ HỒI / ĐỌC LẠI '+fmt(state.entry)+' · '+result.why)};\n }\n if(side*(p.tp1-price)<=0||side*(price-p.sl)<=0||p.netRR<1.5)return {state,result:hold('R13.3 · CHỜ CẤU TRÚC HỢP LỆ')};\n if(Math.abs(price-p.entry)>a&&!state.approachAt)return {state,result:hold('R13.3 · THEO DÕI XA '+fmt(p.entry)+' · chưa gửi Telegram')};\n if(!state.approachAt){\n  state={...state,approachAt:now,readAt:x.at};\n  return {state,result:hold('R13.3 · GIÁ VỀ GẦN VÙNG '+fmt(p.entry)+' · chờ lượt đọc mới')};\n }\n if(x.at<=state.readAt)return {state,result:hold('R13.3 · CHỜ LƯỢT ĐỌC ĐỘC LẬP MỚI')};\n return {state,result:{...result,plan:{...p,pullbackR133:state.approachAt},why:'R13.3 · HỒI VỀ VÙNG · chỉ xác nhận phản ứng mới | '+result.why}};\n}\n\nfunction bot07ReviewR132(p,x,price,walls){"],["return {...result,plan:review.plan,why,alternatives:","return {...result,plan:review.plan,watchR133:review.watchR133||null,why,alternatives:"],["return bot07StrategyR132(st,q,x,side,price,now,{parent,heat,judge},contextRows13(st))","const result=bot07StrategyR132(st,q,x,side,price,now,{parent,heat,judge},contextRows13(st));const sym=st.p.symbol.value,key=sym+'|'+x.tf+'|'+side,mem=st.pullbackR133||(st.pullbackR133=new Map());const v=bot07PullbackR133(mem.get(key),result,x,side,price,now);if(v.state)mem.set(key,v.state);else mem.delete(key);while(mem.size>36)mem.delete(mem.keys().next().value);return v.result"],["qualityR132:p.qualityR132,sl:p.sl","qualityR132:p.qualityR132,pullbackR133:p.pullbackR133,sl:p.sl"],["if(ready){\n  if((conflict||unstable)&&!reaction)","if(e.pullbackR133&&(!ready||!reaction||w.hitAt<e.pullbackR133||Math.abs(w.entry-e.entry)>.02*x.atr))return no('CHỜ PHẢN ỨNG MỚI SAU HỒI','Chỉ xác nhận nến đóng sau lần tiếp cận vùng mới; không gửi kịch bản chờ');\n if(ready){\n  if((conflict||unstable)&&!reaction)"]])replace(a133,b133);
+html=html.replaceAll('R13.2.1 SUPER BRAIN FIX DEV','R13.3 ADAPTIVE SCENARIO DEV').replaceAll('BOT 07 · R13.2.1 · SUPER BRAIN','BOT 07 · R13.3 · ADAPTIVE SCENARIO').replaceAll('BỘ NÃO R13.2.1 · PHẢN BIỆN ENTRY / TP / RR','BỘ NÃO R13.3 · KỊCH BẢN ĐỘNG / CHỜ HỒI');
+
+const h133Start=html.indexOf('function sideSafeR133('),h133End=html.indexOf('function bot07StrategyR132(',h133Start);
+const h133=new Function(html.slice(h133Start,h133End)+';return {review:bot07ReviewR132,step:bot07PullbackR133}')();
+for(const s of [1,-1]){
+ const x={atr:10,span12:60000,liveOpen:0,at:1,closedAt:0,price:1000},p={side:s,entry:1000,sl:1000-s*10,tp1:1000+s*80,tp2:null,netRR:6,from:{low:998,high:1002,touches:4},to:{low:1000+s*80-2,high:1000+s*80+2}};
+ // Watch threshold at 3 ATR, target at 2 ATR, RR remains >=1.5 after cost.
+ const wall=[{v:1000+s*23,tfs:['1h','4h']}],passed=h133.review(p,x,1000+s*25,wall);
+ if(passed.plan||!passed.watchR133)throw Error('R133 watch not retained '+s);
+ const w=h133.step(null,passed,x,s,1000+s*25,100);
+ if(w.result.plan||!w.state)throw Error('R133 watch leaked plan');
+ const live=1000+s*5,valid=h133.review(p,x,live,wall);
+ if(!valid.plan)throw Error('R133 review '+s);
+ const near=h133.step(w.state,valid,x,s,live,200);
+ if(near.result.plan||!near.state.approachAt)throw Error('R133 no fresh read gate');
+ if(h133.step(near.state,valid,x,s,live,201).result.plan)throw Error('R133 repeated read accepted');
+ const resumed=h133.step(near.state,valid,{...x,at:2},s,live,202);
+ if(resumed.result.plan?.pullbackR133!==200||resumed.result.plan.netRR<1.5)throw Error('R133 revalidation');
+ if(h133.step(w.state,valid,x,s,1000-s*11,203).state)throw Error('R133 SL invalidation');
+ if(h133.step(w.state,valid,x,s,live,120101).state)throw Error('R133 expiry');
+ if(h133.review(p,x,1000+s*25,[{v:1000+s*10,tfs:['1h']}]).watchR133)throw Error('R133 low RR watch');
+}
+const d133Start=html.indexOf('function bot07DecisionR129('),d133End=html.indexOf('function bot07EvolutionR128(',d133Start);
+const d133=new Function(html.slice(d133Start,d133End)+';return bot07DecisionR129')();
+const ep133={side:1,entry:1000,sl:990,tp1:1030,netRR:2,pullbackR133:200,from:{touches:4}};
+const cx133={enabled:true,fresh:true,active:true,ready:false,eligible:true,q:{side:1,regime:'XU HƯỚNG'},parent:{side:1}};
+const xx133={atr:10,fxR125:{},ind18:{cvPct:2},closedAt:300,watch12:{1:{entry:1000,hitAt:199,zone:{low:998,high:1002}}},candles12:[{closeAt:300,c:1004,o:999,rv:1.3,delta:10}]};
+if(d133(ep133,xx133,1004,cx133).plan||d133(ep133,xx133,1004,{...cx133,ready:true}).entry)throw Error('R133 stale reaction or premature send');
+xx133.watch12[1].hitAt=201;
+if(!d133(ep133,xx133,1004,{...cx133,ready:true}).entry)throw Error('R133 fresh reaction blocked');
+console.log('R13.3 LONG/SHORT watch, fresh read, SL, expiry, RR and reaction gate fixtures passed.');
+
 const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
 for(const m of scripts){if(m[0].includes('id="vrGlobalPasswordLockR6"')||m[1].includes('function relayURL(path)'))new Function(m[1])}
 fs.mkdirSync('secure-r9/dist',{recursive:true});fs.writeFileSync('secure-r9/dist/index.html',html);fs.copyFileSync('top10-v2.0.29-price-cursor.js','secure-r9/dist/top10-v2.0.29-price-cursor.js');
