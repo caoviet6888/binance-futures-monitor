@@ -1,4 +1,25 @@
 
+function applyMainTelegramR481(html){
+ const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R481 marker '+a.slice(0,100)+' count '+(html.split(a).length-1));html=html.replace(a,()=>b)};
+ html=html.replaceAll('VIET ROBOT · ENTRY V4.8','VIET ROBOT · ENTRY V4.8.1');
+ one("offer(st,['bot07','sos',st.sym,hit.side,Math.floor(now/180000)].join(':')","offer(st,['main07','sos',st.sym,hit.side,Math.floor(now/180000)].join(':')");
+ one("let bot07RelayBusy18=false,bot07RelayAfter18=0;","let bot07RelayBusy18=false,bot07RelayAfter18=0,relayAckR481='',relayErrR481='';");
+ one("function resetAlertConfig(){q('vr234tg').checked=false;","function resetAlertConfig(){relayAckR481='';relayErrR481='';q('vr234tg').checked=false;");
+ one("status(){try{requireRelay();return q('vr234tg').checked?'SẴN SÀNG':'TELEGRAM TỔNG TẮT'","status(){try{requireRelay();return q('vr234tg').checked?(relayErrR481?'LỖI RELAY: '+relayErrR481:relayAckR481?'ĐÃ XÁC NHẬN GỬI · '+relayAckR481:'ĐÃ BẬT · CHƯA XÁC MINH GỬI'):'TELEGRAM TỔNG TẮT'");
+ one("return q('vr234tg').checked?'SẴN SÀNG':'TELEGRAM TỔNG TẮT'}catch(e){return e.message}},async send","return this.status()}catch(e){return e.message}},async send");
+ one("const result=await sendRelay(id,text.slice(0,3500));rememberAlert(id);","const result=await sendRelay(id,text.slice(0,3500));if(!result.duplicate){relayAckR481=new Date().toLocaleTimeString();relayErrR481=''}rememberAlert(id);");
+ one("catch(e){bot07RelayAfter18=Date.now()+15000;throw e}","catch(e){relayErrR481=e.message;relayAckR481='';bot07RelayAfter18=Date.now()+15000;throw e}");
+ one("as.textContent='Telegram đã xác nhận gửi tin thử'","relayAckR481=new Date().toLocaleTimeString();relayErrR481='';as.textContent='Telegram đã xác nhận gửi tin thử'");
+ one("as.textContent='Gửi thử lỗi: '+err.message","relayErrR481=err.message;relayAckR481='';as.textContent='Gửi thử lỗi: '+err.message");
+ one("if((!tg.checked&&!sos45.checked)||!window.bot07Relay18?.enabled())throw Error(tgStatusR3());","if(!window.bot07Relay18?.enabled())throw Error('Bật kết nối Telegram tổng và nhập Relay Key trước khi gửi tin thử');");
+ one("NHÓM BOT 01–06 · TÍN HIỆU</span>","BOT 01–06 · ENTRY / TP / SL</span>");
+ // SOS has its own fresh live sample; no need to wait for a fresh full-analysis result.
+ one("const ready=candidates.filter(st=>fresh(st)&&now>=(st.retryAlert||0)&&st.alerts.size>0);","const ready=candidates.filter(st=>now>=(st.retryAlert||0)&&[...st.alerts.values()].some(a=>a.kind==='sos'?Number.isFinite(st.sampleAt18)&&now-st.sampleAt18>=-1000&&now-st.sampleAt18<5000:fresh(st)));");
+ one("const first=[...st.alerts].sort((a,b)=>alertRankR4(b[1])-alertRankR4(a[1]))[0];","const first=[...st.alerts].filter(([,a])=>a.kind==='sos'?Number.isFinite(st.sampleAt18)&&now-st.sampleAt18>=-1000&&now-st.sampleAt18<5000:st.validAtR3&&now-st.validAtR3<=3000).sort((a,b)=>alertRankR4(b[1])-alertRankR4(a[1]))[0];");
+ return html;
+}
+
+
 function applyTouchR48(html){
  const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R48 marker '+a.slice(0,105)+' count '+(html.split(a).length-1));html=html.replace(a,()=>b)};
  html=html.replaceAll('VIET ROBOT · ENTRY V4.7','VIET ROBOT · ENTRY V4.8');
@@ -410,6 +431,6 @@ export function applyFastR11(html){
  p=p.replaceAll('Telegram tổng TẮT / thiếu cấu hình','Telegram 07 riêng TẮT / thiếu cấu hình');
  html=html.slice(0,start)+p+html.slice(end);
  }
- return applyTouchR48(applyCompactR47(applyRowsR46(applySOSR45(applySideFramesR44(html)))));
+ return applyMainTelegramR481(applyTouchR48(applyCompactR47(applyRowsR46(applySOSR45(applySideFramesR44(html))))));
 }
 export {entryDistanceR4,moneyFlowRadarR11,radarViewR11,radarSessionR2,adaptiveMetricsR2,fastTradeR11,fastPriorityR11,fastNextR11};
