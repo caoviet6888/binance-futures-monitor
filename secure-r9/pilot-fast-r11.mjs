@@ -115,6 +115,13 @@ function radarAuditDiffR3(before,after){
  for(const k of new Set([...map.keys(),...next.keys()])){const a=map.get(k),b=next.get(k);if(!a||!b||['entry','sl','tp1','tp2','tp3','status'].some(f=>a[f]!==b[f]))changed++}
  return {result:changed?'KỊCH BẢN THAY ĐỔI':'GIỮ KỊCH BẢN',changed};
 }
+function radarFollowAuditR3(st,now){
+ for(const a of st.radarAuditR3||[]){
+  if(a.sym!==st.p.symbol.value||a.follow||now-a.at>120000||!a.selected.length||!a.selected.every(tf=>a.freshReads.some(r=>r.tf===tf)))continue;
+  const next=radarPlanAuditR3(st,now);if(next.plans===null)continue;
+  a.follow=next;a.followDiff=radarAuditDiffR3(a.before,next);
+ }
+}
 function radarViewR11(st,now){
  const sym=st.p.symbol.value,d=st.radarDiagR11?.sym===sym?st.radarDiagR11:null,m=st.moneyRadarR11?.sym===sym?st.moneyRadarR11:null,v=m?.metrics;
  const active=['loading','reading'].includes(st.phase),enabled=st.flowEnabled16!==false;
@@ -184,7 +191,7 @@ export function applyFastR11(html){
  one('v.at=now;v.first||=now;v.lastPrice=p;','v.at=now;v.first||=now;v.lastPrice=p;if(v.name===\'Binance Futures\'&&onTradeR11)try{onTradeR11(scope,p,t,now,q,side)}catch(e){console.warn(\'BOT07 FAST tick\',e?.message)}');
  one("const j={ws:null,retry:0,ping:0};jobs.push(j);","const j={ws:null,retry:0,ping:0};jobs.push(j);if(v.name==='Binance Futures'&&role==='trade')v.radarTradeJobR2=j;");
  one('return {sym:scope,read,stop(){','return {sym:scope,read,radarSocketR2:()=>venues.find(v=>v.name===\'Binance Futures\')?.radarTradeJobR2?.ws?.readyState===1,radarBookR3:()=>{const v=venues.find(v=>v.name===\'Binance Futures\');return v?{at:v.bookAt,levels:v.book}:null},stop(){');
- one('function ensureFlow16(st){','const radarSessionFmtR2=new Intl.DateTimeFormat(\'en-US\',{timeZone:\'America/New_York\',weekday:\'short\',hour:\'2-digit\',minute:\'2-digit\',hourCycle:\'h23\'});\n'+[radarSessionR2,adaptiveMetricsR2,moneyFlowRadarR11,liquidityBookR3,liquidityZonesR3,liquidityRadarR3,radarPlanAuditR3,radarAuditDiffR3,radarViewR11,fastTradeR11,fastPriorityR11,fastNextR11].map(f=>f.toString()).join('\n')+`
+ one('function ensureFlow16(st){','const radarSessionFmtR2=new Intl.DateTimeFormat(\'en-US\',{timeZone:\'America/New_York\',weekday:\'short\',hour:\'2-digit\',minute:\'2-digit\',hourCycle:\'h23\'});\n'+[radarSessionR2,adaptiveMetricsR2,moneyFlowRadarR11,liquidityBookR3,liquidityZonesR3,liquidityRadarR3,radarPlanAuditR3,radarAuditDiffR3,radarFollowAuditR3,radarViewR11,fastTradeR11,fastPriorityR11,fastNextR11].map(f=>f.toString()).join('\n')+`
  function scheduleFastR11(st,ev){
   if(!alive()||!['loading','reading'].includes(st.phase))return;
   if(ev)fastPriorityR11(st,ev,Date.now());
@@ -199,7 +206,7 @@ export function applyFastR11(html){
  }
  function ensureFlow16(st){`);
  one('st.flow16=bot07Flow16(sym);','st.flow16=bot07Flow16(sym,(code,p,t,n,q,side)=>{const radar=moneyFlowRadarR11(st,code,p,q,side,t,n);const ev=fastTradeR11(st,code,p,t,n,bot07Fresh13,(side,tf,sym)=>window.b07Allowed1320?.(side,tf,sym),bot07React12,bot07Breach11);const liq=liquidityRadarR3(st,p,t,n,bot07Fresh13);if((radar||liq)&&!st.radarPendingR11){const d=st.radarDiagR11;if(!radar&&liq){d.wakes++;d.lastWake=n}st.radarPendingR11={diag:d,received:n,mono:performance.now(),reason:[radar?.kind,liq?.kind].filter(Boolean).join(\' / \'),before:radarPlanAuditR3(st,n)}}if(liq?.tf)fastPriorityR11(st,{tf:liq.tf,rank:3},n);if(ev||radar||liq)scheduleFastR11(st,ev)});');
- one('summary13(st,activeEntriesR119,fmt,projections,flow,frameStates);outsidePaint18','st.fastPlansR11={sym:st.p.symbol.value,at:now,entries:activeEntriesR119.map(e=>{const x=st.zones.get(e.tf);return {...e,closedAt:x?.closedAt,bucket:x?.span12>0?Math.floor(now/x.span12)*x.span12:null}})};summary13(st,activeEntriesR119,fmt,projections,flow,frameStates);outsidePaint18');
+ one('summary13(st,activeEntriesR119,fmt,projections,flow,frameStates);outsidePaint18','st.fastPlansR11={sym:st.p.symbol.value,at:now,entries:activeEntriesR119.map(e=>{const x=st.zones.get(e.tf);return {...e,closedAt:x?.closedAt,bucket:x?.span12>0?Math.floor(now/x.span12)*x.span12:null}})};radarFollowAuditR3(st,now);summary13(st,activeEntriesR119,fmt,projections,flow,frameStates);outsidePaint18');
  // Immediately evaluate a newly saved chart snapshot, without reducing the original independent-read dwell.
  one("\n function saveZone14(st,value){","\n function saveZone14(st,value){for(const a of st.radarAuditR3||[]){if(a.sym===value.sym&&a.selected.includes(value.tf)&&Number.isFinite(value.at)&&value.at>a.at&&value.at-a.at<=120000&&!a.freshReads.some(x=>x.tf===value.tf))a.freshReads.push({tf:value.tf,at:value.at,closed:value.closedAt})}");
  one("st.idx++;next(st,now)}}\n  else if(now-st.since>18000)","scheduleFastR11(st,null);st.idx++;next(st,now)}}\n  else if(now-st.since>18000)");
@@ -231,7 +238,7 @@ export function applyFastR11(html){
    const l=st?.liquidityR3?.sym===sym?st.liquidityR3:null,b=l?.book&&now-l.book.at<=3000?l.book:null;
    const extra='\\nThanh khoản: '+(b?'Bid '+fmt(b.bid.p,3)+' · '+Math.round(b.bid.notional).toLocaleString()+' USDT ('+fmt(b.bid.ratio,2)+'x) / Ask '+fmt(b.ask.p,3)+' · '+Math.round(b.ask.notional).toLocaleString()+' USDT ('+fmt(b.ask.ratio,2)+'x)':'Chờ depth20 mới')+'\\n'+(l&&now-l.at<=2500&&l.current?l.current.kind+(l.current.tf?' · '+l.current.tf.toUpperCase():'')+(l.current.bookEvidence?' · có cụm lệnh chờ gần giá':''):'Không có dấu hiệu mới')+(l?.lastSignal?' · gần nhất '+l.lastSignal.kind+' '+new Date(l.lastSignal.at).toLocaleTimeString():'');
    const full=text+extra;if(r.body.textContent!==full)r.body.textContent=full;
-   const lines=(st?.radarAuditR3||[]).filter(a=>a.sym===sym).slice(0,8).map(a=>{const show=z=>z.plans===null?'thiếu dữ liệu':z.plans.length?z.plans.map(e=>e.tf.toUpperCase()+' '+(e.side===1?'LONG':'SHORT')+' E '+e.entry+' TP '+e.tp1+' SL '+e.sl+' · '+e.status).join('\\n'):'không có kịch bản';return new Date(a.at).toLocaleTimeString()+' · '+a.reason+' · '+a.result+' ('+a.changed+')\\nTRƯỚC: '+show(a.before)+'\\nSAU tính cache: '+show(a.after)+'\\nĐọc lại khung sau kích hoạt: '+a.freshReads.length+'/'+a.selected.length+' '+a.freshReads.map(x=>x.tf.toUpperCase()).join(', ')});
+   const lines=(st?.radarAuditR3||[]).filter(a=>a.sym===sym).slice(0,8).map(a=>{const show=z=>z.plans===null?'thiếu dữ liệu':z.plans.length?z.plans.map(e=>e.tf.toUpperCase()+' '+(e.side===1?'LONG':'SHORT')+' E '+e.entry+' TP '+e.tp1+' SL '+e.sl+' · '+e.status).join('\\n'):'không có kịch bản';return new Date(a.at).toLocaleTimeString()+' · '+a.reason+' · '+a.result+' ('+a.changed+')\\nTRƯỚC: '+show(a.before)+'\\nSAU tính cache: '+show(a.after)+'\\nĐọc lại khung sau kích hoạt: '+a.freshReads.length+'/'+a.selected.length+' '+a.freshReads.map(x=>x.tf.toUpperCase()).join(', ')+(a.follow?'\\nSAU đủ lượt đọc: '+a.followDiff.result+' ('+a.followDiff.changed+') · '+show(a.follow):Date.now()-a.at>120000?'\\nHết hạn đối chiếu lượt đọc':'\\nChờ đối chiếu đủ khung')});
    const log=lines.join('\\n\\n')||'Chưa có lần kích hoạt';if(r.detail.textContent!==log)r.detail.textContent=log;
   }
  }
@@ -240,4 +247,4 @@ export function applyFastR11(html){
  one('BOT 07 · PILOT R11 TELEGRAM FIX · KỊCH BẢN LIVE / TELEGRAM','BOT 07 · PILOT R11 SUPER FAST REACTION V3 · SMART LIQUIDITY');
  return html;
 }
-export {moneyFlowRadarR11,radarViewR11,radarSessionR2,adaptiveMetricsR2,liquidityBookR3,liquidityZonesR3,liquidityRadarR3,radarPlanAuditR3,radarAuditDiffR3,fastTradeR11,fastPriorityR11,fastNextR11};
+export {moneyFlowRadarR11,radarViewR11,radarSessionR2,adaptiveMetricsR2,liquidityBookR3,liquidityZonesR3,liquidityRadarR3,radarPlanAuditR3,radarAuditDiffR3,radarFollowAuditR3,fastTradeR11,fastPriorityR11,fastNextR11};
