@@ -571,6 +571,15 @@ for(const s of [1,-1]){
 if(t141.h('4h')!=='SWING'||t141.h('1h')!=='INTRADAY')throw Error('R141 horizon');
 console.log('R14.1 strategy selection, FREE RR, opposite flow, scalp/swing, dedupe, update and SOS fixtures passed.');
 
+const p141a=html.indexOf('function smartPanel135(st,now){'),p141b=html.indexOf('function strategyPanelR130(st,now){',p141a);
+const panel141=new Function('fxAutoR125','contextRows13','bot07Fresh13','bot07BandR116','adaptiveContextR127','bot07AdaptiveR127','window','bot07Project15','bot07WallsR132','bot07Unified136','bot07Paper135','bot07Phase137','bot07Trial137','bot07Reaction138','bot07ShortId138','bot07Load138','bot07Save138','bot07Retest138','bot07HeatOverlapR126',html.slice(html.indexOf('function bot07Scope139('),html.indexOf('function bot07DecisionR129(',aa141))+'\n'+html.slice(p141a,p141b)+';return smartPanel135')({checked:true},()=>new Map(),()=>true,()=>({supports:[{side:1,level:995,low:994,high:996,touches:4,kind:'CẤU TRÚC'},{side:1,level:993,low:992,high:994,touches:3,kind:'PIVOT HỘI TỤ'}],resistances:[{side:-1,level:1015,low:1014,high:1016,touches:4,kind:'CẤU TRÚC'}]}),()=>({parent:{side:1},heat:null}),()=>({side:1,regime:'XU HƯỚNG / HỒI',why:[],need:'fixture'}),{b07Allowed1320:()=>true},()=>null,()=>[],u136,s135.paper,t137.phase,t137.trial,h138.react,h138.id,h138.load,h138.save,h138.retest,()=>null);
+const px141={tf:'1h',atr:10,span12:60,closedAt:59,liveOpen:60,fxR125:{},context08:{major:1},ind18:{cvPct:2}};
+const ps141={p:{symbol:{value:'TEST'}},priceLive:{sym:'TEST',at:61,price:1000},zones:new Map([['1h',px141]]),selected:['1h']};
+const pt141=panel141(ps141,61);
+if(pt141.includes('LỖI R14.1')||!pt141.includes('R14.1 · 1H')||!ps141.research141.has('1h')||!pt141.includes('NAVIGATOR')||!pt141.includes('PULLBACK')||!pt141.includes('SO SÁNH:')||!pt141.includes('GẦN / TRUNG / XA')||!ps141.paper135.has('TEST|1h|1|CẤU TRÚC')||!ps141.paper135.has('TEST|1h|1|HTKC-PIVOT'))throw Error('R140 panel integration '+pt141);
+
+
+console.log('R14.1 emitted panel and strategy cache integration passed.');
 const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
 for(const m of scripts){if(m[0].includes('id="vrGlobalPasswordLockR6"')||m[1].includes('function relayURL(path)'))new Function(m[1])}
 fs.mkdirSync('secure-r9/dist',{recursive:true});fs.writeFileSync('secure-r9/dist/index.html',html);fs.copyFileSync('top10-v2.0.29-price-cursor.js','secure-r9/dist/top10-v2.0.29-price-cursor.js');
