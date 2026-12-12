@@ -1,4 +1,30 @@
 
+function applyResultsR493(html){
+ const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R493 marker '+a.slice(0,100)+' count '+(html.split(a).length-1));html=html.replace(a,()=>b)};
+ html=html.replaceAll('VIET ROBOT · ENTRY V4.9.2','VIET ROBOT · ENTRY V4.9.3');
+ // Bound UI work, not scan coverage.
+ one("let running=false,session=0,cfg=null,slots=[],queue=[],all=[],done=new Set(),reports=new Map(),timer=null,ui=null,phase='DỪNG',note='',pauseUntil=0,sendBusy=false;","let running=false,session=0,cfg=null,slots=[],queue=[],all=[],done=new Set(),reports=new Map(),timer=null,ui=null,phase='DỪNG',note='',pauseUntil=0,sendBusy=false;let pageR493=0,groupCountsR493=[];");
+ one('<h3 class="r491heading">KẾT QUẢ THEO MÃ</h3><small data-r491-empty role="status"></small><div data-results role="region" aria-label="Kết quả quét BOT CHÍNH" tabindex="0"></div>', '<h3 class="r491heading">KẾT QUẢ THEO MÃ</h3><small data-r491-empty role="status"></small><small data-r493-groups></small><div class="r493pager"><button type="button" data-r493-prev>◀</button><span data-r493-page></span><button type="button" data-r493-next>▶</button><button type="button" data-r493-live>ĐANG LIVE</button></div><div data-results role="region" aria-label="Kết quả quét BOT CHÍNH" tabindex="0"></div>');
+ one("const cap=ui.querySelector('[data-cap]');cap.value=String(maxActive);","ui.querySelector('[data-r493-prev]').onclick=()=>{pageR493=Math.max(0,pageR493-1);paint()};ui.querySelector('[data-r493-next]').onclick=()=>{pageR493++;paint()};ui.querySelector('[data-r493-live]').onclick=()=>{pageR493=0;paint()};const cap=ui.querySelector('[data-cap]');cap.value=String(maxActive);");
+ one("const wanted=new Set();for(const sym of all){const st=slots.find(x=>x.sym===sym),report=reports.get(sym);wanted.add(sym);","const groupsUI=p.querySelector('[data-r493-groups]'),groupText=groupCountsR493.map(g=>g.label+' '+g.count+' mã').join(' · ');if(groupsUI.textContent!==groupText)groupsUI.textContent=groupText;const liveSet=new Set(slots.map(s=>s.sym)),ordered=[...all.filter(s=>liveSet.has(s)),...all.filter(s=>!liveSet.has(s))],pages=Math.max(1,Math.ceil(ordered.length/30));pageR493=Math.min(pageR493,pages-1);const pageLabel=p.querySelector('[data-r493-page]'),pageText='Trang '+(pageR493+1)+'/'+pages;if(pageLabel.textContent!==pageText)pageLabel.textContent=pageText;p.querySelector('[data-r493-prev]').disabled=pageR493===0;p.querySelector('[data-r493-next]').disabled=pageR493>=pages-1;const wanted=new Set();for(const sym of ordered.slice(pageR493*30,pageR493*30+30)){const st=slots.find(x=>x.sym===sym),report=reports.get(sym);wanted.add(sym);");
+ one("bot07PaintPricesR5(pre,text);bot07ExtraPanelR119(row,'dp-r119'","if(row.open||!pre.textContent)bot07PaintPricesR5(pre,text);if(!row.open)continue;bot07ExtraPanelR119(row,'dp-r119'");
+ one("row.open=all.length<=3||host.children.length===1","row.open=all.length<=3||host.children.length===1;row.addEventListener('toggle',()=>{if(row.open)paint()})");
+ one("all=[];done.clear();reports.clear();mainMemoryR120.clear();","all=[];pageR493=0;groupCountsR493=[];done.clear();reports.clear();mainMemoryR120.clear();");
+ one("cfg.resolveWarnings=(result.errors||[]).join(' | ');all=","cfg.resolveWarnings=(result.errors||[]).join(' | ');groupCountsR493=result.groupCounts||[];all=");
+ one("async resolve(){const syms=[],errors=[];for(const key of groups)","async resolve(){const syms=[],errors=[],groupCounts=[];for(const key of groups)");
+ one("syms.push(...mainFilterR104(key,raw,picks))","const selected=mainFilterR104(key,raw,picks);groupCounts.push({label:groupLabel271(key),count:selected.length});syms.push(...selected)");
+ one("return {syms,errors}}}}","return {syms,errors,groupCounts}}}}");
+ // Keep slow group loading from blocking healthy groups forever; failures are visible and retried on subsequent cycles.
+ one("async function resolveGroups(){","async function groupDeadlineR493(work,ms=25000){let timer;try{return await Promise.race([Promise.resolve().then(work),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Quá thời gian tải nhóm · thử lại lượt sau')),ms)})])}finally{clearTimeout(timer)}}\nasync function resolveGroups(){");
+ one("const raw=scope==='micro'?await resolveMicro280():await window.vrResolve225(scope,sector,q('vrsymbols').value,25);","const raw=await groupDeadlineR493(()=>scope==='micro'?resolveMicro280():window.vrResolve225(scope,sector,q('vrsymbols').value,25));");
+ // Main and 07 statuses are derived from actual runtime, not optimistic click messages.
+ one("status.textContent='AUTO chạy ẩn · xem kết quả ở bảng ngoài'","status.textContent='Đang yêu cầu chạy 07 · chờ xác nhận'");
+ one("const stateTimer1320=setInterval(()=>{if(!stateBoard295.isConnected){clearInterval(stateTimer1320);return}paintBotStatus295();paintCommon1323()},1000);","const stateTimer1320=setInterval(()=>{if(!stateBoard295.isConnected){clearInterval(stateTimer1320);return}paintBotStatus295();paintCommon1323();const dock=document.getElementById('bot07DockStatus');if(dock&&window.b07Status1320){const t='BOT 07 · '+window.b07Status1320();if(dock.textContent!==t)dock.textContent=t}},1000);");
+ one("status.textContent='Đã dừng AUTO';panel(6,'Đã dừng LIVE');","status.textContent='BOT 02–06 · Đã dừng quét chung';panel(6,'Đã dừng LIVE');");
+ return html+'<style id="r493Results">#main07R1Results .r493pager{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:5px 0}#main07R1Results .r493pager button{min-height:38px}#main07R1Results [data-r493-page]{min-width:74px;text-align:center}#main07R1Results [data-r493-groups]{color:#f0d18a;overflow-wrap:anywhere}#main07R1Results [data-results]>details:not([open])>pre{display:none}</style>';
+}
+
+
 function applyIndependentR492(html){
  const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R492 marker '+a.slice(0,100)+' count '+(html.split(a).length-1));html=html.replace(a,()=>b)};
  html=html.replaceAll('VIET ROBOT · ENTRY V4.9.1','VIET ROBOT · ENTRY V4.9.2');
@@ -536,6 +562,6 @@ export function applyFastR11(html){
  p=p.replaceAll('Telegram tổng TẮT / thiếu cấu hình','Telegram 07 riêng TẮT / thiếu cấu hình');
  html=html.slice(0,start)+p+html.slice(end);
  }
- return applyIndependentR492(applySplitResultsR491(applyStableR49(applyMainTelegramR481(applyTouchR48(applyCompactR47(applyRowsR46(applySOSR45(applySideFramesR44(html)))))))));
+ return applyResultsR493(applyIndependentR492(applySplitResultsR491(applyStableR49(applyMainTelegramR481(applyTouchR48(applyCompactR47(applyRowsR46(applySOSR45(applySideFramesR44(html))))))))));
 }
 export {entryDistanceR4,moneyFlowRadarR11,radarViewR11,radarSessionR2,adaptiveMetricsR2,fastTradeR11,fastPriorityR11,fastNextR11};
