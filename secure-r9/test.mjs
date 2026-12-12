@@ -66,3 +66,14 @@ console.log('Manual redirect compatibility regression passed.');
  assert.equal((await (await invoke121(p121)).json()).duplicate,true);assert.equal(sends121,2);
  console.log('R12.1 server dedupe tests passed.');
  
+ // R14.1 research events use a distinct exact-event guard, never the old Entry identity.
+ const research141={id:'bot07:research141:BTCUSDT:5m:1:notice:1797053271207',text:'BTCUSDT\nR14.1 · ⚡ SCALP · 5M · CẢNH BÁO\n🟢 LONG · PULLBACK\n🟡 Entry 100\n🟢 TP1 105\n🔴 SL 98\nCảnh báo nghiên cứu có điều kiện; không xác nhận khớp lệnh.'};
+ assert.ok(signalIdentity(research141).key.startsWith('research141|'));
+ assert.ok(signalIdentity({...research141,text:research141.text.replace('🟢 LONG','🔴 SHORT')}).error);
+ assert.notEqual(signalIdentity(research141).key,signalIdentity({...research141,id:research141.id.replace('notice','update'),text:research141.text.replace('CẢNH BÁO','UPDATE')}).key);
+ const before141=sends121;
+ db121.clear();
+ assert.equal((await invoke121(research141)).status,200);
+ assert.equal((await (await invoke121(research141)).json()).duplicate,true);
+ assert.equal(sends121,before141+1);
+ console.log('R14.1 server research event guard and duplicate test passed.');
