@@ -1,19 +1,19 @@
-name: Deploy isolated BOT07 R13.1 development
+name: Deploy isolated BOT07 R13.2 development
 on:
   workflow_dispatch:
   push:
-    branches: [r13.1-development]
+    branches: [r13.2-development]
     paths:
       - '.github/workflows/deploy-private-r9.yml'
       - 'secure-r9/**'
 permissions:
   contents: read
 concurrency:
-  group: viet-robot-bot07-r131-dev
+  group: viet-robot-bot07-r132-dev
   cancel-in-progress: false
 jobs:
   test-and-deploy:
-    if: github.ref == 'refs/heads/r13.1-development'
+    if: github.ref == 'refs/heads/r13.2-development'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -28,7 +28,7 @@ jobs:
           node --check secure-r9/worker.mjs
           node secure-r9/test.mjs
           node secure-r9/build.mjs
-          node -e 'const c=JSON.parse(require("fs").readFileSync("secure-r9/wrangler.jsonc","utf8"));if(c.name!=="viet-robot-bot07-r131-dev")throw Error("Pilot Worker name mismatch")'
+          node -e 'const c=JSON.parse(require("fs").readFileSync("secure-r9/wrangler.jsonc","utf8"));if(c.name!=="viet-robot-bot07-r132-dev")throw Error("Pilot Worker name mismatch")'
       - name: Deploy separate authenticated Worker only
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
