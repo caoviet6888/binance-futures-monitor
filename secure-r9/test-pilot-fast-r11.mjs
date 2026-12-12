@@ -87,3 +87,11 @@ assert.deepEqual(core44.unionSideFramesR44(ids44,all44,old44,cfg44,{...dirs44,ma
 assert.deepEqual(core44.unionSideFramesR44(ids44,all44,old44,cfg44,dirs44).main,old44.main);
 assert.ok(script44.includes('dirTFAllowedR44(botForType249(item.type),item.side,item.tf)'));assert.ok(script44.includes('sideFrames:chosenSideFramesR44'));assert.ok(html.includes('data-disable07r44'));
 console.log('R44 five bots directional routing, union, legacy migration and Telegram switch markup passed');
+
+const private45=pSrc.slice(pSrc.indexOf('function makePrivateRelay07(){'),pSrc.indexOf(' const privateRelay07R4=makePrivateRelay07();'));
+const make45=new Function('localStorage','fetch','AbortController','setTimeout','clearTimeout',private45+';return makePrivateRelay07') ;
+for(const trade of [false,true])for(const sos of [false,true]){const db=new Map([['vrPrivateRelay07.v4','d'.repeat(64)],['vrPrivateRelay07.enabled.v4',trade?'1':'0'],['vrPrivateRelay07.sos.v45',sos?'1':'0']]);const mk=make45({getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)},()=>{throw Error('network not used')},undefined,undefined,undefined);const relay=mk();assert.equal(relay.enabled('trade'),trade);assert.equal(relay.enabled('sos'),sos);assert.equal(relay.enabled('any'),trade||sos);relay.disable('trade');assert.equal(relay.enabled('sos'),sos);assert.equal(relay.enabled('trade'),false)}
+const main45=pSrc.slice(pSrc.indexOf('function mainKindR45'),pSrc.indexOf('function tgStatusR3'));
+for(const trade of [false,true])for(const sos of [false,true]){const check=new Function('ui',main45+';return mainKindR45')({querySelector:s=>({checked:s==='[data-main-sos45]'?sos:trade})});assert.equal(check('trade'),trade);assert.equal(check('entry'),trade);assert.equal(check('plan'),trade);assert.equal(check('sos'),sos)}
+assert.ok(pSrc.includes("!tgSelected07(st,a.kind==='sos'?'sos':'trade')"));assert.ok(pSrc.includes('!mainKindR45(a.kind)||!alertValidR4'));assert.ok(html.includes('mainTradeGateR45()&&!wasSent237'));assert.ok(html.includes("window.bot07Relay18.send(first[0],first[1].body)"));assert.ok(pSrc.includes("privateRelay07R4.send(id,a.body)"));
+console.log('R45 two independent switches per destination, four combinations, queue gates and route separation passed');
