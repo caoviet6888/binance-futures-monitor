@@ -73,3 +73,17 @@ const dock=pSrc.slice(dockStart,dockEnd);
 assert.ok(dock.includes('privateRelay07R4.send('));assert.ok(dock.includes('data-key07r4'));assert.ok(!dock.includes('window.bot07Relay18'));
 assert.ok(html.includes("window.bot07Relay18.send('main07:test:'"));assert.ok(pSrc.includes("fetch('/relay07/'+path"));
 console.log('BOT07 private client and MAIN07 routing isolation passed');
+
+const script44=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)].find(x=>x[1].includes('function normalizeSideFramesR44'))[1];new Function(script44);
+const start44=script44.indexOf('function normalizeSideFramesR44'),end44=script44.indexOf('function dirAllowed267',start44);
+const core44=new Function("const scanFrames264=(a,b)=>[...new Set(a)].filter(x=>b.includes(x));const supportedBotFrames273=(id,all)=>all;"+script44.slice(start44,end44)+";return {normalizeSideFramesR44,unionSideFramesR44,sideFrameAllowedR44}")();
+const ids44=['main','macd','ema','smartmacd','smartema','boll'],all44=['5m','15m','1h','4h'],old44=Object.fromEntries(ids44.map(id=>[id,['15m','1h']])),dirs44=Object.fromEntries(ids44.map(id=>[id,3]));
+let cfg44=core44.normalizeSideFramesR44(ids44,all44,old44,{macd:{long:['5m'],short:['4h']}});
+assert.deepEqual(cfg44.ema,{long:['15m','1h'],short:['15m','1h']});
+for(const id of ids44.slice(1)){cfg44[id]={long:['5m'],short:['4h']};assert.ok(core44.sideFrameAllowedR44(id,1,'5m',cfg44,dirs44));assert.ok(!core44.sideFrameAllowedR44(id,-1,'5m',cfg44,dirs44));assert.ok(core44.sideFrameAllowedR44(id,-1,'4h',cfg44,dirs44));assert.ok(!core44.sideFrameAllowedR44(id,1,'4h',cfg44,dirs44));}
+assert.deepEqual(core44.unionSideFramesR44(ids44,all44,old44,cfg44,dirs44).macd,['5m','4h']);
+assert.deepEqual(core44.unionSideFramesR44(ids44,all44,old44,cfg44,{...dirs44,macd:1}).macd,['5m']);
+assert.deepEqual(core44.unionSideFramesR44(ids44,all44,old44,cfg44,{...dirs44,macd:0}).macd,[]);
+assert.deepEqual(core44.unionSideFramesR44(ids44,all44,old44,cfg44,dirs44).main,old44.main);
+assert.ok(script44.includes('dirTFAllowedR44(botForType249(item.type),item.side,item.tf)'));assert.ok(script44.includes('sideFrames:chosenSideFramesR44'));assert.ok(html.includes('data-disable07r44'));
+console.log('R44 five bots directional routing, union, legacy migration and Telegram switch markup passed');
