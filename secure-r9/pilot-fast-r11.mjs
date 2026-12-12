@@ -1,4 +1,29 @@
 
+function applySplitResultsR491(html){
+ const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R491 marker '+a.slice(0,100)+' count '+(html.split(a).length-1));html=html.replace(a,()=>b)};
+ html=html.replaceAll('VIET ROBOT · ENTRY V4.9','VIET ROBOT · ENTRY V4.9.1');
+ // Mount the main results independently of scanner audit and the shared, frequently repainted result tree.
+ one("function panel(){if(ui?.isConnected)return ui;const host=document.getElementById('vr284scanAudit')||document.getElementById('vr249controls');if(!host)return null;","function panel(){if(ui?.isConnected)return ui;const host=document.getElementById('vr1'),radar=document.getElementById('radarStandalone20');if(!host||!host.parentNode)return null;");
+ one("ui.id='main07R1Results';ui.innerHTML='<b>BOT CHÍNH · R12.1 · ENGINE 07 R11.9</b>","ui.id='main07R1Results';ui.innerHTML='<b>BẢNG KẾT QUẢ QUÉT · BOT 01 · ROBOT CHÍNH</b>");
+ one("<div data-results></div>';host.before(ui);const cap=ui.querySelector('[data-cap]');","<h3 class=\"r491heading\">KẾT QUẢ THEO MÃ</h3><small data-r491-empty role=\"status\"></small><div data-results role=\"region\" aria-label=\"Kết quả quét BOT CHÍNH\" tabindex=\"0\"></div>';if(radar){if(host.parentNode===radar)host.after(ui);else radar.append(ui)}else host.after(ui);const cap=ui.querySelector('[data-cap]');");
+ // Don't require an existing snapshot before showing a resolved symbol. Never present waiting data as live.
+ one("const host=p.querySelector('[data-results]'),wanted=new Set();for(const sym of all){const st=slots.find(x=>x.sym===sym),report=reports.get(sym);if(!st&&!report)continue;wanted.add(sym);","const host=p.querySelector('[data-results]'),empty=p.querySelector('[data-r491-empty]'),emptyText=all.length?all.length+' mã · '+slots.length+' đang được cấp lượt · '+reports.size+' có kết quả':phase==='LỖI'?'Lỗi tải nhóm: '+note:running?'Đang xác minh và tải danh sách mã…':'Chưa chạy BOT CHÍNH · chọn cấu hình và khởi chạy';if(empty.textContent!==emptyText)empty.textContent=emptyText;const wanted=new Set();for(const sym of all){const st=slots.find(x=>x.sym===sym),report=reports.get(sym);wanted.add(sym);");
+ one("row.open=all.length<=3","row.open=all.length<=3||host.children.length===1");
+ one("'CHỜ LƯỢT · kết quả cũ')+' · '+(st?st.initialDone.size","report?'CHỜ LƯỢT · kết quả cũ':'CHỜ LƯỢT · chưa có kết quả')+' · '+(st?st.initialDone.size");
+ one("const body=st?.text||report?.text||'Đang tải dữ liệu';const text=(st?'':'KHÔNG THEO DÕI LIVE · KHÔNG PHÁT TÍN HIỆU\\n')+body;","const body=st?.text||report?.text||'Đang chờ cấp lượt quét';const text=(st?'':'KHÔNG THEO DÕI LIVE · KHÔNG PHÁT TÍN HIỆU\\n')+body;");
+ // Preserve native scrolling and prevent full panel from disappearing during touch/scroll.
+ one("if(!window.vr49InteractionBusy?.()&&now-(mainPaintAtR49||0)>=1000){mainPaintAtR49=now;paint()}","if(now-(mainPaintAtR49||0)>=1000&&(!window.vr49InteractionBusy?.()||now-mainPaintAtR49>=4000)){mainPaintAtR49=now;try{paint()}catch(e){const p=panel(),n=p?.querySelector('[data-r491-empty]');if(n)n.textContent='Lỗi hiển thị kết quả: '+String(e.message||e)}}");
+ // Move M1 to its own scroll viewport, below the plans. No M1 data is removed from calculations.
+ one("const radarRowsR11=new Map();outside18.insertBefore(radarPanelR11,outside18.querySelector('small')||null);","const radarRowsR11=new Map(),radarDetailsR491=document.createElement('details'),radarSummaryR491=document.createElement('summary');radarDetailsR491.id='b07RadarSeparateR491';radarSummaryR491.textContent='RADAR M1 · DÒNG TIỀN NHANH · BTC / ETH / XAU';radarDetailsR491.append(radarSummaryR491,radarPanelR11);outside18.append(radarDetailsR491);radarDetailsR491.addEventListener('toggle',()=>{if(radarDetailsR491.open){lastRadarPaintR4=0;paintRadarR11(Date.now())}});");
+ one("if(!radarPanelR11.isConnected||document.hidden||now-lastRadarPaintR4<1000)return;","if(!radarPanelR11.isConnected||!radarDetailsR491.open||document.hidden||window.vr49InteractionBusy?.()||now-lastRadarPaintR4<1000)return;");
+ one("if(st.moneyRadarR11?.sym===st.p.symbol.value){const m=st.moneyRadarR11,v=m.metrics;lines.push('M1 MONEY FLOW RADAR · '+(now-m.last>5000?'DỮ LIỆU CŨ':!v||now-v.received>5000?'ĐANG LẤY MẪU':'LIVE · RVOL '+v.rvol.toFixed(2)+'x · CVD '+v.cvd.toFixed(1)+'% · Δ giá '+v.pct.toFixed(3)+'%')+' · kích hoạt '+m.count)}","// M1 metrics are rendered exclusively in b07RadarSeparateR491.\n  ");
+ // Give the stable plans their own bounded scroll area, and keep the actual symbol panes mounted.
+ one("<div data-out18></div><details><summary>Nhật ký SOS / Telegram","<h3 class=\"r491heading\">BOT 07 · KẾT QUẢ KỊCH BẢN BTC / ETH / XAU</h3><div data-out18 role=\"region\" aria-label=\"Kịch bản BOT 07\" tabindex=\"0\"></div><details><summary>Nhật ký SOS / Telegram");
+ // Avoid computing and repainting hidden supplementary detail until requested (cached string remains available).
+ return html+'<style id="r491SplitResults">html body #main07R1Results{display:block!important;visibility:visible!important;position:relative!important;min-width:0;max-width:100%;box-sizing:border-box;margin:8px 0;grid-column:1/-1!important;flex:0 0 auto}html body #main07R1Results [data-results],html body #bot07Outside18 [data-out18]{display:block!important;min-height:140px;max-height:62vh;max-height:62svh;overflow:auto!important;overscroll-behavior:contain;scroll-behavior:auto!important;overflow-anchor:none;contain:layout paint;scrollbar-gutter:stable;border:1px solid #405368;border-radius:8px;padding:5px;box-sizing:border-box}html body #main07R1Results [data-results]>details{margin:4px 0}html body #main07R1Results .r491heading,html body #bot07Outside18 .r491heading{font-size:13px;color:#b6f4d4;margin:10px 0 5px;font-weight:800}html body #b07RadarSeparateR491{display:block!important;box-sizing:border-box;border:1px solid #42665f;border-radius:8px;padding:6px;margin:8px 0;min-width:0}html body #b07RadarSeparateR491>summary{font-size:13px;font-weight:800;color:#a8e4c5;cursor:pointer;min-height:36px;display:list-item}html body #b07RadarSeparateR491:not([open])>#b07RadarMonitorR11{display:none!important}html body #b07RadarMonitorR11{max-height:340px;overflow:auto;overscroll-behavior:contain;overflow-anchor:none;contain:layout paint;font-variant-numeric:tabular-nums}html body #bot07Outside18 [data-out18]>section{min-width:0;overflow-wrap:anywhere}html body #main07R1Results [data-r491-empty]{min-height:20px;color:#b7d5c9}html body #bot07Outside18 [data-out18],html body #main07R1Results [data-results],html body #b07RadarMonitorR11{-webkit-overflow-scrolling:touch}</style>';
+}
+
+
 function compactTelegramR49(id,text){
  const signal=/^(bot07|main07):(plan|entry|sos):/.exec(String(id));if(!signal)return text;
  const kind=signal[2],out=[];
@@ -484,6 +509,6 @@ export function applyFastR11(html){
  p=p.replaceAll('Telegram tổng TẮT / thiếu cấu hình','Telegram 07 riêng TẮT / thiếu cấu hình');
  html=html.slice(0,start)+p+html.slice(end);
  }
- return applyStableR49(applyMainTelegramR481(applyTouchR48(applyCompactR47(applyRowsR46(applySOSR45(applySideFramesR44(html)))))));
+ return applySplitResultsR491(applyStableR49(applyMainTelegramR481(applyTouchR48(applyCompactR47(applyRowsR46(applySOSR45(applySideFramesR44(html))))))));
 }
 export {entryDistanceR4,moneyFlowRadarR11,radarViewR11,radarSessionR2,adaptiveMetricsR2,fastTradeR11,fastPriorityR11,fastNextR11};
