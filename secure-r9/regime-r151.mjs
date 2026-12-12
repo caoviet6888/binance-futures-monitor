@@ -140,6 +140,8 @@ export function applyR151(html){
   }
  }
  `);
+ // An actual confirmed LIVE reference can be outside the retest band; the band is not the execution price.
+ html=one(html,'!bot07Base142(c.z,c.side,p)','!bot07Base142(c.eligible?{...c.z,low:Math.min(c.z.low,c.z.entry),high:Math.max(c.z.high,c.z.entry)}:c.z,c.side,p)');
  html=html.replaceAll('R15.0 WAVE INTELLIGENCE','R15.1 REGIME & NESTED WAVE').replaceAll('R15.0 · WAVE INTELLIGENCE','R15.1 · REGIME & NESTED WAVE').replaceAll('R15.0 · Bật','R15.1 · Bật').replaceAll('R15.0 tự đọc','R15.1 tự đọc').replaceAll('cảnh báo R15.0','cảnh báo R15.1').replaceAll('R15.0 · lỗi gửi','R15.1 · lỗi gửi').replaceAll("R15.0 · '+sym","R15.1 · '+sym").replaceAll("R15.0 · '+p.kind","R15.1 · '+p.kind").replaceAll("R15.0 '+kind","R15.1 '+kind").replaceAll("'research150',sym","'research151',sym").replaceAll("'b07Research150:'","'b07Research151:'");
  console.log(fixtures151());return html;
 }
