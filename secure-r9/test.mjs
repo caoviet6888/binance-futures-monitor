@@ -77,7 +77,7 @@ console.log('Manual redirect compatibility regression passed.');
  assert.equal((await req07('status')).status,200);
  const originalFetch=globalThis.fetch;let privateSends=0,oldSends=0;const guards=new Map();
  try{
- globalThis.fetch=async(url,options)=>{privateSends++;assert.equal(new URL(url).hostname,'api.telegram.org');assert.equal(JSON.parse(options.body).chat_id,'-1234567');return new Response(JSON.stringify({ok:true,result:{message_id:42}}),{status:200})};
+ globalThis.fetch=async(url,options)=>{privateSends++;assert.equal(options.redirect,'manual');assert.equal(new URL(url).hostname,'api.telegram.org');assert.equal(JSON.parse(options.body).chat_id,'-1234567');return new Response(JSON.stringify({ok:true,result:{message_id:42}}),{status:200})};
  route07.TELEGRAM_RELAY={fetch:async()=>{oldSends++;return new Response(JSON.stringify({ok:true}),{status:200})}};
  route07.SIGNAL_GUARD={idFromName:x=>x,get(id){if(!guards.has(id)){const db=new Map(),storage={async transaction(fn){return fn(this)},async get(k){return db.get(k)},async put(k,v){db.set(k,structuredClone(v))},async delete(k){db.delete(k)},async setAlarm(){}};guards.set(id,new SignalGuardR121({storage},route07))}return guards.get(id)}};
  assert.equal((await req07('alert',{id:'bot07:test:123',text:'Test'})).status,200);
@@ -87,5 +87,8 @@ console.log('Manual redirect compatibility regression passed.');
  assert.equal(privateSends,2);assert.equal(oldSends,0);
  assert.equal((await call('/relay/alert',{method:'POST',headers:relayHeaders,body:JSON.stringify(p121)},route07)).status,200);
  assert.equal(oldSends,1);assert.equal(privateSends,2);assert.equal(guards.size,2);
+ globalThis.fetch=async(url,options)=>{assert.equal(options.redirect,'manual');return new Response(null,{status:302,headers:{Location:'https://other.example'}})};
+ const redirected=await req07('alert',{id:'bot07:test:124',text:'Test redirect'});assert.equal(redirected.status,502);assert.equal((await redirected.json()).code,'TG07_REDIRECT');
+ globalThis.fetch=async()=>{throw new TypeError('synthetic secret-free network failure')};const failed=await req07('alert',{id:'bot07:test:125',text:'Test error'});assert.equal(failed.status,502);assert.equal((await failed.json()).code,'TG07_TYPE');
  }finally{globalThis.fetch=originalFetch}
  console.log('Telegram 07 private route: authentication, fail closed, separate dedupe, main relay unchanged passed (mocked)');

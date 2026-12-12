@@ -38,12 +38,13 @@ async function privateRelay07(env,key,body){
  if(!await eq(key,env.BOT07_RELAY_KEY))return json({ok:false,error:'Relay Key 07 không đúng'},401);
  const data=JSON.parse(body);
  try{
-  const r=await fetch('https://api.telegram.org/bot'+env.BOT07_TELEGRAM_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:env.BOT07_TELEGRAM_CHAT_ID,text:data.text}),redirect:'error',signal:AbortSignal.timeout(12000)});
+  const r=await fetch('https://api.telegram.org/bot'+env.BOT07_TELEGRAM_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:env.BOT07_TELEGRAM_CHAT_ID,text:data.text}),redirect:'manual',signal:AbortSignal.timeout(12000)});
+  if(r.status>=300&&r.status<400)return json({ok:false,code:'TG07_REDIRECT',error:'Telegram 07 trả chuyển hướng HTTP '+r.status+' · đã chặn chuyển hướng để bảo vệ Token'},502);
   let x;try{x=await r.json()}catch{}
   if(r.ok&&x?.ok===true)return json({ok:true,message_id:x.result?.message_id??null});
   const status=[400,401,403,429].includes(r.status)?r.status:502;
   return json({ok:false,error:'Telegram 07 từ chối / chưa xác định kết quả · HTTP '+r.status},status);
- }catch{return json({ok:false,error:'Telegram 07 lỗi kết nối · chưa xác định kết quả'},502)}
+ }catch(e){const kind=e?.name==='TypeError'?'TYPE':e?.name==='TimeoutError'||e?.name==='AbortError'?'TIMEOUT':'RUNTIME';return json({ok:false,code:'TG07_'+kind,error:'Telegram 07 lỗi kết nối '+kind+' · chưa xác định kết quả'},502)}
 }
 
 export class SignalGuardR121{
