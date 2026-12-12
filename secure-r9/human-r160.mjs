@@ -160,4 +160,4 @@ export function applyR160(html){
  console.log('R16.0 per-frame decision and independent relay integrated');
  return html;
 }
-export {brain160,phase160,id160};
+export {brain160,phase160,id160,plan160};
