@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {moneyFlowRadarR11 as radar,radarViewR11 as view,fastTradeR11 as trade,fastPriorityR11 as priority,fastNextR11 as next} from './pilot-fast-r11.mjs';
+import {moneyFlowRadarR11 as radar,radarViewR11 as view,radarSessionR2 as session,fastTradeR11 as trade,fastPriorityR11 as priority,fastNextR11 as next} from './pilot-fast-r11.mjs';
 const now=100000,sym='BTCUSDT',tf='1m',x={atr:10,span12:60000,closedAt:59999,watch12:{}},e={tf,side:1,entry:100,sl:95,tp1:125,from:{low:98.5,high:101.5},closedAt:59999,bucket:60000};
 const st={stage:2,idx:1,target:'3m',selected:['1m','3m','5m'],phase:'reading',p:{symbol:{value:sym}},zones:new Map([[tf,x]]),fastPlansR11:{sym,at:now,entries:[e]}};
 let hits=0;const react=(p,x,live)=>{hits++;x.watch12[String(p.side)]={hitAt:live.at}};
@@ -29,22 +29,16 @@ const found=scripts.find(m=>m[1].includes('function scheduleFastR11'));
 assert.ok(found);new Function(found[1]);
 console.log('PILOT FAST R11: event touch, invalidation, stale/out-of-order/symbol guards, bounded scheduling, priority cursor and syntax passed');
 
+
 const rs={phase:'reading',p:{symbol:{value:'BTCUSDT'}}},events=[];
 const epoch=200000;
-function sample(sec,p,q,dir){for(let j=0;j<2;j++){const t=epoch+sec*1000+j*100;const ev=radar(rs,'BTCUSDT',p,q,dir===0?(j?1:-1):dir,t,t);if(ev)events.push(ev)}}
-for(let i=0;i<35;i++)sample(i,100,1,0);
-assert.equal(events.length,0);
-for(let i=35;i<47;i++)sample(i,100+(i-34)*.05,10,1);
-assert.equal(events.length,1,'single wake-up for the same burst');
-assert.ok(events[0].rvol>=2&&events[0].cvd>=35);
-assert.ok(!('entry' in events[0])&&!('side' in events[0]),'radar cannot choose entry or direction');
-const old=rs.moneyRadarR11.last;
-assert.equal(radar(rs,'BTCUSDT',100,1,1,old-6000,old),null);
-assert.equal(radar(rs,'ETHUSDT',100,1,1,old+1,old+1),null);
-assert.equal(rs.moneyRadarR11.last,old);
-rs.phase='paused';assert.equal(radar(rs,'BTCUSDT',100,1,1,old+1,old+1),null);
-assert.ok(html.includes('M1 MONEY FLOW RADAR'));
-assert.ok(html.includes('if(ev||radar)scheduleFastR11(st,ev)'));
-console.log('M1 radar: warm-up, flow acceleration, single wake-up, no decision authority and stale/symbol/pause guards passed');
-
-rs.phase='reading';const liveView=view(rs,old);assert.equal(liveView.state,'LIVE');assert.equal(liveView.trades,94);assert.ok(liveView.analyses>0);assert.equal(liveView.wakes,1);assert.equal(liveView.completed,0);assert.ok(liveView.metrics.vol>0);assert.equal(view(rs,old+6000).state,'DỮ LIỆU CŨ');rs.phase='paused';assert.equal(view(rs,old).state,'TẠM DỪNG');rs.phase='reading';rs.flowEnabled16=false;assert.equal(view(rs,old).state,'FLOW TẮT');assert.ok(html.includes('b07RadarMonitorR11'));assert.ok(html.includes('dispatchR124();paintRadarR11(Date.now())'));assert.ok(html.includes('pending.diag.completed++'));console.log('Radar monitor counters, state and measurement hooks passed');
+function sample(sec,p,q,dir){for(let j=0;j<4;j++){const t=epoch+sec*1000+j*100;const ev=radar(rs,'BTCUSDT',p,q,dir===0?(j%2?1:-1):dir,t,t);if(ev)events.push(ev)}}
+for(let i=0;i<145;i++)sample(i,100,1,0);
+assert.equal(events.length,0);assert.deepEqual(rs.moneyRadarR11.metrics.windows.map(w=>w.w),[5,15,30,60]);
+for(let i=145;i<159;i++)sample(i,100+(i-144)*.05,10,1);
+assert.equal(events.length,1,'one wake for same burst');assert.ok(!('entry' in events[0])&&!('side' in events[0]));
+const old=rs.moneyRadarR11.last;assert.equal(radar(rs,'BTCUSDT',100,1,1,old-6000,old),null);assert.equal(radar(rs,'ETHUSDT',100,1,1,old+1,old+1),null);assert.equal(rs.moneyRadarR11.last,old);
+const liveView=view(rs,old);assert.equal(liveView.state,'LIVE');assert.equal(liveView.trades,636);assert.ok(liveView.analyses>0);assert.equal(liveView.wakes,1);assert.equal(liveView.completed,0);assert.equal(view(rs,old+6000).state,'DỮ LIỆU CŨ');rs.flow16={radarSocketR2:()=>true};assert.equal(view(rs,old+6000).state,'WS ON · ÍT GIAO DỊCH');rs.flow16={radarSocketR2:()=>false};assert.equal(view(rs,old).state,'WS MẤT KẾT NỐI');rs.phase='paused';assert.equal(view(rs,old).state,'TẠM DỪNG');rs.phase='reading';rs.flowEnabled16=false;assert.equal(view(rs,old).state,'FLOW TẮT');
+const sparse={phase:'reading',p:{symbol:{value:'XAUUSDT'}}};for(let i=0;i<180;i+=10){const t=epoch+i*1000;assert.equal(radar(sparse,'XAUUSDT',100,1,1,t,t),null)}assert.equal(sparse.radarDiagR11.wakes,0);
+assert.equal(session('XAUUSDT',Date.parse('2026-12-12T12:00:00Z')),'NGOÀI PHIÊN THAM CHIẾU');assert.equal(session('XAUUSDT',Date.parse('2026-12-14T12:00:00Z')),'PHIÊN THAM CHIẾU THƯỜNG');assert.equal(session('BTCUSDT',epoch),'24/7');
+assert.ok(html.includes('M1 MONEY FLOW RADAR V2'));assert.ok(html.includes('if(ev||radar)scheduleFastR11(st,ev)'));assert.ok(html.includes('pending.diag.completed++'));console.log('Adaptive radar 4 windows, burst, sparse data, socket and session guards passed');

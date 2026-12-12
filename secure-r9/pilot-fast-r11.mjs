@@ -1,8 +1,38 @@
+const radarSessionFmtR2=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function radarSessionR2(sym,at){
+ if(sym!=='XAUUSDT')return '24/7';
+ const parts=radarSessionFmtR2.formatToParts(new Date(at)),get=k=>parts.find(x=>x.type===k)?.value;
+ const day=get('weekday'),minute=60*Number(get('hour'))+Number(get('minute'));
+ return day==='Sat'||day==='Fri'&&minute>=1020||day==='Sun'&&minute<1080?'NGOÀI PHIÊN THAM CHIẾU':'PHIÊN THAM CHIẾU THƯỜNG';
+}
+function adaptiveMetricsR2(a,sec,started){
+ const sum=(arr,k)=>arr.reduce((n,x)=>n+x[k],0),clamp=(v,l,h)=>Math.min(h,Math.max(l,v)),q=(arr,p)=>{const s=[...arr].sort((a,b)=>a-b);return s[Math.floor((s.length-1)*p)]};
+ const windows=[];
+ for(const w of [5,15,30,60]){
+  if(sec-started<w+25)continue;
+  const recent=a.filter(x=>x.sec>=sec-w&&x.sec<sec),old=a.filter(x=>x.sec>=sec-w-120&&x.sec<sec-w);
+  const n=sum(recent,'n');if(recent.length<Math.max(3,Math.ceil(w*.4))||n<Math.max(8,w)||old.length<15)continue;
+  const groups=new Map();for(const b of old){const k=Math.floor(b.sec/5);let g=groups.get(k);if(!g)groups.set(k,g=[]);g.push(b)}
+  const blocks=[...groups.entries()].filter(([k,g])=>k*5>=Math.max(started,sec-w-120)&&(k+1)*5<=sec-w&&g.length>=3).map(([,g])=>({rate:(sum(g,'buy')+sum(g,'sell'))/5,move:Math.abs(100*(g.at(-1).close/g[0].open-1)),imbalance:Math.abs(100*(sum(g,'buy')-sum(g,'sell'))/Math.max(1e-12,sum(g,'buy')+sum(g,'sell')))}));
+  if(blocks.length<4)continue;
+  const rate=q(blocks.map(x=>x.rate),.5);if(!(rate>0))continue;
+  const buy=sum(recent,'buy'),sell=sum(recent,'sell'),vol=buy+sell;if(!(vol>0))continue;
+  const rvol=vol/w/rate,cvd=100*(buy-sell)/vol,pct=100*(recent.at(-1).close/recent[0].open-1);
+  const rLimit=clamp(1.35*q(blocks.map(x=>x.rate),.8)/rate,1.7,4.0),cLimit=clamp(q(blocks.map(x=>x.imbalance),.8)*.85,35,75),pLimit=clamp(q(blocks.map(x=>x.move),.8)*1.6*Math.sqrt(w/5),.025*Math.sqrt(w/5),.20*Math.sqrt(w/5));
+  const prev=a.filter(x=>x.sec>=sec-2*w&&x.sec<sec-w),prevVol=sum(prev,'buy')+sum(prev,'sell');
+  const accel=prevVol>0?vol/prevVol:null,aligned=Math.sign(cvd)===Math.sign(pct);
+  const flow=rvol>=rLimit&&Math.abs(cvd)>=cLimit,impulse=flow&&aligned&&Math.abs(pct)>=pLimit,absorption=flow&&Math.abs(pct)<=pLimit*.35;
+  const urgent=impulse&&rvol>=rLimit*1.5&&Math.abs(pct)>=pLimit*1.5;
+  windows.push({w,rvol,cvd,pct,vol,buy,sell,n,accel,rLimit,cLimit,pLimit,impulse,absorption,urgent,kind:urgent?'ĐỘT BIẾN MẠNH':impulse?'XUNG LỰC':absorption?'NGHI HẤP THỤ':flow?'DÒNG TIỀN BẤT THƯỜNG':'BÌNH THƯỜNG'});
+ }
+ return windows;
+}
 function moneyFlowRadarR11(st,sym,price,qty,side,at,now){
  if(!['loading','reading'].includes(st.phase)||st.p.symbol.value!==sym||![price,qty,at,now].every(Number.isFinite)||price<=0||qty<=0||!Number.isFinite(price*qty)||![1,-1].includes(side)||at>now+1000||now-at>5000)return null;
  let m=st.moneyRadarR11;
- if(!m||m.sym!==sym||at-m.last>5000)m=st.moneyRadarR11={sym,last:at,buckets:[],started:at,checked:-1,latched:false,quiet:0,lastTrigger:-Infinity,count:0};
- if(at<m.last)return null;
+ if(m?.sym===sym&&at<m.last)return null;
+ const session=radarSessionR2(sym,at);
+ if(!m||m.sym!==sym||at-m.last>30000||m.session!==session)m=st.moneyRadarR11={sym,session,last:at,buckets:[],started:at,checked:-1,latched:false,quiet:0,streak:0,prevHot:'',count:0};
  m.last=at;
  let d=st.radarDiagR11;
  if(!d||d.sym!==sym)d=st.radarDiagR11={sym,trades:0,checks:0,analyses:0,wakes:0,completed:0,failed:0,first:now};
@@ -10,29 +40,26 @@ function moneyFlowRadarR11(st,sym,price,qty,side,at,now){
  const sec=Math.floor(at/1000),a=m.buckets;let b=a.at(-1);
  if(!b||b.sec!==sec){b={sec,open:price,close:price,buy:0,sell:0,n:0};a.push(b)}
  b.close=price;b.n++;if(side===1)b.buy+=price*qty;else b.sell+=price*qty;
- while(a.length&&a[0].sec<sec-59)a.shift();
- // Evaluate once per second, during the running M1 candle. No candle close required.
- if(sec===m.checked)return null;m.checked=sec;d.checks++;
- const recent=a.filter(x=>x.sec>=sec-5&&x.sec<sec),base=a.filter(x=>x.sec>=sec-60&&x.sec<sec-5);
- if(at-m.started<30000||recent.length<4||base.length<20)return null;
- const sum=(arr,k)=>arr.reduce((n,x)=>n+x[k],0),buy=sum(recent,'buy'),sell=sum(recent,'sell'),vol=buy+sell,baseline=(sum(base,'buy')+sum(base,'sell'))/Math.max(1,sec-5-base[0].sec);
- if(!(vol>0&&baseline>0)||sum(recent,'n')<8)return null;
- const rvol=vol/5/baseline,cvd=100*(buy-sell)/vol,pct=100*(recent.at(-1).close/recent[0].open-1);
- const hot=rvol>=2&&Math.abs(cvd)>=35&&Math.abs(pct)>=.04&&Math.sign(cvd)===Math.sign(pct);
- m.metrics={rvol,cvd,pct,vol,buy,sell,at,received:now};d.analyses++;
- if(!hot){if(++m.quiet>=5)m.latched=false;return null}
- m.quiet=0;
- if(m.latched||now-m.lastTrigger<15000)return null;
- m.latched=true;m.lastTrigger=now;m.count++;d.wakes++;d.lastWake=now;
- // Radar emits a wake-up only; no side, entry, TP, SL or alert is assigned to the brain.
- return {at,received:now,rvol,cvd,pct,count:m.count};
+ while(a.length&&a[0].sec<sec-180)a.shift();
+ if(sec===m.checked)return null;const contiguous=sec===m.checked+1;m.checked=sec;d.checks++;
+ const windows=adaptiveMetricsR2(a,sec,Math.floor(m.started/1000));
+ if(!windows.length){m.metrics=null;m.streak=0;m.quiet=0;return null}
+ const hot=windows.filter(x=>x.impulse||x.absorption).sort((a,b)=>Number(b.urgent)-Number(a.urgent)||Number(b.impulse)-Number(a.impulse)||b.rvol/b.rLimit-a.rvol/a.rLimit)[0];
+ const lead=hot||windows[0];m.metrics={...lead,windows,session,at,received:now};d.analyses++;
+ if(!hot){m.streak=0;m.prevHot='';m.quiet=contiguous?m.quiet+1:1;if(m.quiet>=5)m.latched=false;return null}
+ m.quiet=0;const key=(hot.impulse?'impulse':'absorption')+':'+Math.sign(hot.cvd);
+ m.streak=contiguous&&m.prevHot===key?m.streak+1:1;m.prevHot=key;
+ if(m.latched||now-(d.lastWake??-Infinity)<15000||!hot.urgent&&m.streak<2)return null;
+ m.latched=true;m.count++;d.wakes++;d.lastWake=now;
+ return {at,received:now,rvol:hot.rvol,cvd:hot.cvd,pct:hot.pct,kind:hot.kind,window:hot.w,count:m.count};
 }
 function radarViewR11(st,now){
  const sym=st.p.symbol.value,d=st.radarDiagR11?.sym===sym?st.radarDiagR11:null,m=st.moneyRadarR11?.sym===sym?st.moneyRadarR11:null,v=m?.metrics;
  const active=['loading','reading'].includes(st.phase),enabled=st.flowEnabled16!==false;
  const age=d?Math.max(0,now-d.lastReceived):null;
- const state=!active?'TẠM DỪNG':!enabled?'FLOW TẮT':!m?(d&&age>5000?'DỮ LIỆU CŨ':'CHỜ WS'):age>5000||now-m.last>5000?'DỮ LIỆU CŨ':!v||now-v.received>5000?'LẤY MẪU':'LIVE';
- return {sym,state,age,trades:d?.trades||0,checks:d?.checks||0,analyses:d?.analyses||0,wakes:d?.wakes||0,completed:d?.completed||0,failed:d?.failed||0,last:d?.lastReceived??null,delay:d?.delay??null,compute:d?.compute??null,warm:m?Math.min(30,Math.max(0,Math.floor((m.last-m.started)/1000))):0,metrics:state==='LIVE'?v:null};
+ const ws=st.flow16?.radarSocketR2?.(),session=radarSessionR2(sym,now);
+ const state=!active?'TẠM DỪNG':!enabled?'FLOW TẮT':ws===false?'WS MẤT KẾT NỐI':!m?(d&&age>5000?'DỮ LIỆU CŨ':'CHỜ WS'):age>5000||now-m.last>5000?(ws===true?'WS ON · ÍT GIAO DỊCH':'DỮ LIỆU CŨ'):!v||now-v.received>5000?'LẤY MẪU':'LIVE';
+ return {sym,state,session,ws,age,trades:d?.trades||0,checks:d?.checks||0,analyses:d?.analyses||0,wakes:d?.wakes||0,completed:d?.completed||0,failed:d?.failed||0,last:d?.lastReceived??null,delay:d?.delay??null,compute:d?.compute??null,warm:m?Math.min(30,Math.max(0,Math.floor((m.last-m.started)/1000))):0,metrics:state==='LIVE'?v:null};
 }
 function fastTradeR11(st,sym,price,at,now,fresh,allowed,react,breach){
  if(!['loading','reading'].includes(st.phase)||st.p.symbol.value!==sym||!Number.isFinite(price)||price<=0||!Number.isFinite(at)||at>now+1000||now-at>5000)return null;
@@ -93,7 +120,9 @@ export function applyFastR11(html){
  const one=(a,b)=>{if(html.split(a).length!==2)throw Error('FAST R11 marker '+a.slice(0,130));html=html.replace(a,()=>b)};
  one('function bot07Flow16(sym){','function bot07Flow16(sym,onTradeR11){');
  one('v.at=now;v.first||=now;v.lastPrice=p;','v.at=now;v.first||=now;v.lastPrice=p;if(v.name===\'Binance Futures\'&&onTradeR11)try{onTradeR11(scope,p,t,now,q,side)}catch(e){console.warn(\'BOT07 FAST tick\',e?.message)}');
- one('function ensureFlow16(st){',[moneyFlowRadarR11,radarViewR11,fastTradeR11,fastPriorityR11,fastNextR11].map(f=>f.toString()).join('\n')+`
+ one("const j={ws:null,retry:0,ping:0};jobs.push(j);","const j={ws:null,retry:0,ping:0};jobs.push(j);if(v.name==='Binance Futures'&&role==='trade')v.radarTradeJobR2=j;");
+ one('return {sym:scope,read,stop(){','return {sym:scope,read,radarSocketR2:()=>venues.find(v=>v.name===\'Binance Futures\')?.radarTradeJobR2?.ws?.readyState===1,stop(){');
+ one('function ensureFlow16(st){','const radarSessionFmtR2=new Intl.DateTimeFormat(\'en-US\',{timeZone:\'America/New_York\',weekday:\'short\',hour:\'2-digit\',minute:\'2-digit\',hourCycle:\'h23\'});\n'+[radarSessionR2,adaptiveMetricsR2,moneyFlowRadarR11,radarViewR11,fastTradeR11,fastPriorityR11,fastNextR11].map(f=>f.toString()).join('\n')+`
  function scheduleFastR11(st,ev){
   if(!alive()||!['loading','reading'].includes(st.phase))return;
   if(ev)fastPriorityR11(st,ev,Date.now());
@@ -115,7 +144,7 @@ export function applyFastR11(html){
  // Reset extra-read cursor before original rescan/start. A normal pass is guaranteed between extra reads.
  one("if(st.rescan18){st.rescan18=false;st.urgent18=false;start(st,now);return}","if(st.rescan18){st.fastResumeR11=null;st.fastPriorityR11=null;st.rescan18=false;st.urgent18=false;start(st,now);return}");
  one("if(st.urgent18){st.urgent18=false;st.idx=0;st.focusRound++;}","if(st.urgent18){st.fastResumeR11=null;st.fastPriorityR11=null;st.urgent18=false;st.idx=0;st.focusRound++;}");
- one("function start(st,now){if(!st.selected.length)return;","function start(st,now){if(!st.selected.length)return;st.fastResumeR11=null;st.fastPriorityR11=null;st.fastPlansR11=null;st.fastTradeR11=null;st.fastStatesR11=new Map();st.moneyRadarR11=null;");
+ one("function start(st,now){if(!st.selected.length)return;","function start(st,now){if(!st.selected.length)return;st.fastResumeR11=null;st.fastPriorityR11=null;st.fastPlansR11=null;st.fastTradeR11=null;st.fastStatesR11=new Map();if(st.moneyRadarR11?.sym!==st.p.symbol.value)st.moneyRadarR11=null;");
  one("function pause(st,phase){st.phase=phase;","function pause(st,phase){if(st.fastTimerR11!=null)clearTimeout(st.fastTimerR11);st.fastTimerR11=null;st.fastPriorityR11=null;st.fastResumeR11=null;st.fastPlansR11=null;st.fastTradeR11=null;st.fastStatesR11=new Map();st.moneyRadarR11=null;st.radarPendingR11=null;st.phase=phase;");
  one("st.alerts18.clear();st.flow16?.stop();st.p.bot07Overlay14=null;st.box.remove()","st.alerts18.clear();if(st.fastTimerR11!=null)clearTimeout(st.fastTimerR11);st.fastTimerR11=null;st.flow16?.stop();st.p.bot07Overlay14=null;st.box.remove()");
  one("const lines=[sym+' · '+(active?'AUTO':st.phase==='inspect14'?'ĐANG XEM / giữ khung':'TẠM DỪNG')","const lines=[sym+' · '+(active?'AUTO FAST':st.phase==='inspect14'?'ĐANG XEM / giữ khung':'TẠM DỪNG')");
@@ -123,8 +152,8 @@ export function applyFastR11(html){
  one('const outside18=dock18();',`const outside18=dock18();
  const radarPanelR11=document.createElement('section');radarPanelR11.id='b07RadarMonitorR11';
  radarPanelR11.style.cssText='margin:8px 0;padding:9px;border:1px solid #42665f;border-radius:8px;background:#121e26;color:#e0ebe8;font:12px/1.45 system-ui';
- const radarTitleR11=document.createElement('b');radarTitleR11.textContent='M1 MONEY FLOW RADAR · LIVE MONITOR';radarTitleR11.style.color='#a8e4c5';radarPanelR11.append(radarTitleR11);
- const radarHintR11=document.createElement('small');radarHintR11.textContent='Binance Futures aggTrade · bộ đếm phiên này · độc lập Telegram';radarHintR11.style.display='block';radarPanelR11.append(radarHintR11);
+ const radarTitleR11=document.createElement('b');radarTitleR11.textContent='M1 MONEY FLOW RADAR V2 · ADAPTIVE';radarTitleR11.style.color='#a8e4c5';radarPanelR11.append(radarTitleR11);
+ const radarHintR11=document.createElement('small');radarHintR11.textContent='Binance Futures aggTrade · 5/15/30/60s · ngưỡng thích nghi';radarHintR11.style.display='block';radarPanelR11.append(radarHintR11);
  const radarRowsR11=new Map();outside18.insertBefore(radarPanelR11,outside18.querySelector('small')||null);
  function paintRadarR11(now){
   if(!radarPanelR11.isConnected)return;
@@ -132,16 +161,16 @@ export function applyFastR11(html){
    let r=radarRowsR11.get(sym);if(!r){const el=document.createElement('div');el.style.cssText='border-top:1px solid #34444a;padding:7px 0;overflow-wrap:anywhere';const h=document.createElement('div'),dot=document.createElement('span'),label=document.createElement('b'),body=document.createElement('div');dot.style.cssText='display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#77838a';h.append(dot,label);body.style.whiteSpace='pre-line';el.append(h,body);radarPanelR11.append(el);r={dot,label,body,trades:0};radarRowsR11.set(sym,r)}
    const st=states.find(x=>x.p.symbol.value===sym),v=st?radarViewR11(st,now):null,fmt=(x,n=1)=>Number.isFinite(x)?x.toFixed(n):'—';
    const state=v?.state||'CHƯA CHỌN',fresh=v&&['LIVE','LẤY MẪU'].includes(state);
-   r.dot.style.background=fresh?'#36d68c':state==='DỮ LIỆU CŨ'?'#ef9c55':'#77838a';
+   r.dot.style.background=fresh?'#36d68c':['DỮ LIỆU CŨ','WS MẤT KẾT NỐI','WS ON · ÍT GIAO DỊCH'].includes(state)?'#ef9c55':'#77838a';
    if(fresh&&v.trades!==r.trades&&typeof r.dot.animate==='function')r.dot.animate([{opacity:.25},{opacity:1}],{duration:350});
    r.trades=v?.trades||0;const title=sym.replace('USDT','')+' · '+state;if(r.label.textContent!==title)r.label.textContent=title;
-   const text=v?('Giao dịch: '+v.trades.toLocaleString()+' | Phân tích: '+v.analyses+' | Kích hoạt: '+v.wakes+'\\nKiểm tra: '+v.checks+' | Bộ não xử lý: '+v.completed+' | Lỗi: '+v.failed+'\\n'+(v.metrics?'RVOL '+fmt(v.metrics.rvol,2)+'x · CVD '+fmt(v.metrics.cvd)+'% · Δ '+fmt(v.metrics.pct,3)+'% · Vol 5s '+Math.round(v.metrics.vol).toLocaleString()+' USDT':'Lấy mẫu '+v.warm+'/30s · chờ đủ dữ liệu')+'\\nCập nhật: '+(v.last===null?'—':new Date(v.last).toLocaleTimeString())+' · tuổi '+(v.age===null?'—':fmt(v.age/1000)+'s')+'\\nĐợi xử lý: '+fmt(v.delay)+' ms · Tính lại: '+fmt(v.compute)+' ms'):'Chưa có bot cho mã này';
+   const text=v?((v.sym==='XAUUSDT'?v.session+' · Futures 24/7 (lịch tuần)\\n':'')+'Giao dịch: '+v.trades.toLocaleString()+' | Phân tích: '+v.analyses+' | Kích hoạt: '+v.wakes+'\\nKiểm tra: '+v.checks+' | Bộ não xử lý: '+v.completed+' | Lỗi: '+v.failed+'\\n'+(v.metrics?v.metrics.kind+' · '+v.metrics.w+'s\\n'+v.metrics.windows.map(w=>w.w+'s · RVOL '+fmt(w.rvol,2)+'/'+fmt(w.rLimit,2)+'x · CVD '+fmt(w.cvd)+'% · Δ '+fmt(w.pct,3)+'% · gia tốc '+fmt(w.accel,2)+'x').join('\\n'):'Lấy mẫu '+v.warm+'/30s · chờ đủ dữ liệu')+'\\nCập nhật: '+(v.last===null?'—':new Date(v.last).toLocaleTimeString())+' · tuổi '+(v.age===null?'—':fmt(v.age/1000)+'s')+'\\nĐợi xử lý: '+fmt(v.delay)+' ms · Tính lại: '+fmt(v.compute)+' ms'):'Chưa có bot cho mã này';
    if(r.body.textContent!==text)r.body.textContent=text;
   }
  }
  paintRadarR11(Date.now());`);
  one('const id=setInterval(()=>{try{tick()}finally{dispatchR124()}},500);','const id=setInterval(()=>{try{tick()}finally{dispatchR124();paintRadarR11(Date.now())}},500);');
- one('BOT 07 · PILOT R11 TELEGRAM FIX · KỊCH BẢN LIVE / TELEGRAM','BOT 07 · PILOT R11 SUPER FAST REACTION V1 · M1 MONEY FLOW RADAR');
+ one('BOT 07 · PILOT R11 TELEGRAM FIX · KỊCH BẢN LIVE / TELEGRAM','BOT 07 · PILOT R11 SUPER FAST REACTION V2 · ADAPTIVE RADAR');
  return html;
 }
-export {moneyFlowRadarR11,radarViewR11,fastTradeR11,fastPriorityR11,fastNextR11};
+export {moneyFlowRadarR11,radarViewR11,radarSessionR2,adaptiveMetricsR2,fastTradeR11,fastPriorityR11,fastNextR11};
