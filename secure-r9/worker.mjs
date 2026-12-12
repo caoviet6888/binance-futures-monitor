@@ -32,11 +32,26 @@ async function forwardRelay(env,key,path,body){
 }
 
 
+function configured07(env){return /^[0-9]{5,20}:[A-Za-z0-9_-]{20,100}$/.test(env.BOT07_TELEGRAM_TOKEN||'')&&/^-?[0-9]{1,20}$/.test(env.BOT07_TELEGRAM_CHAT_ID||'')&&/^[a-f0-9]{64}$/i.test(env.BOT07_RELAY_KEY||'')}
+async function privateRelay07(env,key,body){
+ if(!configured07(env))return json({ok:false,error:'Telegram 07 chưa có cấu hình Cloudflare'},503);
+ if(!await eq(key,env.BOT07_RELAY_KEY))return json({ok:false,error:'Relay Key 07 không đúng'},401);
+ const data=JSON.parse(body);
+ try{
+  const r=await fetch('https://api.telegram.org/bot'+env.BOT07_TELEGRAM_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:env.BOT07_TELEGRAM_CHAT_ID,text:data.text}),redirect:'error',signal:AbortSignal.timeout(12000)});
+  let x;try{x=await r.json()}catch{}
+  if(r.ok&&x?.ok===true)return json({ok:true,message_id:x.result?.message_id??null});
+  const status=[400,401,403,429].includes(r.status)?r.status:502;
+  return json({ok:false,error:'Telegram 07 từ chối / chưa xác định kết quả · HTTP '+r.status},status);
+ }catch{return json({ok:false,error:'Telegram 07 lỗi kết nối · chưa xác định kết quả'},502)}
+}
+
 export class SignalGuardR121{
  constructor(ctx,env){this.ctx=ctx;this.env=env}
  async fetch(req){
   const body=await req.text(),data=JSON.parse(body),sig=signalIdentity(data),key=req.headers.get('X-Relay-Key')||'';
   if(!sig||sig.error)return json({ok:false,error:'Invalid signal guard request'},400);
+  const separate=req.headers.get('X-Route-07')==='1';if(separate&&(!String(data.id).startsWith('bot07:')||!configured07(this.env)||!await eq(key,this.env.BOT07_RELAY_KEY)))return json({ok:false,error:'Invalid Telegram 07 guard request'},403);
   const now=Date.now(),ttl=86400000,storage=this.ctx.storage,kind=sig.kind;
   const decision=await storage.transaction(async tx=>{
    const old=await tx.get('state')||{},state={};
@@ -50,7 +65,7 @@ export class SignalGuardR121{
   if(decision==='BUSY')return json({ok:false,error:'Telegram đang xử lý cùng Entry · không gửi trùng'},409);
   if(decision==='UNKNOWN')return json({ok:false,error:'Kết quả gửi trước chưa xác định · tạm khóa Entry để tránh tin trùng'},409);
   await storage.setAlarm(now+ttl);
-  const response=await forwardRelay(this.env,key,'/relay/alert',body);
+  const response=separate?await privateRelay07(this.env,key,body):await forwardRelay(this.env,key,'/relay/alert',body);
   let payload;try{payload=await response.clone().json()}catch{}
   await storage.transaction(async tx=>{
    const state=await tx.get('state')||{};
@@ -100,6 +115,21 @@ export default {async fetch(req,env){
   if(await limited(req,env))return json({ok:false,error:'Quá nhiều lần thử'},429);
   let p;try{p=JSON.parse(await readBody(req)).password}catch{return json({ok:false,error:'Dữ liệu không hợp lệ'},400)}
   return typeof p==='string'&&p.length<=256&&await eq(p,env.APP_PASSWORD)?json({ok:true}):json({ok:false,error:'Mật khẩu không đúng'},403);
+ }
+ if(path==='/relay07/status'||path==='/relay07/alert'){
+  if(!postOK(req,url))return json({ok:false,error:'Forbidden'},403);
+  const key=req.headers.get('X-Relay-Key')||'';
+  if(!configured07(env))return json({ok:false,error:'Telegram 07 chưa cấu hình 3 Secrets trên Cloudflare'},503);
+  if(!/^[a-f0-9]{64}$/i.test(key)||!await eq(key,env.BOT07_RELAY_KEY)){if(await limited(req,env))return json({ok:false,error:'Quá nhiều lần thử'},429);return json({ok:false,error:'Relay Key 07 không đúng'},401)}
+  if(path==='/relay07/status')return json({ok:true,route:'BOT07_PRIVATE'});
+  let body,data;try{body=await readBody(req);data=JSON.parse(body)}catch{return json({ok:false,error:'Dữ liệu không hợp lệ'},400)}
+  if(typeof data?.id!=='string'||data.id.length>250||typeof data.text!=='string'||!data.text.trim()||data.text.length>3500)return json({ok:false,error:'Tin Telegram 07 không hợp lệ'},400);
+  if(/^bot07:test:[0-9]+$/.test(data.id)){if(await limited(req,env))return json({ok:false,error:'Quá nhiều tin thử'},429);return privateRelay07(env,key,body)}
+  const sig=signalIdentity(data);if(!data.id.startsWith('bot07:')||!sig||sig.error)return json({ok:false,error:sig?.error||'Chỉ nhận tín hiệu BOT 07'},400);
+  if(!env.SIGNAL_GUARD)return json({ok:false,error:'Thiếu kho chống trùng Telegram 07'},503);
+  const name=hex(await crypto.subtle.digest('SHA-256',enc.encode('private07|'+key+'|'+sig.key)));
+  const guard=env.SIGNAL_GUARD.get(env.SIGNAL_GUARD.idFromName(name));
+  return guard.fetch(new Request('https://signal-guard.internal/alert',{method:'POST',headers:{'X-Relay-Key':key,'X-Route-07':'1','Content-Type':'application/json'},body}));
  }
  if(path==='/relay/alert'||path==='/relay/chat-id'){
   if(!postOK(req,url))return json({ok:false,error:'Forbidden'},403);

@@ -66,3 +66,10 @@ assert.equal(engine(band(100,160),1,5,130,{pivots12:[{side:-1,v:110},{side:-1,v:
 assert.ok(pSrc.includes('entryDistanceR4(price,e.entry,x?.atr)'));
 assert.ok(!pSrc.includes('if(Math.abs(price-from.level)>3*a)'));
 console.log('V4 distance-only classification, LONG/SHORT beyond 3/5 ATR and unchanged risk/pivot guards passed');
+
+const dockStart=pSrc.indexOf(' function dock18(){'),dockEnd=pSrc.indexOf(' function sampleSOS18(',dockStart);
+assert.ok(dockStart>=0&&dockEnd>dockStart);
+const dock=pSrc.slice(dockStart,dockEnd);
+assert.ok(dock.includes('privateRelay07R4.send('));assert.ok(dock.includes('data-key07r4'));assert.ok(!dock.includes('window.bot07Relay18'));
+assert.ok(html.includes("window.bot07Relay18.send('main07:test:'"));assert.ok(pSrc.includes("fetch('/relay07/'+path"));
+console.log('BOT07 private client and MAIN07 routing isolation passed');
