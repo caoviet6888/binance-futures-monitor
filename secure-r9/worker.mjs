@@ -32,7 +32,17 @@ async function forwardRelay(env,key,path,body){
 }
 
 
-function configured07(env){return /^[0-9]{5,20}:[A-Za-z0-9_-]{20,100}$/.test(env.BOT07_TELEGRAM_TOKEN||'')&&/^-?[0-9]{1,20}$/.test(env.BOT07_TELEGRAM_CHAT_ID||'')&&/^[a-f0-9]{64}$/i.test(env.BOT07_RELAY_KEY||'')}
+function configIssues07(env){
+ const checks=[['BOT07_TELEGRAM_TOKEN',/^[0-9]{5,20}:[A-Za-z0-9_-]{20,100}$/],['BOT07_TELEGRAM_CHAT_ID',/^-?[0-9]{1,20}$/],['BOT07_RELAY_KEY',/^[a-f0-9]{64}$/i]];
+ return checks.flatMap(([name,pattern])=>{
+  const v=env[name];
+  if(typeof v!=='string'||!v.trim())return [name+': thiếu hoặc rỗng'];
+  if(v!==v.trim())return [name+': thừa khoảng trắng đầu/cuối'];
+  if(!pattern.test(v))return [name+': sai định dạng'];
+  return [];
+ });
+}
+function configured07(env){return configIssues07(env).length===0}
 async function privateRelay07(env,key,body){
  if(!configured07(env))return json({ok:false,error:'Telegram 07 chưa có cấu hình Cloudflare'},503);
  if(!await eq(key,env.BOT07_RELAY_KEY))return json({ok:false,error:'Relay Key 07 không đúng'},401);
@@ -120,7 +130,7 @@ export default {async fetch(req,env){
  if(path==='/relay07/status'||path==='/relay07/alert'){
   if(!postOK(req,url))return json({ok:false,error:'Forbidden'},403);
   const key=req.headers.get('X-Relay-Key')||'';
-  if(!configured07(env))return json({ok:false,error:'Telegram 07 chưa cấu hình 3 Secrets trên Cloudflare'},503);
+  const issues07=configIssues07(env);if(issues07.length)return json({ok:false,code:'TG07_CONFIG',error:'Kiểm tra Secret: '+issues07.join(' · ')},503);
   if(!/^[a-f0-9]{64}$/i.test(key)||!await eq(key,env.BOT07_RELAY_KEY)){if(await limited(req,env))return json({ok:false,error:'Quá nhiều lần thử'},429);return json({ok:false,error:'Relay Key 07 không đúng'},401)}
   if(path==='/relay07/status')return json({ok:true,route:'BOT07_PRIVATE'});
   let body,data;try{body=await readBody(req);data=JSON.parse(body)}catch{return json({ok:false,error:'Dữ liệu không hợp lệ'},400)}
