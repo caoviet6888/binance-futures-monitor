@@ -52,7 +52,7 @@ console.log('Absorption candidate and baseline reset passed');
 const levels=Array.from({length:6},(_,i)=>[{p:99.99-i*.01,b:i===0?500:100,s:0},{p:100.01+i*.01,b:0,s:i===0?400:100}]).flat();
 assert.equal(book({at:10000,levels},10001,100).bid.ratio,5);assert.equal(book({at:10000,levels},14000,100),null);
 const ls={phase:'reading',p:{symbol:{value:'BTCUSDT'}},selected:['1h'],zones:new Map([['1h',{sym:'BTCUSDT',atr:10,span12:3600000,at:100000,anchorBand:{resistance:{level:100},support:{level:90}}}]]),moneyRadarR11:{sym:'BTCUSDT',session:'24/7',started:1}};
-function lsRun(t,p){ls.moneyRadarR11.metrics={received:t,windows:[{w:5,cvd:65,cLimit:35,rvol:3,rLimit:2,impulse:true}]};return liquidity(ls,p,t,t,()=>true)}
+function lsRun(t,p){ls.moneyRadarR11.last=t;ls.moneyRadarR11.metrics={at:t,received:t,windows:[{w:5,cvd:65,cLimit:35,rvol:3,rLimit:2,impulse:true}]};return liquidity(ls,p,t,t,()=>true)}
 assert.equal(lsRun(100000,100),null);assert.equal(lsRun(101000,103).kind,'VƯỢT KHÁNG CỰ LIVE');assert.equal(lsRun(102000,104),null);lsRun(103000,100);assert.equal(ls.liquidityR3.current.kind,'NGHI PHÁ VỠ GIẢ');assert.equal(ls.liquidityR3.events,1);
 ls.fastPlansR11={sym:'BTCUSDT',at:100000,entries:[{tf:'1h',side:1,entry:90,sl:85,tp1:110}]};const before=audit(ls,100000);ls.fastPlansR11.entries[0].entry=91;assert.equal(diff(before,audit(ls,100001)).changed,1);assert.equal(diff(before,audit(ls,110000)).result,'THIẾU KỊCH BẢN ĐỐI CHIẾU');
 assert.ok(html.includes('radarBookR3'));assert.ok(html.includes('a.freshReads.push'));assert.ok(html.includes('SAU tính cache'));console.log('V3 liquidity snapshot, live breach/fake candidate and plan audit passed');
