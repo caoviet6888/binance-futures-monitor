@@ -1,3 +1,4 @@
+import {applyR162} from './structure-r162.mjs';
 import {applyR161} from './reason-r161.mjs';
 import {applyR160} from './human-r160.mjs';
 import {applyR151} from './regime-r151.mjs';
@@ -594,6 +595,7 @@ html=applyR150(html);
 html=applyR151(html);
 html=applyR160(html);
 html=applyR161(html);
+html=applyR162(html);
 const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
 for(const m of scripts){if(m[0].includes('id="vrGlobalPasswordLockR6"')||m[1].includes('function relayURL(path)'))new Function(m[1])}
 fs.mkdirSync('secure-r9/dist',{recursive:true});fs.writeFileSync('secure-r9/dist/index.html',html);fs.copyFileSync('top10-v2.0.29-price-cursor.js','secure-r9/dist/top10-v2.0.29-price-cursor.js');
