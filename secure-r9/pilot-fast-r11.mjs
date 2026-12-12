@@ -1,4 +1,31 @@
 
+function applyIndependentR492(html){
+ const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R492 marker '+a.slice(0,100)+' count '+(html.split(a).length-1));html=html.replace(a,()=>b)};
+ html=html.replaceAll('VIET ROBOT · ENTRY V4.9.1','VIET ROBOT · ENTRY V4.9.2');
+ // Independent results: auxiliary scanner never removes or reparents the other engines' DOM.
+ one("const dock1320=document.getElementById('bot07Outside18');const desired=[...(dock1320?[dock1320]:[]),...cards];","const desired=[...cards];");
+ one("const keep07=document.getElementById('bot07Outside18');output.replaceChildren(...(keep07?[keep07]:[]));","output.replaceChildren();");
+ one("(document.getElementById('vr32results')||host.parentElement).append(d);","const independent=document.getElementById('vr32results');if(independent)independent.after(d);else (document.getElementById('vr1')||host.parentElement).append(d);");
+ // Main panel must live inside the visible scanner root, but outside the auxiliary results.
+ one("if(radar){if(host.parentNode===radar)host.after(ui);else radar.append(ui)}else host.after(ui);","const anchor=document.getElementById('vr249controls');if(anchor&&host.contains(anchor))anchor.after(ui);else host.append(ui);");
+ one("return {start,stop,state,frames:BOT07_FRAMES13};","return {start,stop,state,frames:BOT07_FRAMES13,paintResults:paint};");
+ one("window.vrMainRefreshR102?.();\n\nwindow.bot07Charts=","window.vrMainRefreshR102?.();\nconst mountMainResultsR492=()=>{try{window.main07R1.paintResults()}catch(e){console.warn('BOT01 kết quả',e)}};mountMainResultsR492();setInterval(()=>{if(!document.getElementById('main07R1Results')||!window.main07R1.state().running)mountMainResultsR492()},2000);\n\nwindow.bot07Charts=");
+ // Ignore incidental edits to unrelated groups in the main config fingerprint.
+ one("key:JSON.stringify([long,short,groups,list,custom,groups.includes('micro')?micro:null,groups.filter(k=>k!=='micro').map(k=>[k,picks[k]??null])])","key:JSON.stringify([long,short,groups,groups.includes('list')?list:null,custom.filter(g=>groups.includes(customKey272(g.id))),groups.includes('micro')?micro:null,groups.filter(k=>k!=='micro').map(k=>[k,picks[k]??null])])");
+ // Do not stop a running scanner merely from periodic paint. A real config change is shown and applied on explicit restart.
+ one("if(state?.running&&(missing.length||main07ConfigR1().key!==main07KeyR1))main07StopR1();","const changedR492=!!(state?.running&&(missing.length||main07ConfigR1().key!==main07KeyR1));");
+ one("+' · ENGINE CŨ KHÓA';if(g.status.textContent!==statusMain)","+ (changedR492?' · Cấu hình mới: dừng/chạy lại để áp dụng':'')+' · ENGINE CŨ KHÓA';if(g.status.textContent!==statusMain)");
+ // A manual pause must be intentional; recover an unexpected programmatic chart change.
+ one("if(p.tf.value!==st.target){pause(st,'paused');continue}\n  if(!st.macroBusy18)","if(p.tf.value!==st.target){if(st.target&&now-(st.lastRecoverR492||0)>=1500){st.lastRecoverR492=now;st.lastError='Khôi phục khung quét sau thay đổi ngoài dự kiến';switchTo(st,st.target,now)}continue}\n  if(!st.macroBusy18)");
+ one("const manual=e=>{if(st.internal||st.box.contains(e.target)||!['loading','reading','watch','inspect14'].includes(st.phase))return;pause(st,'paused')};","const manual=e=>{if(!e.isTrusted||st.internal||st.box.contains(e.target)||!['loading','reading','watch','inspect14'].includes(st.phase))return;if(e.type==='change'&&e.target===st.p.tf){pause(st,'paused');return}if(e.type==='click'&&e.target.closest?.('.vr227chartframes button'))pause(st,'paused')};");
+ one("if(e.target===st.p.symbol&&!st.internal){st.selected=loadFrames13","if(e.target===st.p.symbol&&!st.internal&&e.isTrusted){st.selected=loadFrames13");
+ // Viewing another chart must not close the live BOT07 chart engine.
+ one("window.canvas85Split=()=>{if(bot07Host)window.bot07Close();open(false)};","window.canvas85Split=()=>{if(bot07Host){window.bot07Visibility19?.(true);return}open(false)};");
+ // Label actual API backoff separately from manual pause, retain global stop.
+ return html+'<style id="r492Independent">html body #vr1 #main07R1Results,html body #vr1 #bot07Outside18{display:block!important;visibility:visible!important;position:relative!important;max-height:none!important;min-width:0;box-sizing:border-box;margin:8px 0}html body #vr1 #main07R1Results [data-results],html body #vr1 #bot07Outside18 [data-out18]{height:clamp(180px,52svh,580px);max-height:62svh;overflow:auto!important;overscroll-behavior:contain}html body #vr1 #main07R1Results [data-r491-empty]{display:block!important}html body #vr1 #bot07Outside18[data-b1320closed="1"] [data-out18]{display:none!important}</style>';
+}
+
+
 function applySplitResultsR491(html){
  const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R491 marker '+a.slice(0,100)+' count '+(html.split(a).length-1));html=html.replace(a,()=>b)};
  html=html.replaceAll('VIET ROBOT · ENTRY V4.9','VIET ROBOT · ENTRY V4.9.1');
@@ -509,6 +536,6 @@ export function applyFastR11(html){
  p=p.replaceAll('Telegram tổng TẮT / thiếu cấu hình','Telegram 07 riêng TẮT / thiếu cấu hình');
  html=html.slice(0,start)+p+html.slice(end);
  }
- return applySplitResultsR491(applyStableR49(applyMainTelegramR481(applyTouchR48(applyCompactR47(applyRowsR46(applySOSR45(applySideFramesR44(html))))))));
+ return applyIndependentR492(applySplitResultsR491(applyStableR49(applyMainTelegramR481(applyTouchR48(applyCompactR47(applyRowsR46(applySOSR45(applySideFramesR44(html)))))))));
 }
 export {entryDistanceR4,moneyFlowRadarR11,radarViewR11,radarSessionR2,adaptiveMetricsR2,fastTradeR11,fastPriorityR11,fastNextR11};
