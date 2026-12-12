@@ -151,7 +151,7 @@ export function applyR163(html){
  extras163.dp={con,projections};
  }catch{}
  try{s=brain160(sym,live.price,now,fresh,`);
- html=one(html,'st.phaseMem160=new Map())));','st.phaseMem160=new Map())),plan160,extras163);');
+ html=one(html,'st.phaseMem160=new Map())))','st.phaseMem160=new Map())),plan160,extras163)');
  html=one(html,"line('Đáy / đỉnh',r.analysis.extremes);","line('Đáy / đỉnh',r.analysis.extremes);line('Nguồn cặp đỉnh đáy',r.analysis.pairSource||'—');line('Biên hoạt động',f(r.analysis.activeEdge));line('Vùng dự phòng',r.analysis.reserve||'—');line('DP / hội tụ',r.analysis.dp||'—');line('Exchange Flow',r.analysis.exchange||'—');if(r.analysis.barriers?.length)line('Cản theo thứ tự',r.analysis.barriers.slice(0,8).join(' | '));");
  html=one(html,"line('Entry kế hoạch (chưa xác nhận)',f(p.entry),'#eab308');","line(p.valid?'Entry kế hoạch (chưa xác nhận)':'Giá tham chiếu (chưa đủ RR)',f(p.entry),'#eab308');");
  html=html.replaceAll('R16.2 STRUCTURE FIRST','R16.3 ADAPTIVE STRUCTURE').replaceAll('R16.2 · STRUCTURE FIRST','R16.3 · ADAPTIVE STRUCTURE').replaceAll('R16.2 ·','R16.3 ·').replaceAll('R16.2:','R16.3:').replaceAll('cảnh báo R16.2','cảnh báo R16.3').replaceAll('research162','research163').replaceAll('regime162','regime163').replaceAll('b07Research162:','b07Research163:').replaceAll('b07Regime162:','b07Regime163:').replaceAll("body=e.text.replace('R15.1','R16.2')","body=e.text.replace('R15.1','R16.3')");
