@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {moneyFlowRadarR11 as radar,fastTradeR11 as trade,fastPriorityR11 as priority,fastNextR11 as next} from './pilot-fast-r11.mjs';
+import {moneyFlowRadarR11 as radar,radarViewR11 as view,fastTradeR11 as trade,fastPriorityR11 as priority,fastNextR11 as next} from './pilot-fast-r11.mjs';
 const now=100000,sym='BTCUSDT',tf='1m',x={atr:10,span12:60000,closedAt:59999,watch12:{}},e={tf,side:1,entry:100,sl:95,tp1:125,from:{low:98.5,high:101.5},closedAt:59999,bucket:60000};
 const st={stage:2,idx:1,target:'3m',selected:['1m','3m','5m'],phase:'reading',p:{symbol:{value:sym}},zones:new Map([[tf,x]]),fastPlansR11:{sym,at:now,entries:[e]}};
 let hits=0;const react=(p,x,live)=>{hits++;x.watch12[String(p.side)]={hitAt:live.at}};
@@ -46,3 +46,5 @@ rs.phase='paused';assert.equal(radar(rs,'BTCUSDT',100,1,1,old+1,old+1),null);
 assert.ok(html.includes('M1 MONEY FLOW RADAR'));
 assert.ok(html.includes('if(ev||radar)scheduleFastR11(st,ev)'));
 console.log('M1 radar: warm-up, flow acceleration, single wake-up, no decision authority and stale/symbol/pause guards passed');
+
+rs.phase='reading';const liveView=view(rs,old);assert.equal(liveView.state,'LIVE');assert.equal(liveView.trades,94);assert.ok(liveView.analyses>0);assert.equal(liveView.wakes,1);assert.equal(liveView.completed,0);assert.ok(liveView.metrics.vol>0);assert.equal(view(rs,old+6000).state,'DỮ LIỆU CŨ');rs.phase='paused';assert.equal(view(rs,old).state,'TẠM DỪNG');rs.phase='reading';rs.flowEnabled16=false;assert.equal(view(rs,old).state,'FLOW TẮT');assert.ok(html.includes('b07RadarMonitorR11'));assert.ok(html.includes('dispatchR124();paintRadarR11(Date.now())'));assert.ok(html.includes('pending.diag.completed++'));console.log('Radar monitor counters, state and measurement hooks passed');
