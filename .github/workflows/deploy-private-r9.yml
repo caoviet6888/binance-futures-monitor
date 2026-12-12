@@ -1,18 +1,19 @@
-name: Deploy isolated BOT07 entry V4
+name: Deploy isolated BOT07 entry V4.6
 on:
   workflow_dispatch:
   push:
-    branches: [pilot-r11-smart-entry-v4]
+    branches: [pilot-r11-smart-entry-v46-rows]
     paths:
       - '.github/workflows/deploy-private-r9.yml'
       - 'secure-r9/**'
 permissions:
   contents: read
 concurrency:
-  group: viet-robot-bot07-pilot-r11-entry-v4
+  group: viet-robot-bot07-pilot-r11-entry-v46
   cancel-in-progress: false
 jobs:
   test-and-deploy:
+    if: github.ref == 'refs/heads/pilot-r11-smart-entry-v46-rows'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -29,12 +30,15 @@ jobs:
           node secure-r9/build.mjs
           node secure-r9/test-pilot-telegram-fix.mjs
           node secure-r9/test-pilot-fast-r11.mjs
-          node -e 'const c=JSON.parse(require("fs").readFileSync("secure-r9/wrangler.jsonc","utf8"));if(c.name!=="viet-robot-bot07-pilot-r11-entry-v4")throw Error("Pilot Worker name mismatch")'
+          node -e 'const c=JSON.parse(require("fs").readFileSync("secure-r9/wrangler.jsonc","utf8"));if(c.name!=="viet-robot-bot07-pilot-r11-entry-v46")throw Error("Pilot Worker name mismatch")'
       - name: Deploy separate authenticated Worker only
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           APP_PASSWORD: ${{ secrets.VIET_ROBOT_APP_PASSWORD }}
+          BOT07_RELAY_KEY: ${{ secrets.BOT07_RELAY_KEY }}
+          BOT07_TELEGRAM_TOKEN: ${{ secrets.BOT07_TELEGRAM_TOKEN }}
+          BOT07_TELEGRAM_CHAT_ID: ${{ secrets.BOT07_TELEGRAM_CHAT_ID }}
         shell: bash
         run: |
           set -euo pipefail
@@ -49,7 +53,7 @@ jobs:
           umask 077
           secrets_file="$(mktemp)"
           trap 'rm -f "$secrets_file"' EXIT
-          node -e 'const fs=require("fs"),crypto=require("crypto");fs.writeFileSync(process.argv[1],JSON.stringify({APP_PASSWORD:process.env.APP_PASSWORD,APP_SESSION_KEY:crypto.randomBytes(32).toString("hex")}))' "$secrets_file"
+          node -e 'const fs=require("fs"),crypto=require("crypto");const v={APP_PASSWORD:process.env.APP_PASSWORD,APP_SESSION_KEY:crypto.randomBytes(32).toString("hex")},keys=["BOT07_RELAY_KEY","BOT07_TELEGRAM_TOKEN","BOT07_TELEGRAM_CHAT_ID"];if(keys.every(k=>process.env[k])&&/^[a-f0-9]{64}$/i.test(process.env.BOT07_RELAY_KEY)){for(const k of keys)v[k]=process.env[k]}else{console.warn("::warning::Private BOT07 Telegram requires its three Worker secrets; not copied from V4.")};fs.writeFileSync(process.argv[1],JSON.stringify(v))' "$secrets_file"
           npx --yes wrangler@4.162.0 deploy --config secure-r9/wrangler.jsonc --secrets-file "$secrets_file"
       - name: Explain source visibility
         if: success()
