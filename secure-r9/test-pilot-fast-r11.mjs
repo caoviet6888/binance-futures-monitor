@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {moneyFlowRadarR11 as radar,radarViewR11 as view,radarSessionR2 as session,fastTradeR11 as trade,fastPriorityR11 as priority,fastNextR11 as next} from './pilot-fast-r11.mjs';
+import {entryDistanceR4 as distance,moneyFlowRadarR11 as radar,radarViewR11 as view,radarSessionR2 as session,fastTradeR11 as trade,fastPriorityR11 as priority,fastNextR11 as next} from './pilot-fast-r11.mjs';
 const now=100000,sym='BTCUSDT',tf='1m',x={atr:10,span12:60000,closedAt:59999,watch12:{}},e={tf,side:1,entry:100,sl:95,tp1:125,from:{low:98.5,high:101.5},closedAt:59999,bucket:60000};
 const st={stage:2,idx:1,target:'3m',selected:['1m','3m','5m'],phase:'reading',p:{symbol:{value:sym}},zones:new Map([[tf,x]]),fastPlansR11:{sym,at:now,entries:[e]}};
 let hits=0;const react=(p,x,live)=>{hits++;x.watch12[String(p.side)]={hitAt:live.at}};
@@ -41,10 +41,28 @@ const old=rs.moneyRadarR11.last;assert.equal(radar(rs,'BTCUSDT',100,1,1,old-6000
 const liveView=view(rs,old);assert.equal(liveView.state,'LIVE');assert.equal(liveView.trades,636);assert.ok(liveView.analyses>0);assert.equal(liveView.wakes,1);assert.equal(liveView.completed,0);assert.equal(view(rs,old+6000).state,'DỮ LIỆU CŨ');rs.flow16={radarSocketR2:()=>true};assert.equal(view(rs,old+6000).state,'WS ON · ÍT GIAO DỊCH');rs.flow16={radarSocketR2:()=>false};assert.equal(view(rs,old).state,'WS MẤT KẾT NỐI');rs.phase='paused';assert.equal(view(rs,old).state,'TẠM DỪNG');rs.phase='reading';rs.flowEnabled16=false;assert.equal(view(rs,old).state,'FLOW TẮT');
 const sparse={phase:'reading',p:{symbol:{value:'XAUUSDT'}}};for(let i=0;i<180;i+=10){const t=epoch+i*1000;assert.equal(radar(sparse,'XAUUSDT',100,1,1,t,t),null)}assert.equal(sparse.radarDiagR11.wakes,0);
 assert.equal(session('XAUUSDT',Date.parse('2026-12-12T12:00:00Z')),'NGOÀI PHIÊN THAM CHIẾU');assert.equal(session('XAUUSDT',Date.parse('2026-12-14T12:00:00Z')),'PHIÊN THAM CHIẾU THƯỜNG');assert.equal(session('BTCUSDT',epoch),'24/7');
-assert.ok(html.includes('M1 MONEY FLOW RADAR V2'));assert.ok(html.includes('if(ev||radar)scheduleFastR11(st,ev)'));assert.ok(html.includes('pending.diag.completed++'));console.log('Adaptive radar 4 windows, burst, sparse data, socket and session guards passed');
+assert.ok(html.includes('M1 MONEY FLOW RADAR V4'));assert.ok(html.includes('if(ev||radar)scheduleFastR11(st,ev)'));assert.ok(html.includes('pending.diag.completed++'));console.log('Adaptive radar 4 windows, burst, sparse data, socket and session guards passed');
 
 const absorption={phase:'reading',p:{symbol:{value:'ETHUSDT'}}},absEvents=[];
 for(let i=0;i<85;i++){for(let j=0;j<4;j++){const t=epoch+i*1000+j*100;const e=radar(absorption,'ETHUSDT',100,i<70?1:12,i<70?(j%2?1:-1):1,t,t);if(e)absEvents.push(e)}}
 assert.equal(absEvents.length,1);assert.equal(absEvents[0].kind,'NGHI HẤP THỤ');assert.ok(!('entry' in absEvents[0]));
 const gapped=absorption.moneyRadarR11.last+31000;assert.equal(radar(absorption,'ETHUSDT',100,1,1,gapped,gapped),null);assert.equal(absorption.moneyRadarR11.buckets.length,1);
 console.log('Absorption candidate and baseline reset passed');
+
+assert.equal(distance(100,95,5),'ENTRY GẦN · cách 1.00 ATR');
+assert.equal(distance(100,85,5),'ENTRY CHỜ · cách 3.00 ATR');
+assert.equal(distance(100,80,5),'ENTRY XA · cách 4.00 ATR');
+assert.equal(distance(100,70,5),'ENTRY CHIẾN LƯỢC · cách 6.00 ATR');
+assert.equal(distance(100,70,0),'CHƯA RÕ KHOẢNG CÁCH');
+const pSrc=found[1],extract=(a,b)=>{const i=pSrc.indexOf(a),j=pSrc.indexOf(b,i);assert.ok(i>=0&&j>i);return pSrc.slice(i,j)};
+const engine=new Function('const BOT07_COST12=.0014;'+extract('function bot07Plan11(','function bot07Level12(')+extract('function entryDistanceR4(','function bot07PlanR115(')+extract('function bot07PlanR115(','function bot07SourceR116(')+extract('function bot07SourceR116(','function bot07SameR119(')+';return bot07PlanR116')();
+const mk=(level,kind)=>({level,v:level,t:0,slope:0,until:60000,low:level-.75,high:level+.75,touches:3,kind});
+const band=(lo,hi)=>{const support=mk(lo,'HT XA'),resistance=mk(hi,'KC XA');return {inside:true,overlap:false,support,resistance,supports:[support],resistances:[resistance]}};
+for(const price of [105,115,120,130,140]){const r=engine(band(100,160),1,5,price,{pivots12:[]});assert.ok(r.plan,'LONG retained at '+price);assert.equal(r.plan.entry,100);assert.equal(r.plan.sl,97.5);assert.ok(r.plan.netRR>=1.5)}
+for(const price of [155,145,140,130,120]){const r=engine(band(100,160),-1,5,price,{pivots12:[]});assert.ok(r.plan,'SHORT retained at '+price);assert.equal(r.plan.entry,160);assert.equal(r.plan.sl,162.5)}
+assert.equal(engine(band(100,160),1,5,161,{pivots12:[]}).plan,null);
+assert.equal(engine(band(100,103),1,5,101,{pivots12:[]}).plan,null);
+assert.equal(engine(band(100,160),1,5,130,{pivots12:[{side:-1,v:110},{side:-1,v:110.1}]}).plan,null,'passed pivot guard unchanged');
+assert.ok(pSrc.includes('entryDistanceR4(price,e.entry,x?.atr)'));
+assert.ok(!pSrc.includes('if(Math.abs(price-from.level)>3*a)'));
+console.log('V4 distance-only classification, LONG/SHORT beyond 3/5 ATR and unchanged risk/pivot guards passed');

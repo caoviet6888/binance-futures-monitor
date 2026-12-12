@@ -1,3 +1,8 @@
+function entryDistanceR4(price,entry,atr){
+ if(![price,entry,atr].every(v=>Number.isFinite(v)&&v>0))return 'CHƯA RÕ KHOẢNG CÁCH';
+ const d=Math.abs(price-entry)/atr;
+ return (d<=1?'ENTRY GẦN':d<=3?'ENTRY CHỜ':d<=5?'ENTRY XA':'ENTRY CHIẾN LƯỢC')+' · cách '+d.toFixed(2)+' ATR';
+}
 const radarSessionFmtR2=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function radarSessionR2(sym,at){
  if(sym!=='XAUUSDT')return '24/7';
@@ -118,6 +123,11 @@ function fastNextR11(st,now){
 }
 export function applyFastR11(html){
  const one=(a,b)=>{if(html.split(a).length!==2)throw Error('FAST R11 marker '+a.slice(0,130));html=html.replace(a,()=>b)};
+ one("function bot07PlanR115(q,side,atr,price,x){","function entryDistanceR4(price,entry,atr){\n if(![price,entry,atr].every(v=>Number.isFinite(v)&&v>0))return 'CHƯA RÕ KHOẢNG CÁCH';\n const d=Math.abs(price-entry)/atr;\n return (d<=1?'ENTRY GẦN':d<=3?'ENTRY CHỜ':d<=5?'ENTRY XA':'ENTRY CHIẾN LƯỢC')+' · cách '+d.toFixed(2)+' ATR';\n}\nfunction bot07PlanR115(q,side,atr,price,x){");
+ one(" if(Math.abs(price-from.level)>3*atr)return {plan:null,why:'VÙNG XA > 3 ATR · THEO DÕI, KHÔNG PHÁT ENTRY'};"," if(![price,from?.level,atr].every(v=>Number.isFinite(v)&&v>0))return {plan:null,why:'THIẾU DỮ LIỆU GIÁ / ATR'};");
+ one("  if(Math.abs(price-from.level)>3*a){notes.push(label+': xa '+(Math.abs(price-from.level)/a).toFixed(1)+' ATR');continue}","  if(![price,from?.level,a].every(v=>Number.isFinite(v)&&v>0)){notes.push(label+': thiếu dữ liệu giá / ATR');continue}");
+ one("bot07SourceR116(result.plan.from)+' → '+bot07SourceR116(result.plan.to)+(notes.length?","bot07SourceR116(result.plan.from)+' → '+bot07SourceR116(result.plan.to)+' · '+entryDistanceR4(price,result.plan.entry,a)+(notes.length?");
+ {const start=html.indexOf('function bot07MsgR119('),end=html.indexOf('function bot07StepR119(',start);if(start<0||end<0)throw Error('ENTRY R4 message scope');let part=html.slice(start,end);const marker='+bot07CvdR119(x?.ind18)';if(part.split(marker).length!==2)throw Error('ENTRY R4 message marker');part=part.replace(marker,()=>"+bot07CvdR119(x?.ind18)+'\\n'+entryDistanceR4(price,e.entry,x?.atr)+' · khoảng cách, không xác nhận khớp lệnh'");html=html.slice(0,start)+part+html.slice(end);}
  one('function bot07Flow16(sym){','function bot07Flow16(sym,onTradeR11){');
  one('v.at=now;v.first||=now;v.lastPrice=p;','v.at=now;v.first||=now;v.lastPrice=p;if(v.name===\'Binance Futures\'&&onTradeR11)try{onTradeR11(scope,p,t,now,q,side)}catch(e){console.warn(\'BOT07 FAST tick\',e?.message)}');
  one("const j={ws:null,retry:0,ping:0};jobs.push(j);","const j={ws:null,retry:0,ping:0};jobs.push(j);if(v.name==='Binance Futures'&&role==='trade')v.radarTradeJobR2=j;");
@@ -152,17 +162,18 @@ export function applyFastR11(html){
  one('const outside18=dock18();',`const outside18=dock18();
  const radarPanelR11=document.createElement('section');radarPanelR11.id='b07RadarMonitorR11';
  radarPanelR11.style.cssText='margin:8px 0;padding:9px;border:1px solid #42665f;border-radius:8px;background:#121e26;color:#e0ebe8;font:12px/1.45 system-ui';
- const radarTitleR11=document.createElement('b');radarTitleR11.textContent='M1 MONEY FLOW RADAR V2 · ADAPTIVE';radarTitleR11.style.color='#a8e4c5';radarPanelR11.append(radarTitleR11);
+ const radarTitleR11=document.createElement('b');radarTitleR11.textContent='M1 MONEY FLOW RADAR V4 · ADAPTIVE (V2 CORE)';radarTitleR11.style.color='#a8e4c5';radarPanelR11.append(radarTitleR11);
  const radarHintR11=document.createElement('small');radarHintR11.textContent='Binance Futures aggTrade · 5/15/30/60s · ngưỡng thích nghi';radarHintR11.style.display='block';radarPanelR11.append(radarHintR11);
  const radarRowsR11=new Map();outside18.insertBefore(radarPanelR11,outside18.querySelector('small')||null);
+ let lastRadarPaintR4=0;
  function paintRadarR11(now){
-  if(!radarPanelR11.isConnected)return;
+  if(!radarPanelR11.isConnected||document.hidden||now-lastRadarPaintR4<1000)return;lastRadarPaintR4=now;
   for(const sym of ['BTCUSDT','ETHUSDT','XAUUSDT']){
    let r=radarRowsR11.get(sym);if(!r){const el=document.createElement('div');el.style.cssText='border-top:1px solid #34444a;padding:7px 0;overflow-wrap:anywhere';const h=document.createElement('div'),dot=document.createElement('span'),label=document.createElement('b'),body=document.createElement('div');dot.style.cssText='display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#77838a';h.append(dot,label);body.style.whiteSpace='pre-line';el.append(h,body);radarPanelR11.append(el);r={dot,label,body,trades:0};radarRowsR11.set(sym,r)}
    const st=states.find(x=>x.p.symbol.value===sym),v=st?radarViewR11(st,now):null,fmt=(x,n=1)=>Number.isFinite(x)?x.toFixed(n):'—';
    const state=v?.state||'CHƯA CHỌN',fresh=v&&['LIVE','LẤY MẪU'].includes(state);
    r.dot.style.background=fresh?'#36d68c':['DỮ LIỆU CŨ','WS MẤT KẾT NỐI','WS ON · ÍT GIAO DỊCH'].includes(state)?'#ef9c55':'#77838a';
-   if(fresh&&v.trades!==r.trades&&typeof r.dot.animate==='function')r.dot.animate([{opacity:.25},{opacity:1}],{duration:350});
+   // Static status dot.
    r.trades=v?.trades||0;const title=sym.replace('USDT','')+' · '+state;if(r.label.textContent!==title)r.label.textContent=title;
    const text=v?((v.sym==='XAUUSDT'?v.session+' · Futures 24/7 (lịch tuần)\\n':'')+'Giao dịch: '+v.trades.toLocaleString()+' | Phân tích: '+v.analyses+' | Kích hoạt: '+v.wakes+'\\nKiểm tra: '+v.checks+' | Bộ não xử lý: '+v.completed+' | Lỗi: '+v.failed+'\\n'+(v.metrics?v.metrics.kind+' · '+v.metrics.w+'s\\n'+v.metrics.windows.map(w=>w.w+'s · RVOL '+fmt(w.rvol,2)+'/'+fmt(w.rLimit,2)+'x · CVD '+fmt(w.cvd)+'% · Δ '+fmt(w.pct,3)+'% · gia tốc '+fmt(w.accel,2)+'x').join('\\n'):'Lấy mẫu '+v.warm+'/30s · chờ đủ dữ liệu')+'\\nCập nhật: '+(v.last===null?'—':new Date(v.last).toLocaleTimeString())+' · tuổi '+(v.age===null?'—':fmt(v.age/1000)+'s')+'\\nĐợi xử lý: '+fmt(v.delay)+' ms · Tính lại: '+fmt(v.compute)+' ms'):'Chưa có bot cho mã này';
    if(r.body.textContent!==text)r.body.textContent=text;
@@ -170,7 +181,7 @@ export function applyFastR11(html){
  }
  paintRadarR11(Date.now());`);
  one('const id=setInterval(()=>{try{tick()}finally{dispatchR124()}},500);','const id=setInterval(()=>{try{tick()}finally{dispatchR124();paintRadarR11(Date.now())}},500);');
- one('BOT 07 · PILOT R11 TELEGRAM FIX · KỊCH BẢN LIVE / TELEGRAM','BOT 07 · PILOT R11 SUPER FAST REACTION V2 · ADAPTIVE RADAR');
+ one('BOT 07 · PILOT R11 TELEGRAM FIX · KỊCH BẢN LIVE / TELEGRAM','BOT 07 · PILOT R11 SUPER FAST REACTION V4 · ENTRY KHÔNG GIỚI HẠN ATR');
  return html;
 }
-export {moneyFlowRadarR11,radarViewR11,radarSessionR2,adaptiveMetricsR2,fastTradeR11,fastPriorityR11,fastNextR11};
+export {entryDistanceR4,moneyFlowRadarR11,radarViewR11,radarSessionR2,adaptiveMetricsR2,fastTradeR11,fastPriorityR11,fastNextR11};
