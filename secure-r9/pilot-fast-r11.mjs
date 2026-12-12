@@ -1,4 +1,54 @@
 
+function applyTouchR48(html){
+ const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R48 marker '+a.slice(0,105)+' count '+(html.split(a).length-1));html=html.replace(a,()=>b)};
+ html=html.replaceAll('VIET ROBOT · ENTRY V4.7','VIET ROBOT · ENTRY V4.8');
+ // Use ordinary explicit buttons and one independent editor per side. Keep the actual scanner state and original direction handlers.
+ one("const box=document.createElement('details');box.className='r46side';box.dataset.side=k;const cap=document.createElement('summary');","const box=document.createElement('div');box.className='r46side';box.dataset.side=k;const cap=document.createElement('button');cap.type='button';cap.className='r48open';cap.setAttribute('aria-expanded','false');const body=document.createElement('div');body.className='r48edit';body.hidden=true;cap.onclick=()=>{body.hidden=!body.hidden;cap.setAttribute('aria-expanded',String(!body.hidden))};");
+ one("box.append(cap,dirButtons267.get(id+'|'+side));sides46.append(box);","box.append(cap,body);body.append(dirButtons267.get(id+'|'+side));sides46.append(box);");
+ one("btn.onclick=()=>{const old=chosenSideFramesR44[id][k];setSideFramesR44(id,k,old.includes(tf)?old.filter(v=>v!==tf):[...old,tf])};","btn.dataset.r48tf=tf;btn.onclick=e=>{e.preventDefault();e.stopPropagation();const old=chosenSideFramesR44[id][k];setSideFramesR44(id,k,old.includes(tf)?old.filter(v=>v!==tf):[...old,tf]);btn.setAttribute('aria-pressed',String(chosenSideFramesR44[id][k].includes(tf)))};");
+ one("box.append(grid);const reset=document.createElement('button');reset.type='button';reset.textContent='Bỏ khung '+title;reset.className='vr273clear';reset.onclick=()=>setSideFramesR44(id,k,[]);box.append(reset)","body.append(grid);const reset=document.createElement('button');reset.type='button';reset.textContent='Bỏ khung '+title;reset.className='vr273clear';reset.onclick=e=>{e.preventDefault();e.stopPropagation();setSideFramesR44(id,k,[])};body.append(reset)");
+ one("if(box)box.open=true","if(box){box.querySelector('.r48edit').hidden=false;box.querySelector('.r48open').setAttribute('aria-expanded','true')}");
+ one("for(const box of botButtons249.get(id).parentElement.querySelectorAll('.r46side'))box.open=false;","for(const box of botButtons249.get(id).parentElement.querySelectorAll('.r46side')){box.querySelector('.r48edit').hidden=true;box.querySelector('.r48open').setAttribute('aria-expanded','false')}");
+ // A visible timeframe remains editable even when its direction is off. Show explicit ON/OFF on the original direction control.
+ one("d.setAttribute('aria-pressed',String(selected));d.dataset.running=String(live);","d.setAttribute('aria-pressed',String(selected));const sideLabel=(selected?'● BẬT ':'○ TẮT ')+(side===1?'LONG':'SHORT');if(d.textContent!==sideLabel)d.textContent=sideLabel;d.dataset.running=String(live);");
+ // Private relay: never bypass server verification; don't erase an unrelated channel when an enable attempt fails.
+ one("let key='',on=false,sos=false,busy=false,after=0,verified=false;","let key='',on=false,sos=false,busy=false,after=0,verified=false,blocked=false;const rev={trade:0,sos:0};");
+ one("verified=false;on=false;sos=false;persist()}throw Error(x.error||'HTTP '+r.status)","verified=false;blocked=true}throw Error(x.error||'HTTP '+r.status)");
+ one("key=next;on=false;sos=false;verified=false","key=next;on=false;sos=false;verified=false;blocked=false;rev.trade++;rev.sos++");
+ one("disable(kind='trade'){if(kind==='sos')sos=false;else on=false;","disable(kind='trade'){rev[kind]++;if(kind==='sos')sos=false;else on=false;");
+ one("async enable(kind='trade'){if(!valid())return 'Relay Key 07 cần 64 ký tự hex';await request('status',{});if(kind==='sos')sos=true;else on=true;verified=true;persist();return (kind==='sos'?'SOS':'Entry/TP/SL')+' BẬT'},","async enable(kind='trade'){if(!valid())throw Error('Nhập và lưu Relay Key 07 gồm 64 ký tự hex');const epoch=++rev[kind];await request('status',{});if(epoch!==rev[kind])return 'Đã hủy bật '+kind;blocked=false;verified=true;if(kind==='sos')sos=true;else on=true;persist();return (kind==='sos'?'SOS':'Entry/TP/SL')+' BẬT · đã xác minh máy chủ'},");
+ one("async send(id,body){if(!valid()||(/^bot07:sos:/.test(id)?!sos:","async send(id,body){if(blocked||!valid()||(/^bot07:sos:/.test(id)?!sos:");
+ one("status:()=>!valid()?'Telegram 07 thiếu Relay Key riêng':(!on&&!sos)?","status:()=>!valid()?'Telegram 07 thiếu Relay Key riêng':blocked?'Telegram 07 bị máy chủ từ chối · kiểm tra Secret / Relay Key':(!on&&!sos)?");
+ one("let testBusy07=false,relayStatus07='',switchBusy07=false;","let testBusy07=false,relayStatus07='';const switchBusy07={trade:false,sos:false};");
+ one("b.disabled=switchBusy07||selected;if(b.dataset.selected!==String(selected))","b.disabled=b===onBtn&&switchBusy07[kind];if(b.dataset.selected!==String(selected))");
+ one("async function change07(kind,on){if(switchBusy07)return;switchBusy07=true;button07();try{relayStatus07=on?await privateRelay07R4.enable(kind):privateRelay07R4.disable(kind);if(!on)for(const st of states)for(const [id,a] of st.alerts18)if((a.kind==='sos')===(kind==='sos'))st.alerts18.delete(id)}catch(e){relayStatus07='Lỗi: '+e.message}finally{switchBusy07=false;status07()}}","async function change07(kind,on){if(on&&switchBusy07[kind])return;if(on)switchBusy07[kind]=true;relayStatus07=on?'Đang xác minh '+(kind==='sos'?'SOS':'Entry/TP/SL')+'…':'Đang tắt…';status07();try{relayStatus07=on?await privateRelay07R4.enable(kind):privateRelay07R4.disable(kind);if(!on)for(const st of states)for(const [id,a] of st.alerts18)if((a.kind==='sos')===(kind==='sos'))st.alerts18.delete(id)}catch(e){relayStatus07='Lỗi '+(kind==='sos'?'SOS':'Entry/TP/SL')+': '+e.message}finally{if(on)switchBusy07[kind]=false;status07()}}");
+ one("if(e.textContent!==t)e.textContent=t;let d=outside18.querySelector('[data-tg-diag-r124]')","if(e.textContent!==t)e.textContent=t;const inline=outside18.querySelector('[data-r48-relay-status]');if(inline&&inline.textContent!==t)inline.textContent=t;let d=outside18.querySelector('[data-tg-diag-r124]')");
+ one('<button type="button" data-sos-off45>TẮT</button></div>','<button type="button" data-sos-off45>TẮT</button><small data-r48-relay-status role="status"></small></div>');
+ // Main group: keep both switches clickable and display exact transport readiness beside them.
+ one("b.disabled=selected}}const q=p.querySelector('[data-state]')","b.disabled=false}}const q=p.querySelector('[data-state]')");
+ one("if(a.textContent!==t)a.textContent=t;const stats='Kịch bản hiện tại","if(a.textContent!==t)a.textContent=t;const inline=p.querySelector('[data-r48-main-status]');if(inline&&inline.textContent!==t)inline.textContent=t;const stats='Kịch bản hiện tại");
+ one('<button type="button" data-main-sos-off45>TẮT</button></div>','<button type="button" data-main-sos-off45>TẮT</button><small data-r48-main-status role="status"></small></div>');
+ return html+String.raw`
+<style id="r48touchFix">
+html body #vr249controls .r46sides{align-items:start!important;min-width:0;isolation:isolate}
+html body #vr249controls .r46side{position:relative;min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden}
+html body #vr249controls .r46side>.r48open{display:block;width:100%;min-height:44px;padding:6px 4px!important;font-size:12px!important;line-height:1.35;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation;cursor:pointer;text-align:left;border:0!important;background:transparent!important}
+html body #vr249controls .r46side[data-side=long]>.r48open{color:#78f0bc!important}
+html body #vr249controls .r46side[data-side=short]>.r48open{color:#ffa7b4!important}
+html body #vr249controls .r46side>.r48open:after{content:' ▾'}
+html body #vr249controls .r46side>.r48open[aria-expanded=true]:after{content:' ▴'}
+html body #vr249controls .r48edit[hidden]{display:none!important}
+html body #vr249controls .r48edit:not([hidden]){display:block!important;position:relative;min-width:0;max-width:100%}
+html body #vr249controls .r48edit .vr273frameGrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important;min-width:0;max-width:100%}
+html body #vr249controls .r48edit button{min-height:44px!important;width:100%;min-width:0;position:relative;touch-action:manipulation;cursor:pointer}
+html body #vr249controls .r48edit .vr273frameGrid button[aria-pressed=true]{background:#18583e!important;color:#b6ffda!important;border-color:#4bd39a!important}
+html body #vr249controls .r46side[data-side=short] .r48edit .vr273frameGrid button[aria-pressed=true]{background:#713342!important;color:#ffd4dd!important;border-color:#ff8d9e!important}
+.r45switch button{min-height:44px!important;touch-action:manipulation;cursor:pointer}
+.r45switch [data-r48-relay-status],.r45switch [data-r48-main-status]{grid-column:1/-1;white-space:normal;overflow-wrap:anywhere;color:#ffdf9b!important;font-size:12px!important}
+</style>`;
+}
+
+
 function applyCompactR47(html){
  const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R47 marker '+a.slice(0,100)+' count '+(html.split(a).length-1));html=html.replace(a,()=>b)};
  html=html.replaceAll('VIET ROBOT MASTER PRO · R12.4 BOT07 TELEGRAM · 7 BOT','VIET ROBOT · ENTRY V4.7 · 7 BOT').replaceAll('VIET ROBOT · R12.4 BOT07 TELEGRAM','VIET ROBOT · ENTRY V4.7');
@@ -360,6 +410,6 @@ export function applyFastR11(html){
  p=p.replaceAll('Telegram tổng TẮT / thiếu cấu hình','Telegram 07 riêng TẮT / thiếu cấu hình');
  html=html.slice(0,start)+p+html.slice(end);
  }
- return applyCompactR47(applyRowsR46(applySOSR45(applySideFramesR44(html))));
+ return applyTouchR48(applyCompactR47(applyRowsR46(applySOSR45(applySideFramesR44(html)))));
 }
 export {entryDistanceR4,moneyFlowRadarR11,radarViewR11,radarSessionR2,adaptiveMetricsR2,fastTradeR11,fastPriorityR11,fastNextR11};
