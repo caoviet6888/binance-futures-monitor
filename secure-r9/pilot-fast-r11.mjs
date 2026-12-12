@@ -77,7 +77,7 @@ function liquidityZonesR3(st,price,now,fresh){
  }return out;
 }
 function liquidityRadarR3(st,price,at,now,fresh){
- const m=st.moneyRadarR11,v=m?.metrics,sym=st.p.symbol.value;if(!m||m.sym!==sym||!v||now-v.received>2500||now-at>5000||at>now+1000)return null;
+ const m=st.moneyRadarR11,v=m?.metrics,sym=st.p.symbol.value;if(!['loading','reading'].includes(st.phase)||!m||m.sym!==sym||m.last!==at||!v||Math.floor(v.at/1000)!==Math.floor(at/1000)||now-v.received>2500||now-at>5000||at>now+1000)return null;
  const sec=Math.floor(at/1000);let d=st.liquidityR3;
  if(!d||d.sym!==sym||d.session!==m.session||d.run!==m.started)d=st.liquidityR3={sym,session:m.session,run:m.started,sec:-1,tracks:new Map(),lastEvent:-Infinity,events:0,checks:0};
  if(sec<=d.sec)return null;const gap=sec-d.sec;d.sec=sec;d.checks++;
@@ -201,7 +201,7 @@ export function applyFastR11(html){
  one('st.flow16=bot07Flow16(sym);','st.flow16=bot07Flow16(sym,(code,p,t,n,q,side)=>{const radar=moneyFlowRadarR11(st,code,p,q,side,t,n);const ev=fastTradeR11(st,code,p,t,n,bot07Fresh13,(side,tf,sym)=>window.b07Allowed1320?.(side,tf,sym),bot07React12,bot07Breach11);const liq=liquidityRadarR3(st,p,t,n,bot07Fresh13);if((radar||liq)&&!st.radarPendingR11){const d=st.radarDiagR11;if(!radar&&liq){d.wakes++;d.lastWake=n}st.radarPendingR11={diag:d,received:n,mono:performance.now(),reason:[radar?.kind,liq?.kind].filter(Boolean).join(\' / \'),before:radarPlanAuditR3(st,n)}}if(liq?.tf)fastPriorityR11(st,{tf:liq.tf,rank:3},n);if(ev||radar||liq)scheduleFastR11(st,ev)});');
  one('summary13(st,activeEntriesR119,fmt,projections,flow,frameStates);outsidePaint18','st.fastPlansR11={sym:st.p.symbol.value,at:now,entries:activeEntriesR119.map(e=>{const x=st.zones.get(e.tf);return {...e,closedAt:x?.closedAt,bucket:x?.span12>0?Math.floor(now/x.span12)*x.span12:null}})};summary13(st,activeEntriesR119,fmt,projections,flow,frameStates);outsidePaint18');
  // Immediately evaluate a newly saved chart snapshot, without reducing the original independent-read dwell.
- one("function saveZone14(st,value){","function saveZone14(st,value){for(const a of st.radarAuditR3||[]){if(a.sym===value.sym&&a.selected.includes(value.tf)&&Number.isFinite(value.at)&&value.at>a.at&&value.at-a.at<=120000&&!a.freshReads.some(x=>x.tf===value.tf))a.freshReads.push({tf:value.tf,at:value.at,closed:value.closedAt})}");
+ one("\n function saveZone14(st,value){","\n function saveZone14(st,value){for(const a of st.radarAuditR3||[]){if(a.sym===value.sym&&a.selected.includes(value.tf)&&Number.isFinite(value.at)&&value.at>a.at&&value.at-a.at<=120000&&!a.freshReads.some(x=>x.tf===value.tf))a.freshReads.push({tf:value.tf,at:value.at,closed:value.closedAt})}");
  one("st.idx++;next(st,now)}}\n  else if(now-st.since>18000)","scheduleFastR11(st,null);st.idx++;next(st,now)}}\n  else if(now-st.since>18000)");
  one('switchTo(st,st.selected[st.idx],now);','const urgent=fastNextR11(st,now);switchTo(st,urgent||st.selected[st.idx],now);');
  // Reset extra-read cursor before original rescan/start. A normal pass is guaranteed between extra reads.
