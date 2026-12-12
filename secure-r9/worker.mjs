@@ -17,6 +17,12 @@ async function readBody(req){const len=Number(req.headers.get('Content-Length')|
 
 export function signalIdentity(data){
  const rawId=String(data?.id||'');
+ if(rawId.startsWith('bot07:research142:')){
+  const m=/^bot07:research142:([A-Z0-9_]{2,30}USDT):(SCALP|SWING):(-?1):(WATCH|CONFIRMED|UPDATE|SOS|CANCEL):([0-9]{1,13})$/.exec(rawId);
+  const body=String(data?.text||'');
+  if(!m||!body.startsWith(m[1]+'\nR14.2 · '+m[2]+' · '+m[4]+' · ')||!body.includes(m[3]==='1'?'🟢 LONG':'🔴 SHORT')||!body.includes('🟡 Entry ')||!body.includes('🔴 SL ')||!body.includes('Cảnh báo nghiên cứu · không xác nhận khớp lệnh.'))return {error:'Cảnh báo nghiên cứu R14.2 sai định dạng'};
+  return {kind:'plan',key:'research142|'+rawId};
+ }
  if(rawId.startsWith('bot07:research141:')){
   const m=/^bot07:research141:([A-Z0-9_]{2,30}USDT):(1m|3m|5m|15m|30m|1h|2h|4h|6h|8h|12h|1d):(-?1):(notice|update|sos):([0-9]{1,13})$/.exec(rawId);
   const body=String(data?.text||'');

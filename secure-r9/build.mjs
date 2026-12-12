@@ -1,3 +1,4 @@
+import {applyR142} from './free-strategy-r142.mjs';
 import fs from 'node:fs';
 const source=fs.readFileSync('robot-v1323-main07-r10.html','utf8');
 let html=source;
@@ -580,6 +581,7 @@ if(pt141.includes('LỖI R14.1')||!pt141.includes('R14.1 · 1H')||!ps141.researc
 
 
 console.log('R14.1 emitted panel and strategy cache integration passed.');
+html=applyR142(html);
 const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
 for(const m of scripts){if(m[0].includes('id="vrGlobalPasswordLockR6"')||m[1].includes('function relayURL(path)'))new Function(m[1])}
 fs.mkdirSync('secure-r9/dist',{recursive:true});fs.writeFileSync('secure-r9/dist/index.html',html);fs.copyFileSync('top10-v2.0.29-price-cursor.js','secure-r9/dist/top10-v2.0.29-price-cursor.js');
