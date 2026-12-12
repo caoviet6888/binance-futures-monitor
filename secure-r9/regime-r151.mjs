@@ -20,21 +20,21 @@ function regime151(w,p){
    const q=box(j,len);if(!q?.range)continue;
    for(const s of [1,-1]){
     const edge=s===1?q.hi:q.lo,buffer=Math.max(.12*q.unit,.00003*p),exc=s*(k.c-edge),wick=s*((s===1?k.h:k.l)-edge);
-    if(wick<=buffer)continue;
+    if(wick<=buffer||exc<=buffer)continue; // wick-only sweep is not a failed closed breakout
     // Avoid relabelling a continuation candle as a new break of the same range.
     if(s*(b[j-1].c-edge)>0)continue;
     const vol=med(b.slice(j-len,j).map(v=>v.v).filter(Number.isFinite)),rv=vol>0?k.v/vol:null;
     const impulse=exc>buffer&&s*(k.c-k.o)>0&&k.h-k.l>=1.2*q.unit;
-    const flow=Number.isFinite(k.d)&&s*k.d>0,follow=b.slice(j+1),failed=exc<=0||follow.some(v=>s*(v.c-edge)<-buffer);
+    const flow=Number.isFinite(k.d)&&s*k.d>0,follow=b.slice(j+1),failure=follow.find(v=>s*(v.c-edge)<-buffer),failed=!!failure;
     const retest=!failed&&impulse&&follow.find(v=>(s===1?v.l:v.h)*s<=edge*s+.25*q.unit&&s*(v.c-edge)>buffer&&s*(v.c-v.o)>0&&Number.isFinite(v.d)&&s*v.d>0);
     const phase=failed?'FALSE_BREAK':retest&&flow&&rv>=1.1?'RETEST':impulse&&flow&&rv>=1.1?'BREAKOUT':'EXPANSION';
-    events.push({...q,phase,side:s,edge,eventAt:k.at,closed:w.at,triggerAt:retest?.at||k.at,rv,flow,tf:w.tf,span:w.span,cv:w.flow,atr:a});
+    events.push({...q,phase,side:s,edge,eventAt:k.at,closed:w.at,triggerAt:failure?.at||retest?.at||k.at,rv,flow,tf:w.tf,span:w.span,cv:w.flow,atr:a});
    }
   }
  }
  events.sort((u,v)=>v.eventAt-u.eventAt||({FALSE_BREAK:4,RETEST:3,BREAKOUT:2,EXPANSION:1}[v.phase]-{FALSE_BREAK:4,RETEST:3,BREAKOUT:2,EXPANSION:1}[u.phase])||v.len-u.len);
  const e=events[0];
- if(e&&n-1-b.findIndex(k=>k.at===e.eventAt)<=8)return e;
+ if(e&&n-1-b.findIndex(k=>k.at===e.triggerAt)<= (e.phase==='FALSE_BREAK'||e.phase==='RETEST'?2:5))return e;
  if(current)return {...current,phase:current.narrow?'NARROW':'RANGE',side:0,eventAt:current.at,closed:w.at,tf:w.tf,span:w.span,cv:w.flow,atr:a};
  return {phase:w.trend?'TREND':'TRANSITION',side:w.trend||0,tf:w.tf,span:w.span,closed:w.at,eventAt:w.at,cv:w.flow,atr:a};
 }
@@ -61,7 +61,7 @@ function brain151(sym,p,now,fresh,expected,enabled,heat){
  const all=fresh.flatMap(([tf,x])=>{const w=waveRead150(x.wave150||[],x.span12,now);return w&&w.at===x.closedAt?[{...w,tf,flow:x.ind18?.cvPct}]:[]});
  const ordered=all.slice().sort((a,b)=>a.span-b.span),rs=ordered.map(w=>regime151(w,p)).filter(Boolean);
  const local=rs.filter(r=>r.span<=Math.max(ordered[0]?.span||0,(ordered[2]||ordered.at(-1))?.span||0));
- const active=local.filter(r=>['EXPANSION','BREAKOUT','RETEST','FALSE_BREAK'].includes(r.phase)&&now-r.eventAt<=Math.min(9*r.span,1800000)).sort((a,b)=>b.eventAt-a.eventAt||a.span-b.span)[0];
+ const active=local.filter(r=>['EXPANSION','BREAKOUT','RETEST','FALSE_BREAK'].includes(r.phase)&&now-r.triggerAt<=Math.min((r.phase==='FALSE_BREAK'||r.phase==='RETEST'?3:6)*r.span,1800000)).sort((a,b)=>b.eventAt-a.eventAt||a.span-b.span)[0];
  const narrow=local.filter(r=>r.phase==='NARROW').sort((a,b)=>a.width-b.width)[0];
  const focus=active||narrow||local.find(r=>r.phase==='RANGE')||local[0]||rs[0];
  const valid=all.filter(w=>w.h&&w.l&&w.width>0),outer=valid.slice().sort((a,b)=>b.width-a.width)[0];
@@ -82,7 +82,7 @@ function brain151(sym,p,now,fresh,expected,enabled,heat){
      const tps=[t,...c.z.targets].slice(0,3),rrs=tps.map(v=>(c.side*(v-c.z.entry)-cost)/(risk+cost)),weights=tps.length===3?[.5,.3,.2]:tps.length===2?[.6,.4]:[1],basket=rrs.reduce((s,v,i)=>s+v*weights[i],0);
      if(basket<1)continue;c.z={...c.z,targets:tps,rrs,basket};c.sourceTargets=[nearer.tf,...c.sourceTargets].slice(0,3);
     }
-    candidates.push(c);
+    c.maxWatchDistance=Math.max(2*u,p*.0014);candidates.push(c);
    }
   }
  }
@@ -102,11 +102,16 @@ function brain151(sym,p,now,fresh,expected,enabled,heat){
 function alert151(sym,r,prev){
  if(!r||!['NARROW','EXPANSION','BREAKOUT','RETEST','FALSE_BREAK'].includes(r.phase))return null;
  const state=r.phase+'|'+r.side,identity=r.phase==='NARROW'?state:state+'|'+r.eventAt;
- if(prev?.identity===identity||prev?.state===state&&r.phase==='NARROW'||prev&&r.closed<=prev.closed)return null;
+ if(prev?.identity===identity||prev?.state===state&&(r.phase==='NARROW'||r.closed-prev.closed<120000)||prev&&r.closed<=prev.closed)return null;
  const f=v=>Number.isFinite(v)?Number(v.toPrecision(8)).toString():'—',dir=r.side===1?'TĂNG':r.side===-1?'GIẢM':'TRUNG TÍNH';
  return {identity,state,closed:r.closed,id:['bot07','regime151',sym,r.phase,r.side,r.phase==='NARROW'?r.closed:r.eventAt].join(':'),text:sym+'\nR15.1 · '+r.phase+' · '+r.tf.toUpperCase()+' · '+dir+'\nBiên '+f(r.lo)+'–'+f(r.hi)+'\nCVD '+(Number.isFinite(r.cv)?r.cv.toFixed(2)+'%':'—')+'\nCảnh báo trạng thái · không phải tín hiệu Entry.'};
 }
 
+function validCandidate151(c,p){
+ if(!c?.z||!(p>0&&c.unit>0))return false;
+ const z=c.z,s=c.side,limit=c.eligible?Math.max(.6*c.unit,z.high-z.low):(c.maxWatchDistance||Math.max(.6*c.unit,z.high-z.low));
+ return s*(p-z.sl)>0&&s*(z.targets[0]-p)>p*.0014&&Math.abs(p-z.entry)<=limit;
+}
 function fixtures151(){
  const span=60000;function series(side=1){let bars=[];const add=(o,c,h,l,v=100,d=0)=>bars.push({o,c,h,l,v,d,at:(bars.length+1)*span-1});for(let i=0;i<48;i++){const c=1000+Math.sin(i*Math.PI/2)*.8;add(c,c,c+.3,c-.3)}return {bars,add}}
  const read=b=>regime151({bars:b,atr:1,tf:'1m',span,at:b.at(-1).at,flow:4,trend:0},b.at(-1).c);
@@ -114,6 +119,7 @@ function fixtures151(){
  x.add(1000,1003.5,1003.8,999.9,200,80);let a=read(x.bars);if(a.phase!=='BREAKOUT'||a.side!==1)throw Error('R151 up break '+JSON.stringify(a));
  const ev=a.eventAt;x.add(1002,1002.6,1003,1001,160,60);a=read(x.bars);if(a.phase!=='RETEST'||a.eventAt!==ev)throw Error('R151 retest '+JSON.stringify(a));
  x.add(1002,999.8,1002.2,999.4,200,-80);a=read(x.bars);if(a.phase!=='FALSE_BREAK')throw Error('R151 false '+JSON.stringify(a));
+ const wickOnly=series();wickOnly.add(1000,1000,1004,999.7,200,0);if(read(wickOnly.bars).phase==='FALSE_BREAK')throw Error('R151 wick-only false classification');
  const y=series();y.add(1000,996.5,1000.1,996.2,200,-80);a=read(y.bars);if(a.phase!=='BREAKOUT'||a.side!==-1)throw Error('R151 down break');
  const msg=alert151('BTCUSDT',r,null);if(!msg||alert151('BTCUSDT',{...r,closed:r.closed+span},msg))throw Error('R151 dedupe');
  return 'R15.1 narrow range, mirrored breakout, retest, false breakout and alert dedupe fixtures passed';
@@ -121,7 +127,7 @@ function fixtures151(){
 
 export function applyR151(html){
  const one=(s,a,b)=>{if(s.split(a).length!==2)throw Error('R151 marker '+a.slice(0,120));return s.replace(a,()=>b)};
- const runtime=[regime151,earlyPlan151,brain151,alert151].map(f=>f.toString()).join('\n');
+ const runtime=[regime151,earlyPlan151,brain151,alert151,validCandidate151].map(f=>f.toString()).join('\n');
  html=one(html,'function waveSnapshot150(c){',runtime+'\nfunction waveSnapshot150(c){');
  html=one(html,'s=waveBrain150(sym,live.price,now,fresh,','s=brain151(sym,live.price,now,fresh,');
  html=one(html,"s?.why,r,s?.waves]","s?.why,r,s?.waves,s?.regime,s?.macroWatch]");
@@ -141,6 +147,7 @@ export function applyR151(html){
  }
  `);
  // An actual confirmed LIVE reference can be outside the retest band; the band is not the execution price.
+ html=one(html,'!validWave150(c,live.price)','!validCandidate151(c,live.price)');
  html=one(html,'!bot07Base142(c.z,c.side,p)','!bot07Base142(c.eligible?{...c.z,low:Math.min(c.z.low,c.z.entry),high:Math.max(c.z.high,c.z.entry)}:c.z,c.side,p)');
  html=html.replaceAll('R15.0 WAVE INTELLIGENCE','R15.1 REGIME & NESTED WAVE').replaceAll('R15.0 · WAVE INTELLIGENCE','R15.1 · REGIME & NESTED WAVE').replaceAll('R15.0 · Bật','R15.1 · Bật').replaceAll('R15.0 tự đọc','R15.1 tự đọc').replaceAll('cảnh báo R15.0','cảnh báo R15.1').replaceAll('R15.0 · lỗi gửi','R15.1 · lỗi gửi').replaceAll("R15.0 · '+sym","R15.1 · '+sym").replaceAll("R15.0 · '+p.kind","R15.1 · '+p.kind").replaceAll("R15.0 '+kind","R15.1 '+kind").replaceAll("'research150',sym","'research151',sym").replaceAll("'b07Research150:'","'b07Research151:'");
  console.log(fixtures151());return html;
