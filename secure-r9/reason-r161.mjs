@@ -70,7 +70,7 @@ export function applyR161(html){
  html=one(html,'range,flow:w.flow,phase:r,why,candidate:c||null','range,flow:w.flow,phase:r,why,analysis,candidate:c||null');
  html=one(html,"line('Cấu trúc',r.context||'—');","line('Cấu trúc',r.context||'—');if(r.analysis){line('Cách phân tích',r.analysis.method);line('Nhận định',r.analysis.view);line('Vùng quan sát',r.analysis.zone?f(r.analysis.zone.lo)+'–'+f(r.analysis.zone.hi):'—');line('Điều kiện kích hoạt',r.analysis.trigger);line('Vô hiệu tham chiếu',r.analysis.invalid);for(const q of r.analysis.checks||[])add(d,'small',q).style.display='block'}");
  // Fix the shared base geometry for confirmed LIVE references, without changing watch-band validation.
- html=one(html,'!bot07Base142(c.z,c.side,p)','!bot07Base142(c.eligible?{...c.z,low:Math.min(c.z.low,c.z.entry),high:Math.max(c.z.high,c.z.entry)}:c.z,c.side,p)');
+ if(!html.includes('!bot07Base142(c.eligible?'))throw Error('R161 inherited LIVE geometry missing');
  // A false break opposite the selected direction is relevant to that selected frame as a state alert.
  html=one(html,'rg.side&&rg.side!==r.side||fresh.get(r.tf)','rg.side&&rg.side!==r.side&&rg.phase!==\'FALSE_BREAK\'||fresh.get(r.tf)');
  html=html.replaceAll('R16.0 HUMAN TRADING BRAIN','R16.1 HUMAN REASONING').replaceAll('R16.0 · HUMAN TRADING BRAIN','R16.1 · HUMAN REASONING').replaceAll('R16.0 ·','R16.1 ·').replaceAll('R16.0:','R16.1:').replaceAll('cảnh báo R16.0','cảnh báo R16.1').replaceAll('research160','research161').replaceAll('regime160','regime161').replaceAll('b07Research160:','b07Research161:').replaceAll('b07Regime160:','b07Regime161:').replaceAll("body=e.text.replace('R15.1','R16.0')","body=e.text.replace('R15.1','R16.1')");
