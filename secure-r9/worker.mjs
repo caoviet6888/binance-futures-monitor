@@ -17,6 +17,18 @@ async function readBody(req){const len=Number(req.headers.get('Content-Length')|
 
 export function signalIdentity(data){
  const rawId=String(data?.id||'');
+ if(rawId.startsWith('bot07:research164:')){
+  const m=/^bot07:research164:([A-Z0-9_]{2,30}USDT):(1m|3m|5m|15m|30m|1h|2h|4h|6h|8h|12h|1d):(-?1):(WATCH|NEW|NEAR|TOUCH|CONFIRMED|CANCEL|SOS):([a-f0-9]{8})$/.exec(rawId);
+  const body=String(data?.text||'');
+  if(!m||!body.startsWith(m[1]+'\nR16.4 · '+m[2].toUpperCase()+' · '+(m[3]==='1'?'🟢 LONG':'🔴 SHORT')+' · '+m[4]+'\n')||!body.includes('🟡 Entry ')||!body.includes('🔴 SL ')||!body.includes('Mã '+m[5]+'\n')||!body.includes('Cảnh báo nghiên cứu · không xác nhận khớp lệnh.')||(['WATCH','NEW','NEAR','TOUCH'].includes(m[4])&&!body.includes('CHƯA XÁC NHẬN ENTRY')))return {error:'Cảnh báo R16.4 sai định dạng'};
+  return {kind:'plan',key:'research164|'+rawId};
+ }
+ if(rawId.startsWith('bot07:regime164:')){
+  const m=/^bot07:regime164:([A-Z0-9_]{2,30}USDT):(1m|3m|5m|15m|30m|1h|2h|4h|6h|8h|12h|1d):(NARROW|EXPANSION|BREAKOUT|RETEST|FALSE_BREAK):(-?1|0):([0-9]{1,13})$/.exec(rawId);
+  const body=String(data?.text||'');
+  if(!m||!body.startsWith(m[1]+'\nR16.4 · '+m[3]+' · '+m[2].toUpperCase()+' · ')||!body.includes('Cảnh báo trạng thái · không phải tín hiệu Entry.'))return {error:'Cảnh báo trạng thái R16.4 sai định dạng'};
+  return {kind:'plan',key:'regime164|'+rawId};
+ }
  if(rawId.startsWith('bot07:research163:')){
   const m=/^bot07:research163:([A-Z0-9_]{2,30}USDT):(1m|3m|5m|15m|30m|1h|2h|4h|6h|8h|12h|1d):(-?1):(SCALP|SWING):(WATCH|CONFIRMED|UPDATE|SOS|CANCEL):([0-9]{1,13})$/.exec(rawId);
   const body=String(data?.text||'');

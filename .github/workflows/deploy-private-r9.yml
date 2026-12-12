@@ -1,19 +1,19 @@
-name: Deploy isolated BOT07 R16.3 development
+name: Deploy isolated BOT07 R16.4 development
 on:
   workflow_dispatch:
   push:
-    branches: [r16.3-development]
+    branches: [r16.4-development]
     paths:
       - '.github/workflows/deploy-private-r9.yml'
       - 'secure-r9/**'
 permissions:
   contents: read
 concurrency:
-  group: viet-robot-bot07-r163-dev
+  group: viet-robot-bot07-r164-dev
   cancel-in-progress: false
 jobs:
   test-and-deploy:
-    if: github.ref == 'refs/heads/r16.3-development'
+    if: github.ref == 'refs/heads/r16.4-development'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -31,8 +31,9 @@ jobs:
           node secure-r9/test-r161.mjs
           node secure-r9/test-r162.mjs
           node secure-r9/test-r163.mjs
+          node secure-r9/test-r164.mjs
           node secure-r9/build.mjs
-          node -e 'const c=JSON.parse(require("fs").readFileSync("secure-r9/wrangler.jsonc","utf8"));if(c.name!=="viet-robot-bot07-r163-dev")throw Error("Pilot Worker name mismatch")'
+          node -e 'const c=JSON.parse(require("fs").readFileSync("secure-r9/wrangler.jsonc","utf8"));if(c.name!=="viet-robot-bot07-r164-dev")throw Error("Pilot Worker name mismatch")'
       - name: Replay actual archived Binance Futures candles
         shell: bash
         run: |
