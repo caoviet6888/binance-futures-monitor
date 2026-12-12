@@ -65,12 +65,11 @@ function liveBrain143(sym,p,now,fresh,expected,band,retest,enabled,judge){
   if(s*(p-entry)<-.25*unit){reject.push((s===1?'LONG':'SHORT')+': giá xuyên vùng');continue}
   const wall=zones.filter(v=>v!==z&&s*(v.v-entry)>0).sort((u,v)=>s*(u.v-v.v));
   const first=wall[0];
-  if(!first||s*(s===1?first.lo-z.hi:z.lo-first.hi)<=0&&s===1){/* overlap separately below */}
   if(!first||(s===1?first.lo<=z.hi:first.hi>=z.lo)){reject.push((s===1?'LONG':'SHORT')+': thiếu khoảng trống tới cản đầu');continue}
   const stopPad=Math.max(.35*unit,Math.min(.35*a,unit*.8)),sl=s===1?z.lo-stopPad:z.hi+stopPad,risk=s*(entry-sl),cost=entry*.0014;
   const targets=[],targetZones=[];
   for(const w of wall){const v=s===1?w.lo:w.hi;if(!(s*(v-entry)>0))continue;if(targets.length&&s*(v-targets.at(-1))<=map.tol)continue;targets.push(v);targetZones.push(w);if(targets.length===3)break}
-  if(!targets.length||s*(targets[0]-p)<=0||s*(p-sl)<=0){reject.push((s===1?'LONG':'SHORT')+': giá đã qua TP1 hoặc SL');continue}
+  if(!targets.length||s*(targets[0]-p)<=cost||s*(p-sl)<=0){reject.push((s===1?'LONG':'SHORT')+': TP1 còn quá gần LIVE / đã qua TP1 hoặc SL');continue}
   const rrs=targets.map(v=>(s*(v-entry)-cost)/(risk+cost)),weights=targets.length===3?[.5,.3,.2]:targets.length===2?[.6,.4]:[1],basket=rrs.reduce((sum,v,i)=>sum+v*weights[i],0);
   // Net payoff is not probability; require basket >=1 as conservative pilot rule.
   if(rrs[0]<=0||basket<1){reject.push((s===1?'LONG':'SHORT')+': cản đầu/chi phí, RR tổng dưới 1');continue}
@@ -127,7 +126,7 @@ function liveTable143(pane,s){
 function validLive143(c,p){
  if(!c||!c.z||!(p>0))return false;
  const z=c.z,s=c.side;
- return s*(p-z.sl)>0&&s*(z.targets[0]-p)>0&&s*(p-z.entry)>=-.25*(c.unit||Math.abs(z.entry-z.sl))&&Math.abs(p-z.entry)<=Math.max(2*(c.unit||Math.abs(z.entry-z.sl)),z.high-z.low);
+ return s*(p-z.sl)>0&&s*(z.targets[0]-p)>z.entry*.0014&&s*(p-z.entry)>=-.25*(c.unit||Math.abs(z.entry-z.sl))&&Math.abs(p-z.entry)<=Math.max(2*(c.unit||Math.abs(z.entry-z.sl)),z.high-z.low);
 }
 
 export function applyR143(html){
@@ -168,6 +167,9 @@ export function applyR143(html){
  if(narrow.rows.length)throw Error('R143 must not skip first barrier');
  const noflow=liveBrain143('TEST',p,now,rows.map(([tf,x])=>[tf,{...x,ind18:{}}]),12,band,ret,en,j);
  if(noflow.rows.some(r=>r.candidate.eligible))throw Error('R143 missing flow confirmed');
+ const mirror=rows.map(([tf,x])=>[tf,{...x,structure:-1,context08:{major:-1},ind18:{cvPct:-3},candles12:[{closeAt:now-1,o:1002,l:998,h:1006,c:1000}]}]);
+ const sh=liveBrain143('TEST',p,now,mirror,12,()=>({supports:[Q(980,1),Q(965,1)],resistances:[Q(1005,-1)]}),ret,en,()=>({side:-1,regime:'XU HƯỚNG / HỒI'}));
+ if(sh.rows.length!==1||sh.rows[0].candidate.side!==-1||!sh.rows[0].candidate.eligible||sh.rows[0].candidate.z.targets[0]<=980)throw Error('R143 SHORT mirror');
  if(validLive143(m.rows[0].candidate,1030))throw Error('R143 passed TP1');
  console.log('R14.3 LIVE map, local reaction, first barrier, far entry, missing flow and stale TP fixtures passed.');
  return html;
