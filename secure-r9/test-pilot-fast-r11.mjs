@@ -95,3 +95,27 @@ const main45=pSrc.slice(pSrc.indexOf('function mainKindR45'),pSrc.indexOf('funct
 for(const trade of [false,true])for(const sos of [false,true]){const check=new Function('ui',main45+';return mainKindR45')({querySelector:s=>({checked:s==='[data-main-sos45]'?sos:trade})});assert.equal(check('trade'),trade);assert.equal(check('entry'),trade);assert.equal(check('plan'),trade);assert.equal(check('sos'),sos)}
 assert.ok(pSrc.includes("!tgSelected07(st,a.kind==='sos'?'sos':'trade')"));assert.ok(pSrc.includes('!mainKindR45(a.kind)||!alertValidR4'));assert.ok(html.includes('mainTradeGateR45()&&!wasSent237'));assert.ok(html.includes("window.bot07Relay18.send(first[0],first[1].body)"));assert.ok(pSrc.includes("privateRelay07R4.send(id,a.body)"));
 console.log('R45 two independent switches per destination, four combinations, queue gates and route separation passed');
+
+
+const script46=scripts.find(x=>x[1].includes('function normalizeSideFramesR44'))[1];
+assert.ok(html.includes('id="r46horizontalRows"'));
+assert.ok(html.includes('grid-template-columns:minmax(0,1fr)!important'));
+assert.ok(script46.includes("cell.dataset.botR46=String(botIDs249.indexOf(id)+1).padStart(2,'0')"));
+assert.ok(script46.includes("box.className='r46side';box.dataset.side=k"));
+assert.ok(html.includes("dock.dataset.botR46='07'"));
+assert.ok(script46.includes("['main','Robot chính'"));
+assert.ok(script46.includes("['macd','MACD CROSS'"));
+assert.ok(script46.includes("['ema','EMA CROSS'"));
+assert.ok(script46.includes("['smartmacd','MACD GIAO CẮT'"));
+assert.ok(script46.includes("['smartema','EMA GIAO CẮT'"));
+assert.ok(script46.includes("['boll','BOLL 20/2.2'"));
+const missing46=script46.slice(script46.indexOf('function missing276('),script46.indexOf('function canRun274('));
+const verify46=new Function('chosenDirs267','chosenSideFramesR44','validGroups274',missing46+';return missing276') ;
+for(const id of ids44.slice(1)){
+ const cfg={ [id]:{long:['15m'],short:[]} };
+ assert.deepEqual(verify46({[id]:3},cfg,()=>['top'])(id),['khung SHORT']);
+ assert.deepEqual(verify46({[id]:1},cfg,()=>['top'])(id),[]);
+ assert.deepEqual(verify46({[id]:2},cfg,()=>['top'])(id),['khung SHORT']);
+ assert.deepEqual(verify46({[id]:3},{[id]:{long:[],short:['4h']}},()=>['top'])(id),['khung LONG']);
+}
+console.log('R46 ordinal, original names, independent selectors, horizontal CSS and per-side readiness passed');
