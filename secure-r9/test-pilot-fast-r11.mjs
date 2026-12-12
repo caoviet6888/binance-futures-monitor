@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {moneyFlowRadarR11 as radar,radarViewR11 as view,radarSessionR2 as session,fastTradeR11 as trade,fastPriorityR11 as priority,fastNextR11 as next} from './pilot-fast-r11.mjs';
+import {moneyFlowRadarR11 as radar,radarViewR11 as view,radarSessionR2 as session,liquidityBookR3 as book,liquidityRadarR3 as liquidity,radarPlanAuditR3 as audit,radarAuditDiffR3 as diff,fastTradeR11 as trade,fastPriorityR11 as priority,fastNextR11 as next} from './pilot-fast-r11.mjs';
 const now=100000,sym='BTCUSDT',tf='1m',x={atr:10,span12:60000,closedAt:59999,watch12:{}},e={tf,side:1,entry:100,sl:95,tp1:125,from:{low:98.5,high:101.5},closedAt:59999,bucket:60000};
 const st={stage:2,idx:1,target:'3m',selected:['1m','3m','5m'],phase:'reading',p:{symbol:{value:sym}},zones:new Map([[tf,x]]),fastPlansR11:{sym,at:now,entries:[e]}};
 let hits=0;const react=(p,x,live)=>{hits++;x.watch12[String(p.side)]={hitAt:live.at}};
@@ -41,10 +41,18 @@ const old=rs.moneyRadarR11.last;assert.equal(radar(rs,'BTCUSDT',100,1,1,old-6000
 const liveView=view(rs,old);assert.equal(liveView.state,'LIVE');assert.equal(liveView.trades,636);assert.ok(liveView.analyses>0);assert.equal(liveView.wakes,1);assert.equal(liveView.completed,0);assert.equal(view(rs,old+6000).state,'DỮ LIỆU CŨ');rs.flow16={radarSocketR2:()=>true};assert.equal(view(rs,old+6000).state,'WS ON · ÍT GIAO DỊCH');rs.flow16={radarSocketR2:()=>false};assert.equal(view(rs,old).state,'WS MẤT KẾT NỐI');rs.phase='paused';assert.equal(view(rs,old).state,'TẠM DỪNG');rs.phase='reading';rs.flowEnabled16=false;assert.equal(view(rs,old).state,'FLOW TẮT');
 const sparse={phase:'reading',p:{symbol:{value:'XAUUSDT'}}};for(let i=0;i<180;i+=10){const t=epoch+i*1000;assert.equal(radar(sparse,'XAUUSDT',100,1,1,t,t),null)}assert.equal(sparse.radarDiagR11.wakes,0);
 assert.equal(session('XAUUSDT',Date.parse('2026-12-12T12:00:00Z')),'NGOÀI PHIÊN THAM CHIẾU');assert.equal(session('XAUUSDT',Date.parse('2026-12-14T12:00:00Z')),'PHIÊN THAM CHIẾU THƯỜNG');assert.equal(session('BTCUSDT',epoch),'24/7');
-assert.ok(html.includes('M1 MONEY FLOW RADAR V2'));assert.ok(html.includes('if(ev||radar)scheduleFastR11(st,ev)'));assert.ok(html.includes('pending.diag.completed++'));console.log('Adaptive radar 4 windows, burst, sparse data, socket and session guards passed');
+assert.ok(html.includes('M1 MONEY FLOW RADAR V3'));assert.ok(html.includes('if(ev||radar||liq)scheduleFastR11(st,ev)'));assert.ok(html.includes('pending.diag.completed++'));console.log('Adaptive radar 4 windows, burst, sparse data, socket and session guards passed');
 
 const absorption={phase:'reading',p:{symbol:{value:'ETHUSDT'}}},absEvents=[];
 for(let i=0;i<85;i++){for(let j=0;j<4;j++){const t=epoch+i*1000+j*100;const e=radar(absorption,'ETHUSDT',100,i<70?1:12,i<70?(j%2?1:-1):1,t,t);if(e)absEvents.push(e)}}
 assert.equal(absEvents.length,1);assert.equal(absEvents[0].kind,'NGHI HẤP THỤ');assert.ok(!('entry' in absEvents[0]));
 const gapped=absorption.moneyRadarR11.last+31000;assert.equal(radar(absorption,'ETHUSDT',100,1,1,gapped,gapped),null);assert.equal(absorption.moneyRadarR11.buckets.length,1);
 console.log('Absorption candidate and baseline reset passed');
+
+const levels=Array.from({length:6},(_,i)=>[{p:99.99-i*.01,b:i===0?500:100,s:0},{p:100.01+i*.01,b:0,s:i===0?400:100}]).flat();
+assert.equal(book({at:10000,levels},10001,100).bid.ratio,5);assert.equal(book({at:10000,levels},14000,100),null);
+const ls={phase:'reading',p:{symbol:{value:'BTCUSDT'}},selected:['1h'],zones:new Map([['1h',{sym:'BTCUSDT',atr:10,span12:3600000,at:100000,anchorBand:{resistance:{level:100},support:{level:90}}}]]),moneyRadarR11:{sym:'BTCUSDT',session:'24/7',started:1}};
+function lsRun(t,p){ls.moneyRadarR11.metrics={received:t,windows:[{w:5,cvd:65,cLimit:35,rvol:3,rLimit:2,impulse:true}]};return liquidity(ls,p,t,t,()=>true)}
+assert.equal(lsRun(100000,100),null);assert.equal(lsRun(101000,103).kind,'VƯỢT KHÁNG CỰ LIVE');assert.equal(lsRun(102000,104),null);lsRun(103000,100);assert.equal(ls.liquidityR3.current.kind,'NGHI PHÁ VỠ GIẢ');assert.equal(ls.liquidityR3.events,1);
+ls.fastPlansR11={sym:'BTCUSDT',at:100000,entries:[{tf:'1h',side:1,entry:90,sl:85,tp1:110}]};const before=audit(ls,100000);ls.fastPlansR11.entries[0].entry=91;assert.equal(diff(before,audit(ls,100001)).changed,1);assert.equal(diff(before,audit(ls,110000)).result,'THIẾU KỊCH BẢN ĐỐI CHIẾU');
+assert.ok(html.includes('radarBookR3'));assert.ok(html.includes('a.freshReads.push'));assert.ok(html.includes('SAU tính cache'));console.log('V3 liquidity snapshot, live breach/fake candidate and plan audit passed');
