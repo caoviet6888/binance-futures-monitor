@@ -1,5 +1,5 @@
 {
-  "name": "viet-robot-bot07-r137-dev",
+  "name": "viet-robot-bot07-r138-dev",
   "main": "worker.mjs",
   "compatibility_date": "2026-12-11",
   "workers_dev": true,
@@ -12,7 +12,7 @@
   "ratelimits": [
     {
       "name": "AUTH_LIMIT",
-      "namespace_id": "90137",
+      "namespace_id": "90138",
       "simple": {
         "limit": 8,
         "period": 60
