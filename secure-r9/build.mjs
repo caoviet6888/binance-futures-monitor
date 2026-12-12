@@ -509,6 +509,15 @@ for(const s of [1,-1]){
 const o139=t139.outcome([{key:'X|1h|1|RETEST',state:'SL',hits:1},{key:'X|1h|-1|RETEST',state:'TP TẤT CẢ',hits:2}]);if(o139.RETEST.total!==2||o139.RETEST.partial!==2||o139.RETEST.stop!==1)throw Error('R139 method counts');
 console.log('R13.9 adaptive scope / stop / nearest barrier / distant observation / method counts passed.');
 
+
+const p139a=html.indexOf('function smartPanel135(st,now){'),p139b=html.indexOf('function strategyPanelR130(st,now){',p139a);
+const panel139=new Function('fxAutoR125','contextRows13','bot07Fresh13','bot07BandR116','adaptiveContextR127','bot07AdaptiveR127','window','bot07Project15','bot07WallsR132','bot07Unified136','bot07Paper135','bot07Phase137','bot07Trial137','bot07Reaction138','bot07ShortId138','bot07Load138','bot07Save138','bot07Retest138','bot07HeatOverlapR126',html.slice(a139,b139)+'\n'+html.slice(p139a,p139b)+';return smartPanel135')({checked:true},()=>new Map(),()=>true,()=>({supports:[{side:1,level:995,low:994,high:996,touches:4,kind:'CẤU TRÚC'},{side:1,level:993,low:992,high:994,touches:3,kind:'PIVOT HỘI TỤ'}],resistances:[{side:-1,level:1015,low:1014,high:1016,touches:4,kind:'CẤU TRÚC'}]}),()=>({parent:{side:1},heat:null}),()=>({side:1,regime:'XU HƯỚNG / HỒI',why:[],need:'fixture'}),{b07Allowed1320:()=>true},()=>null,()=>[],u136,s135.paper,t137.phase,t137.trial,h138.react,h138.id,h138.load,h138.save,h138.retest,()=>null);
+const px139={tf:'1h',atr:10,span12:60,closedAt:59,liveOpen:60,fxR125:{},context08:{major:1},ind18:{cvPct:2}};
+const ps139={p:{symbol:{value:'TEST'}},priceLive:{sym:'TEST',at:61,price:1000},zones:new Map([['1h',px139]]),selected:['1h']};
+const pt139=panel139(ps139,61);
+if(pt139.includes('LỖI R13.9')||!pt139.includes('SO SÁNH:')||!pt139.includes('GẦN / TRUNG / XA')||!ps139.paper135.has('TEST|1h|1|CẤU TRÚC')||!ps139.paper135.has('TEST|1h|1|HTKC-PIVOT'))throw Error('R139 panel integration '+pt139);
+console.log('R13.9 actual emitted panel integration and independent method trials passed.');
+
 const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
 for(const m of scripts){if(m[0].includes('id="vrGlobalPasswordLockR6"')||m[1].includes('function relayURL(path)'))new Function(m[1])}
 fs.mkdirSync('secure-r9/dist',{recursive:true});fs.writeFileSync('secure-r9/dist/index.html',html);fs.copyFileSync('top10-v2.0.29-price-cursor.js','secure-r9/dist/top10-v2.0.29-price-cursor.js');
