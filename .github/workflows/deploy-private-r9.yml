@@ -1,19 +1,19 @@
-name: Deploy isolated BOT07 R15.1 development
+name: Deploy isolated BOT07 R16.0 development
 on:
   workflow_dispatch:
   push:
-    branches: [r15.1-development]
+    branches: [r16.0-development]
     paths:
       - '.github/workflows/deploy-private-r9.yml'
       - 'secure-r9/**'
 permissions:
   contents: read
 concurrency:
-  group: viet-robot-bot07-r151-dev
+  group: viet-robot-bot07-r160-dev
   cancel-in-progress: false
 jobs:
   test-and-deploy:
-    if: github.ref == 'refs/heads/r15.1-development'
+    if: github.ref == 'refs/heads/r16.0-development'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -27,8 +27,9 @@ jobs:
         run: |
           node --check secure-r9/worker.mjs
           node secure-r9/test.mjs
+          node secure-r9/test-r160.mjs
           node secure-r9/build.mjs
-          node -e 'const c=JSON.parse(require("fs").readFileSync("secure-r9/wrangler.jsonc","utf8"));if(c.name!=="viet-robot-bot07-r151-dev")throw Error("Pilot Worker name mismatch")'
+          node -e 'const c=JSON.parse(require("fs").readFileSync("secure-r9/wrangler.jsonc","utf8"));if(c.name!=="viet-robot-bot07-r160-dev")throw Error("Pilot Worker name mismatch")'
       - name: Replay actual archived Binance Futures candles
         shell: bash
         run: |
@@ -43,6 +44,7 @@ jobs:
           done
           node secure-r9/replay-r150.mjs /tmp/r150-replay/*.csv
           node secure-r9/replay-r151.mjs /tmp/r150-replay/*.csv
+          node secure-r9/replay-r160.mjs /tmp/r150-replay/*.csv
       - name: Deploy separate authenticated Worker only
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

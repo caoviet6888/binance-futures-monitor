@@ -1,0 +1,12 @@
+import {brain160,phase160,id160} from './human-r160.mjs';
+const now=1000000000,frames=['1m','15m','1h'],spans=[60000,900000,3600000];
+const fresh=frames.map((tf,i)=>{const span=spans[i],bars=Array.from({length:80},(_,j)=>{const c=1000+Math.sin(j*Math.PI/4)*(.3+i*5);return {o:c,h:c+.1,l:c-.1,c,at:now-1-(79-j)*span,v:100,d:10}});return [tf,{wave150:bars,span12:span,closedAt:now-1,ind18:{cvPct:10}}]});
+const allowed=(s,tf)=>s===1&&tf==='15m'||s===-1&&tf==='1h';
+const fake=(w,r,all,p,now,s)=>({candidate:{side:s,kind:'SCALP',tf:w.tf,eligible:true,z:{entry:p}},why:'fixture'});
+const mem=new Map(),r=brain160('BTCUSDT',1000,now,fresh,frames,allowed,null,mem,fake);
+if(r.rows.length!==2||r.rows[0].key!=='15m:1'||r.rows[1].key!=='1h:-1'||r.rows.some(q=>!q.candidate?.eligible))throw Error('R160 frame isolation');
+if(brain160('BTCUSDT',1000,now,fresh,frames,()=>false,null,new Map()).rows.length)throw Error('R160 unselected leak');
+const missing=brain160('BTCUSDT',1000,now,fresh.slice(0,1),frames,allowed,null,new Map());if(missing.rows.some(q=>q.status!=='CHỜ DỮ LIỆU'))throw Error('R160 missing frame');
+const e={plan:{kind:'SCALP'},type:'WATCH',closed:100};if(id160('BTCUSDT','15m:1',e)===id160('BTCUSDT','1h:1',e))throw Error('R160 duplicate scope');
+const w={atr:1},a=phase160({phase:'NARROW',side:0,closed:1,lo:99,hi:101,eventAt:0},w,null),b=phase160({phase:'BREAKOUT',side:1,closed:2,edge:101,lo:99,hi:101},w,{last:a,history:a.history,frozen:a.frozen});if(b.history.length!==2||b.frozen.hi!==101)throw Error('R160 memory');
+console.log('R160 selected frame isolation, no unselected signal, missing data, frame-specific identity and phase history passed');
