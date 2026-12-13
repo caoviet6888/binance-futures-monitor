@@ -20,7 +20,11 @@ priority(st,{tf,rank:3},now);assert.equal(next(st,now),tf);assert.equal(st.fastR
 st.idx=2;assert.equal(next(st,now+1),null);assert.equal(st.idx,1);
 priority(st,{tf,rank:3},now+2);assert.equal(next(st,now+2),null);
 const html=fs.readFileSync('secure-r9/dist/index.html','utf8');
-assert.ok(html.includes('st.flow16=bot07Flow16(sym,(code,p,t,n,q,side)=>'));
+assert.ok(html.includes('st.flow16=bot07Flow16(sym,(code,p,t,n,q,side,id)=>'));
+assert.ok(html.includes('onTradeR11(scope,p,t,now,q,side,id)'));
+assert.ok(html.includes('window.autoTradeR1?.priceTick(code,p,t,n,id)'));
+assert.ok(html.includes('const radar=moneyFlowRadarR11(st,code,p,q,side,t,n)'));
+assert.ok(html.includes('if(ev||radar)scheduleFastR11(st,ev)'));
 assert.ok(html.includes('scheduleFastR11(st,null);st.idx++;next(st,now)'));
 assert.ok(html.includes('bot07FilterPlanR11Fix(stableRowsR117'));
 assert.ok(html.includes('function bot07Ready18'));

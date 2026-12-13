@@ -42,3 +42,17 @@ const expired=mk();feed(expired);expired.tick('BTCUSDT',100,n+120001,n+120001,1)
 const gap=mk();feed(gap);gap.tick('BTCUSDT',99,n+1,n+1,1);assert.equal(gap.s.orders[0].state,'CANCEL');
 assert(h.includes("priceTick(code,p,t,n,id)"));assert(h.includes("onTradeR11(scope,p,t,now,q,side,id)"));assert(h.includes("wss://fstream.binance.com/market/ws/"));assert(h.includes('data-trade-feed'));
 console.log('R1.7 BOT07 price event hook, market websocket fallback, pending lifetime, same-ms dedupe, expiry and gap handling passed');
+
+const shortAudit=mk(),shortPlan={...e,side:-1,sl:100.2,tp1:99,tp2:98,tp3:97};
+shortAudit.s.tradeTG.enabled=true;shortAudit.s.tradeTG.install='b'.repeat(32);
+feed(shortAudit,[shortPlan],99.6);
+assert.equal(shortAudit.s.orders[0].mode,'LIMIT');
+shortAudit.tick('BTCUSDT',99.9,n+1,n+1,11);assert.equal(shortAudit.s.orders[0].state,'WAIT');
+shortAudit.tick('BTCUSDT',100.05,n+2,n+2,12);assert.equal(shortAudit.s.orders[0].state,'OPEN');
+shortAudit.tick('BTCUSDT',99,n+3,n+3,13);assert.equal(shortAudit.s.orders[0].next,1);
+shortAudit.tick('BTCUSDT',97,n+4,n+4,14);assert.equal(shortAudit.s.orders[0].state,'CLOSED');
+assert.equal(shortAudit.s.tradeTG.queue.length,2);assert(shortAudit.s.orders[0].pnl>0);
+const staleAudit=mk();feed(staleAudit);staleAudit.tick('BTCUSDT',100,n+1,n+16002,1);assert.equal(staleAudit.s.orders[0].state,'WAIT');
+const stopAudit=mk();feed(stopAudit);stopAudit.tick('BTCUSDT',100,n+1,n+1,1);stopAudit.tick('BTCUSDT',99.7,n+2,n+2,2);assert.equal(stopAudit.s.orders[0].reason,'SL');assert(stopAudit.s.orders[0].pnl<0);
+assert(Math.abs(stopAudit.s.balance-stopAudit.s.initial-stopAudit.s.orders[0].pnl)<1e-7);
+console.log('R1.7 audit: SHORT limit crossing, partial/final TP, Telegram events, stale tick rejection and net SL accounting passed');
