@@ -10,7 +10,7 @@ const c=mk();feed(c);feed(c,[],100.4,{active:true,invalid:[{tf:'1h',side:1}]},n+
 const d=mk();feed(d);feed(d,[],100.4,{active:true},n+1);d.tick('BTCUSDT',100,n+2,n+2);assert.equal(d.s.orders[0].state,'OPEN');
 const k=mk();feed(k,[{...e,sl:95}]);k.tick('BTCUSDT',100,n+1,n+1);k.tick('BTCUSDT',99,n+2,n+2);assert.equal(k.s.orders[0].reason,'LIQ EST');
 const reload=paperEngineR1(a.s);assert.equal(reload.s.enabled,false);
-const h=fs.readFileSync('secure-r9/dist/index.html','utf8');assert(h.includes('AUTO TRADE R1.7 · BOT07 x100 PAPER'));assert(h.includes('window.autoTradeR1?.feed("bot07"'));assert(!h.includes('window.autoTradeR1?.feed("main"'));assert(!h.includes('PAPER AUX'));assert(h.includes('autoTradeVisibleR11'));assert(h.includes('autoTradeLaunchR11'));assert(h.includes('Kết quả lọc BOT07 → TRADE'));
+const h=fs.readFileSync('secure-r9/dist/index.html','utf8');assert(h.includes('AUTO TRADE R1.8 · BOT07 x100 PAPER'));assert(h.includes('window.autoTradeR1?.feed("bot07"'));assert(!h.includes('window.autoTradeR1?.feed("main"'));assert(!h.includes('PAPER AUX'));assert(h.includes('autoTradeVisibleR11'));assert(h.includes('autoTradeLaunchR11'));assert(h.includes('Kết quả lọc BOT07 → TRADE'));
 for(const m of h.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi))if(m[1].includes('autoTradeR1'))new Function(m[1]);
 console.log('R1.2 BOT07-only, x100 sizing, limit/stop, invalidation, stale scan, TP and approximate liquidation passed');
 
@@ -24,7 +24,7 @@ console.log('R1.3 dashboard balances, realized gains/losses, partial margin, sta
 
 const tgEngine=mk();tgEngine.s.tradeTG.enabled=true;tgEngine.s.tradeTG.install='a'.repeat(32);feed(tgEngine);assert.equal(tgEngine.s.tradeTG.queue.length,0);tgEngine.tick('BTCUSDT',100,n+1,n+1);assert.equal(tgEngine.s.tradeTG.queue.length,1);tgEngine.tick('BTCUSDT',101,n+2,n+2);assert.equal(tgEngine.s.tradeTG.queue.length,1);tgEngine.stop(n+3);tgEngine.tick('BTCUSDT',103,n+4,n+4);assert.equal(tgEngine.s.tradeTG.queue.length,2);assert.match(tgEngine.s.tradeTG.queue[1].text,/PNL ròng: \+/);assert.equal(paperEngineR1(tgEngine.s).s.tradeTG.queue.length,2);assert.equal(a.s.tradeTG.queue.length,0);assert(h.includes('/relaytrade/'));assert(h.includes('TELEGRAM TRADE · độc lập'));console.log('R1.4 trade open and final close notifications, no plan or partial TP messages, independent switch and persistence passed');
 
-const ui15=h.match(/host\.innerHTML='<h3[^']*AUTO TRADE R1\.7[^']*';/)?.[0]||'';
+const ui15=h.match(/host\.innerHTML='<h3[^']*AUTO TRADE R1\.8[^']*';/)?.[0]||'';
 assert(ui15.includes('data-overview'));assert(ui15.indexOf('data-overview')<ui15.indexOf('data-wait-title'));assert(ui15.indexOf('data-wait-title')<ui15.indexOf('data-open-title'));assert(ui15.indexOf('data-open-title')<ui15.indexOf('data-account'));assert(h.includes('switchPaint'));assert(h.includes('data-atr-state=on'));assert(h.includes('data-atr-state=off'));assert(h.includes("['Entry',f(o.entry),'#e8bf67']"));
 console.log('R1.5 compact order priority and independent state colors passed');
 
@@ -56,3 +56,24 @@ const staleAudit=mk();feed(staleAudit);staleAudit.tick('BTCUSDT',100,n+1,n+16002
 const stopAudit=mk();feed(stopAudit);stopAudit.tick('BTCUSDT',100,n+1,n+1,1);stopAudit.tick('BTCUSDT',99.7,n+2,n+2,2);assert.equal(stopAudit.s.orders[0].reason,'SL');assert(stopAudit.s.orders[0].pnl<0);
 assert(Math.abs(stopAudit.s.balance-stopAudit.s.initial-stopAudit.s.orders[0].pnl)<1e-7);
 console.log('R1.7 audit: SHORT limit crossing, partial/final TP, Telegram events, stale tick rejection and net SL accounting passed');
+
+const lockedTrade=mk();const p18={...e,lifeR18:'100000-99999'};
+feed(lockedTrade,[p18]);const original18=lockedTrade.s.orders[0];
+feed(lockedTrade,[{...p18,tp2:102.001}],100.4,{active:true},n+1);
+assert.equal(lockedTrade.s.orders.length,1);assert.equal(original18.targets[1],102);assert.equal(original18.state,'WAIT');
+feed(lockedTrade,[{...p18,lifeR18:'100002-99999',entry:100.01}],100.4,{active:true},n+2);
+assert.equal(original18.state,'CANCEL');assert.equal(lockedTrade.s.orders[1].state,'WAIT');
+const legacy18=mk();feed(legacy18);feed(legacy18,[{...p18,tp2:102.001}],100.4,{active:true},n+1);assert.equal(legacy18.s.orders.length,1);assert.equal(legacy18.s.orders[0].lifeR18,p18.lifeR18);assert.equal(legacy18.s.orders[0].targets[1],102);
+const raw18=mk();feed(raw18);feed(raw18,[{...e,tp2:102.001}],100.4,{active:true},n+1);assert.equal(raw18.s.orders.length,1);
+const part18=(a,b)=>h.slice(h.indexOf(a),h.indexOf(b,h.indexOf(a)+1));
+const store18=new Map();const api18=new Function('localStorage',part18('function bot07SameR119(','function bot07TP3R119(')+part18('function bot07StepR119(','function bot07EligibleSyncR119(')+part18('function lockedPlanR18(','const bot07LocksR18=')+part18('const tgLifeR9=','function bot07Text18(')+'return {lock:lockedPlanR18,step:bot07StepR119,life:tgLifeR9}')({getItem:k=>store18.get(k)||null,setItem:(k,v)=>store18.set(k,v)});
+const a18={tf:'5m',side:1,entry:46891.73,sl:46839.66,tp1:47800,netRR:4,sourceR115:'HT XA'},b18={...a18,entry:46887.38,tp1:47840.23},x18={atr:100,at:n,closedAt:59999,price:47500};
+let l18=api18.lock(null,a18,x18,47693,true,n,'',api18.step);
+const id18=l18.lifeR18;const msg18=api18.life.candidate('bot07','BTCUSDT',{...l18.planR18,lifeR18:id18},x18,'plan',n);assert(msg18);api18.life.ack(msg18.id);
+for(let i=1;i<=12;i++){l18=api18.lock(l18,i%4<2?b18:a18,{...x18,at:n+i*1000},47693,true,n+i*1000,'',api18.step);assert.equal(l18.entry,a18.entry);assert.equal(l18.lifeR18,id18);assert.equal(api18.life.candidate('bot07','BTCUSDT',{...l18.planR18,lifeR18:l18.lifeR18},x18,'plan',n+i*1000),null)}
+l18=api18.lock(l18,null,{...x18,at:n+13000},46800,true,n+13000,'',api18.step);assert.equal(l18.state,'HẾT HIỆU LỰC');
+const next18={...a18,entry:46600,sl:46500,tp1:47000};
+l18=api18.lock(l18,next18,{...x18,at:n+14000},46700,true,n+14000,'',api18.step);assert.equal(l18.state,'HẾT HIỆU LỰC');
+l18=api18.lock(l18,next18,{...x18,at:n+15000},46700,true,n+15000,'',api18.step);assert.equal(l18.entry,46600);assert.notEqual(l18.lifeR18,id18);
+assert(api18.life.candidate('bot07','BTCUSDT',{...l18.planR18,lifeR18:l18.lifeR18},x18,'plan',n+15000));
+console.log('R1.8 immutable plan, A/B alternation, Telegram identity, TP-only changes, legacy migration and explicit replacement passed');
