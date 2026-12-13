@@ -10,7 +10,7 @@ const c=mk();feed(c);feed(c,[],100.4,{active:true,invalid:[{tf:'1h',side:1}]},n+
 const d=mk();feed(d);feed(d,[],100.4,{active:true},n+1);d.tick('BTCUSDT',100,n+2,n+2);assert.equal(d.s.orders[0].state,'OPEN');
 const k=mk();feed(k,[{...e,sl:95}]);k.tick('BTCUSDT',100,n+1,n+1);k.tick('BTCUSDT',99,n+2,n+2);assert.equal(k.s.orders[0].reason,'LIQ EST');
 const reload=paperEngineR1(a.s);assert.equal(reload.s.enabled,false);
-const h=fs.readFileSync('secure-r9/dist/index.html','utf8');assert(h.includes('AUTO TRADE R1.8 · BOT07 x100 PAPER'));assert(h.includes('window.autoTradeR1?.feed("bot07"'));assert(!h.includes('window.autoTradeR1?.feed("main"'));assert(!h.includes('PAPER AUX'));assert(h.includes('autoTradeVisibleR11'));assert(h.includes('autoTradeLaunchR11'));assert(h.includes('Kết quả lọc BOT07 → TRADE'));
+const h=fs.readFileSync('secure-r9/dist/index.html','utf8');assert(h.includes('AUTO TRADE R1.9 · BOT07 x100 PAPER'));assert(h.includes('window.autoTradeR1?.feed("bot07"'));assert(!h.includes('window.autoTradeR1?.feed("main"'));assert(!h.includes('PAPER AUX'));assert(h.includes('autoTradeVisibleR11'));assert(h.includes('autoTradeLaunchR11'));assert(h.includes('Kết quả lọc BOT07 → TRADE'));
 for(const m of h.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi))if(m[1].includes('autoTradeR1'))new Function(m[1]);
 console.log('R1.2 BOT07-only, x100 sizing, limit/stop, invalidation, stale scan, TP and approximate liquidation passed');
 
@@ -24,7 +24,7 @@ console.log('R1.3 dashboard balances, realized gains/losses, partial margin, sta
 
 const tgEngine=mk();tgEngine.s.tradeTG.enabled=true;tgEngine.s.tradeTG.install='a'.repeat(32);feed(tgEngine);assert.equal(tgEngine.s.tradeTG.queue.length,0);tgEngine.tick('BTCUSDT',100,n+1,n+1);assert.equal(tgEngine.s.tradeTG.queue.length,1);tgEngine.tick('BTCUSDT',101,n+2,n+2);assert.equal(tgEngine.s.tradeTG.queue.length,1);tgEngine.stop(n+3);tgEngine.tick('BTCUSDT',103,n+4,n+4);assert.equal(tgEngine.s.tradeTG.queue.length,2);assert.match(tgEngine.s.tradeTG.queue[1].text,/PNL ròng: \+/);assert.equal(paperEngineR1(tgEngine.s).s.tradeTG.queue.length,2);assert.equal(a.s.tradeTG.queue.length,0);assert(h.includes('/relaytrade/'));assert(h.includes('TELEGRAM TRADE · độc lập'));console.log('R1.4 trade open and final close notifications, no plan or partial TP messages, independent switch and persistence passed');
 
-const ui15=h.match(/host\.innerHTML='<h3[^']*AUTO TRADE R1\.8[^']*';/)?.[0]||'';
+const ui15=h.match(/host\.innerHTML='<h3[^']*AUTO TRADE R1\.9[^']*';/)?.[0]||'';
 assert(ui15.includes('data-overview'));assert(ui15.indexOf('data-overview')<ui15.indexOf('data-wait-title'));assert(ui15.indexOf('data-wait-title')<ui15.indexOf('data-open-title'));assert(ui15.indexOf('data-open-title')<ui15.indexOf('data-account'));assert(h.includes('switchPaint'));assert(h.includes('data-atr-state=on'));assert(h.includes('data-atr-state=off'));assert(h.includes("['Entry',f(o.entry),'#e8bf67']"));
 console.log('R1.5 compact order priority and independent state colors passed');
 
@@ -77,3 +77,32 @@ l18=api18.lock(l18,next18,{...x18,at:n+14000},46700,true,n+14000,'',api18.step);
 l18=api18.lock(l18,next18,{...x18,at:n+15000},46700,true,n+15000,'',api18.step);assert.equal(l18.entry,46600);assert.notEqual(l18.lifeR18,id18);
 assert(api18.life.candidate('bot07','BTCUSDT',{...l18.planR18,lifeR18:l18.lifeR18},x18,'plan',n+15000));
 console.log('R1.8 immutable plan, A/B alternation, Telegram identity, TP-only changes, legacy migration and explicit replacement passed');
+
+const eth19={tf:'3m',side:1,entry:1461.192,tp1:1470.436,tp2:1473.54,tp3:1474.47,sl:1460.101,netRR:2.29,sourceR115:'HT XA',from:{low:1460.865,high:1461.52}};
+const ethNext19={...eth19,entry:1461.057,tp1:1473.5,sl:1459.984,netRR:3.33,from:{low:1460.735,high:1461.379}};
+const xx19={atr:2.18,at:n,closedAt:59999,price:1469.56};
+let ethLock19=api18.lock(null,eth19,xx19,1469.56,true,n,'',api18.step);
+const first19=ethLock19.lifeR18,msg19=api18.life.candidate('bot07','ETHUSDT',{...ethLock19.planR18,lifeR18:first19},xx19,'plan',n);assert(msg19);api18.life.ack(msg19.id);
+ethLock19=api18.lock(ethLock19,null,{...xx19,at:n+1000},1470.5,true,n+1000,'',api18.step);
+assert.equal(ethLock19.state,'HẾT HIỆU LỰC');assert.equal(ethLock19.touched,false);assert.match(ethLock19.why,/trước khi xác minh chạm Entry/);
+api18.life.retire07('ETHUSDT','3m',1,ethLock19,n+1000);
+for(let i=2;i<=12;i++){
+ ethLock19=api18.lock(JSON.parse(JSON.stringify(ethLock19)),ethNext19,{...xx19,at:n+i*180000,closedAt:59999+i*180000},1470.31,true,n+i*180000,'',api18.step);
+ assert.equal(ethLock19.state,'HẾT HIỆU LỰC');assert.equal(ethLock19.lifeR18,first19);assert.equal(ethLock19.zoneHeldR19,true);assert.equal(ethLock19.pending,null);
+ assert.equal(api18.life.candidate('bot07','ETHUSDT',{...ethLock19.planR18,lifeR18:first19},xx19,'plan',n+i*180000),null);
+}
+const overlap19={...ethNext19,entry:1461.8,from:{low:1461.3,high:1462.2}};
+ethLock19=api18.lock(ethLock19,overlap19,{...xx19,at:n+2300000,closedAt:2339999},1470.31,true,n+2300000,'',api18.step);
+assert.equal(ethLock19.zoneHeldR19,true);assert.equal(ethLock19.lifeR18,first19);
+const newZone19={...ethNext19,entry:1465,sl:1463.5,tp1:1473.5,from:{low:1464.6,high:1465.4}};
+ethLock19=api18.lock(ethLock19,newZone19,{...xx19,at:n+2400000,closedAt:2519999},1470.31,true,n+2400000,'',api18.step);
+assert.equal(ethLock19.state,'HẾT HIỆU LỰC');
+ethLock19=api18.lock(ethLock19,newZone19,{...xx19,at:n+2401000,closedAt:2519999},1470.31,true,n+2401000,'',api18.step);
+assert.equal(ethLock19.entry,1465);assert.notEqual(ethLock19.lifeR18,first19);
+const newMsg19=api18.life.candidate('bot07','ETHUSDT',{...ethLock19.planR18,lifeR18:ethLock19.lifeR18,priorWhyR19:ethLock19.prior?.why},xx19,'plan',n+2401000);assert(newMsg19);assert.match(newMsg19.note,/trước khi xác minh chạm Entry/);api18.life.ack(newMsg19.id);
+assert.equal(api18.life.candidate('bot07','ETHUSDT',{...ethLock19.planR18,lifeR18:ethLock19.lifeR18},xx19,'plan',n+2402000),null);
+const miss19=mk();feed(miss19);miss19.tick('BTCUSDT',101,n+1,n+1,1);assert.equal(miss19.s.orders[0].state,'CANCEL');assert.equal(miss19.s.orders[0].reason,'MISSED ENTRY / TP1');assert.equal(miss19.s.balance,1000);assert.equal(miss19.s.tradeTG.queue.length,0);
+const sh19={tf:'3m',side:-1,entry:100,sl:101,tp1:95,netRR:3,sourceR115:'KC XA',from:{low:99.5,high:100.5}};
+let shLock19=api18.lock(null,sh19,{...xx19,at:n,price:98},98,true,n,'',api18.step);shLock19=api18.lock(shLock19,null,{...xx19,at:n+1},94,true,n+1,'',api18.step);assert.equal(shLock19.state,'HẾT HIỆU LỰC');
+shLock19=api18.lock(shLock19,{...sh19,entry:100.1,tp1:93,from:{low:99.6,high:100.6}},{...xx19,at:n+180000,closedAt:239999},98,true,n+180000,'',api18.step);assert.equal(shLock19.zoneHeldR19,true);
+console.log('R1.9 ETH M3 overlap, TP1-before-entry retirement, multi-candle reload, distinct zone confirmation, SHORT symmetry and no false PnL passed');
