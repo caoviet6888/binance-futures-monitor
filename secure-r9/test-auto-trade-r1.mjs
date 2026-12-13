@@ -16,6 +16,8 @@ const d=paperEngineR1();d.start(now);d.ingest('ema','ETHUSDT',[{...e,side:-1,ent
 const stale=paperEngineR1();stale.start(now);assert.equal(stale.ingest('main','BTCUSDT',[e],{...q,at:now-16000},now),0);
 const reload=paperEngineR1(a.s);assert.equal(reload.s.enabled,false);
 const h=fs.readFileSync('secure-r9/dist/index.html','utf8');
-assert(h.includes('AUTO TRADE R1 · PAPER'));assert(h.includes('window.autoTradeR1?.feed("main"'));assert(h.includes('window.autoTradeR1?.feed("bot07"'));assert(h.includes('PAPER AUX'));
+assert(h.includes('AUTO TRADE R1.1 · PAPER'));assert(h.includes('window.autoTradeR1?.feed("main"'));assert(h.includes('window.autoTradeR1?.feed("bot07"'));assert(h.includes('PAPER AUX'));
 for(const m of h.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi))if(m[1].includes('autoTradeR1'))new Function(m[1]);
 console.log('AUTO R1 paper: entry, partial TP, SL gap, duplicate symbol, pause, stale quote and generated syntax passed');
+
+assert(h.includes('autoTradeVisibleR11'));assert(h.includes('autoTradeLaunchR11'));assert(h.includes('if(root)root.prepend(host)'));assert(h.includes('host.scrollIntoView'));assert(h.includes('html.vrPasswordModalR6 body #autoTradeLaunchR11'));console.log('R1.1 explicit mount, fixed launcher and lock visibility regression passed');
