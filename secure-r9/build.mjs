@@ -1,6 +1,7 @@
 import {applyFastR11} from './pilot-fast-r11.mjs';
 import {applyPilotTelegramFix} from './pilot-telegram-fix.mjs';
 import fs from 'node:fs';
+import {applyAutoTradeR1} from './auto-trade-r1.mjs';
 import {applyTelegram4911} from './telegram-4911.mjs';
 const source=fs.readFileSync('robot-v1323-main07-r10.html','utf8');
 let html=source;
@@ -258,6 +259,7 @@ html=applyPilotTelegramFix(html);
 html=applyFastR11(html);
 html=applyTelegram4911(html);
 html=html.replaceAll('V4.9.11 TELEGRAM FULL FIX','V4.9.11 TELEGRAM FULL FIX · LAB R0');
+html=applyAutoTradeR1(html);
 const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
 for(const m of scripts){if(m[0].includes('id="vrGlobalPasswordLockR6"')||m[1].includes('function relayURL(path)'))new Function(m[1])}
 fs.mkdirSync('secure-r9/dist',{recursive:true});fs.writeFileSync('secure-r9/dist/index.html',html);fs.copyFileSync('top10-v2.0.29-price-cursor.js','secure-r9/dist/top10-v2.0.29-price-cursor.js');
