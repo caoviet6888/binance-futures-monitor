@@ -10,7 +10,7 @@ const c=mk();feed(c);feed(c,[],100.4,{active:true,invalid:[{tf:'1h',side:1}]},n+
 const d=mk();feed(d);feed(d,[],100.4,{active:true},n+1);d.tick('BTCUSDT',100,n+2,n+2);assert.equal(d.s.orders[0].state,'WAIT');
 const k=mk();feed(k,[{...e,sl:95}]);k.tick('BTCUSDT',100,n+1,n+1);k.tick('BTCUSDT',99,n+2,n+2);assert.equal(k.s.orders[0].reason,'LIQ EST');
 const reload=paperEngineR1(a.s);assert.equal(reload.s.enabled,false);
-const h=fs.readFileSync('secure-r9/dist/index.html','utf8');assert(h.includes('AUTO TRADE R1.5 · BOT07 x100 PAPER'));assert(h.includes('window.autoTradeR1?.feed("bot07"'));assert(!h.includes('window.autoTradeR1?.feed("main"'));assert(!h.includes('PAPER AUX'));assert(h.includes('autoTradeVisibleR11'));assert(h.includes('autoTradeLaunchR11'));assert(h.includes('Kết quả lọc BOT07 → TRADE'));
+const h=fs.readFileSync('secure-r9/dist/index.html','utf8');assert(h.includes('AUTO TRADE R1.6 · BOT07 x100 PAPER'));assert(h.includes('window.autoTradeR1?.feed("bot07"'));assert(!h.includes('window.autoTradeR1?.feed("main"'));assert(!h.includes('PAPER AUX'));assert(h.includes('autoTradeVisibleR11'));assert(h.includes('autoTradeLaunchR11'));assert(h.includes('Kết quả lọc BOT07 → TRADE'));
 for(const m of h.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi))if(m[1].includes('autoTradeR1'))new Function(m[1]);
 console.log('R1.2 BOT07-only, x100 sizing, limit/stop, invalidation, stale scan, TP and approximate liquidation passed');
 
@@ -24,6 +24,14 @@ console.log('R1.3 dashboard balances, realized gains/losses, partial margin, sta
 
 const tgEngine=mk();tgEngine.s.tradeTG.enabled=true;tgEngine.s.tradeTG.install='a'.repeat(32);feed(tgEngine);assert.equal(tgEngine.s.tradeTG.queue.length,0);tgEngine.tick('BTCUSDT',100,n+1,n+1);assert.equal(tgEngine.s.tradeTG.queue.length,1);tgEngine.tick('BTCUSDT',101,n+2,n+2);assert.equal(tgEngine.s.tradeTG.queue.length,1);tgEngine.stop(n+3);tgEngine.tick('BTCUSDT',103,n+4,n+4);assert.equal(tgEngine.s.tradeTG.queue.length,2);assert.match(tgEngine.s.tradeTG.queue[1].text,/PNL ròng: \+/);assert.equal(paperEngineR1(tgEngine.s).s.tradeTG.queue.length,2);assert.equal(a.s.tradeTG.queue.length,0);assert(h.includes('/relaytrade/'));assert(h.includes('TELEGRAM TRADE · độc lập'));console.log('R1.4 trade open and final close notifications, no plan or partial TP messages, independent switch and persistence passed');
 
-const ui15=h.match(/host\.innerHTML='<h3[^']*AUTO TRADE R1\.5[^']*';/)?.[0]||'';
+const ui15=h.match(/host\.innerHTML='<h3[^']*AUTO TRADE R1\.6[^']*';/)?.[0]||'';
 assert(ui15.includes('data-overview'));assert(ui15.indexOf('data-overview')<ui15.indexOf('data-wait-title'));assert(ui15.indexOf('data-wait-title')<ui15.indexOf('data-open-title'));assert(ui15.indexOf('data-open-title')<ui15.indexOf('data-account'));assert(h.includes('switchPaint'));assert(h.includes('data-atr-state=on'));assert(h.includes('data-atr-state=off'));assert(h.includes("['Entry',f(o.entry),'#e8bf67']"));
 console.log('R1.5 compact order priority and independent state colors passed');
+
+const frameEngine=mk();frameEngine.setFrames(['1m','3m','5m'],n);
+const filtered=frameEngine.snapshot07('BTCUSDT',[e,{...e,tf:'3m'}],q,n,{active:true,frames:['1h','3m']});assert.equal(filtered.n,1);assert.equal(frameEngine.s.orders[0].tf,'3m');assert.equal(filtered.rows[0].status,'KHUNG TRADE TẮT');assert.deepEqual(filtered.frames,['3m','1h']);
+frameEngine.setFrames(['5m'],n+1);assert.equal(frameEngine.s.orders[0].state,'CANCEL');assert.equal(frameEngine.s.orders[0].reason,'TRADE FRAME OFF');assert.deepEqual(paperEngineR1(frameEngine.s).s.tradeFrames,['5m']);
+const held=mk();feed(held);held.tick('BTCUSDT',100,n+1,n+1);held.setFrames(['3m'],n+2);assert.equal(held.s.orders[0].state,'OPEN');held.tick('BTCUSDT',103,n+3,n+3);assert.equal(held.s.orders[0].state,'CLOSED');
+const emptyFrames=mk();emptyFrames.setFrames([],n);assert.equal(feed(emptyFrames).n,0);assert.deepEqual(paperEngineR1(emptyFrames.s).s.tradeFrames,[]);
+assert(h.includes('NGẮN M1–M5'));assert(h.includes('data-trade-frame')||h.includes('dataset.tradeFrame'));assert(h.includes('frames:st.selected'));
+console.log('R1.6 separate Trade timeframe selection, no excluded pending fills, preserve open positions and persistence passed');
