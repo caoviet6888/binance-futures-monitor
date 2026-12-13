@@ -35,6 +35,14 @@ function keepRelayAndTimeR495(html){
  return html;
 }
 
+function radarVisibleR4910(html){
+ const one=(a,b)=>{if(html.split(a).length!==2)throw Error("R4910 marker "+a.slice(0,120));html=html.replace(a,()=>b)};
+ html=html.replaceAll("V4.9.9 UI SAFE","V4.9.10 RADAR SAFE").replaceAll("V4.9.9 · nhật ký khởi chạy","V4.9.10 · nhật ký khởi chạy");
+ one("m1TitleR495.textContent='RADAR M1 · BTC / ETH / XAU';m1R495.append(m1TitleR495,radarPanelR11);outside18.append(m1R495);","m1R495.id='b07RadarDockR4910';m1R495.open=true;m1TitleR495.textContent='RADAR M1 · PHẢN ỨNG NHANH · BTC / ETH / XAU';m1R495.append(m1TitleR495,radarPanelR11);outside18.querySelector('b').after(m1R495);");
+ one("if(!radarPanelR11.isConnected||!m1R495.open||document.hidden||now-lastRadarPaintR4<1000)return;lastRadarPaintR4=now;","if(!radarPanelR11.isConnected||document.hidden||now-lastRadarPaintR4<1000)return;lastRadarPaintR4=now;const summaryR4910=['BTCUSDT','ETHUSDT','XAUUSDT'].map(sym=>{const st=states.find(x=>x.p.symbol.value===sym),v=st?radarViewR11(st,now):null;return sym.replace('USDT','')+' '+(v?v.state+' '+v.completed+'/'+v.wakes:'CHƯA CHẠY')}).join(' · ');const titleR4910='RADAR M1 · PHẢN ỨNG NHANH · '+summaryR4910;if(m1TitleR495.textContent!==titleR4910)m1TitleR495.textContent=titleR4910;if(!m1R495.open)return;");
+ one("Binance Futures aggTrade · 5/15/30/60s · ngưỡng thích nghi","Binance Futures aggTrade · 5/15/30/60s · ngưỡng thích nghi · đã xử lý/kích hoạt · độc lập khung giao dịch đã chọn");
+ return html+'<style id="r4910RadarSafe">html body #bot07Outside18 #b07RadarDockR4910{border:1px solid #4e8277;border-radius:8px;padding:6px;margin:7px 0;overflow-wrap:anywhere}html body #bot07Outside18 #b07RadarDockR4910>summary{color:#a8e4c5;font-weight:700;line-height:1.45;font-size:12px;cursor:pointer}html body #b07RadarMonitorR11{font-size:11px!important;line-height:1.45!important}</style>';
+}
 function uiFrontR499(html){
  const one=(a,b)=>{if(html.split(a).length!==2)throw Error("R499 marker "+a);html=html.replace(a,()=>b)};
  html=html.replaceAll("V4.9.8 UI SAFE","V4.9.9 UI SAFE").replaceAll("V4.9.8 · nhật ký khởi chạy","V4.9.9 · nhật ký khởi chạy");
@@ -761,6 +769,6 @@ export function applyFastR11(html){
  p=p.replaceAll('Telegram tổng TẮT / thiếu cấu hình','Telegram 07 riêng TẮT / thiếu cấu hình');
  html=html.slice(0,start)+p+html.slice(end);
  }
- return uiFrontR499(uiOnlyR498(verifiedGroupsR497(scopeFixR496(recoveryR495(applyMainTelegramR481(keepRelayAndTimeR495(applyRowsR46(applySOSR45(applySideFramesR44(html))))))))));
+ return radarVisibleR4910(uiFrontR499(uiOnlyR498(verifiedGroupsR497(scopeFixR496(recoveryR495(applyMainTelegramR481(keepRelayAndTimeR495(applyRowsR46(applySOSR45(applySideFramesR44(html)))))))))));
 }
 export {entryDistanceR4,moneyFlowRadarR11,radarViewR11,radarSessionR2,adaptiveMetricsR2,fastTradeR11,fastPriorityR11,fastNextR11};
