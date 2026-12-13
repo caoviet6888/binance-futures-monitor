@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {paperEngineR1} from './auto-trade-r1.mjs';
+import {paperEngineR1,paperMetricsR13} from './auto-trade-r1.mjs';
 const n=100000,e={tf:'1h',side:1,entry:100,sl:99.8,tp1:101,tp2:102,tp3:103,netRR:3},q={sym:'BTCUSDT',price:100.4,at:n};
 const mk=()=>{const a=paperEngineR1();assert(a.start(n));return a};
 const feed=(a,es=[e],price=100.4,meta={active:true},t=n)=>a.snapshot07('BTCUSDT',es,{...q,price,at:t},t,meta);
@@ -10,6 +10,14 @@ const c=mk();feed(c);feed(c,[],100.4,{active:true,invalid:[{tf:'1h',side:1}]},n+
 const d=mk();feed(d);feed(d,[],100.4,{active:true},n+1);d.tick('BTCUSDT',100,n+2,n+2);assert.equal(d.s.orders[0].state,'WAIT');
 const k=mk();feed(k,[{...e,sl:95}]);k.tick('BTCUSDT',100,n+1,n+1);k.tick('BTCUSDT',99,n+2,n+2);assert.equal(k.s.orders[0].reason,'LIQ EST');
 const reload=paperEngineR1(a.s);assert.equal(reload.s.enabled,false);
-const h=fs.readFileSync('secure-r9/dist/index.html','utf8');assert(h.includes('AUTO TRADE R1.2 · BOT07 x100 PAPER'));assert(h.includes('window.autoTradeR1?.feed("bot07"'));assert(!h.includes('window.autoTradeR1?.feed("main"'));assert(!h.includes('PAPER AUX'));assert(h.includes('autoTradeVisibleR11'));assert(h.includes('autoTradeLaunchR11'));assert(h.includes('Kết quả lọc BOT07 → TRADE'));
+const h=fs.readFileSync('secure-r9/dist/index.html','utf8');assert(h.includes('AUTO TRADE R1.3 · BOT07 x100 PAPER'));assert(h.includes('window.autoTradeR1?.feed("bot07"'));assert(!h.includes('window.autoTradeR1?.feed("main"'));assert(!h.includes('PAPER AUX'));assert(h.includes('autoTradeVisibleR11'));assert(h.includes('autoTradeLaunchR11'));assert(h.includes('Kết quả lọc BOT07 → TRADE'));
 for(const m of h.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi))if(m[1].includes('autoTradeR1'))new Function(m[1]);
 console.log('R1.2 BOT07-only, x100 sizing, limit/stop, invalidation, stale scan, TP and approximate liquidation passed');
+
+const metricEngine=mk();feed(metricEngine);let m=paperMetricsR13(metricEngine.s,metricEngine.available(),n);assert.equal(m.wait,1);assert(m.pending>0);assert.equal(m.used,0);
+metricEngine.tick('BTCUSDT',100,n+1,n+1);metricEngine.tick('BTCUSDT',101,n+2,n+2);m=paperMetricsR13(metricEngine.s,metricEngine.available(),n+2);assert.equal(m.open,1);assert(m.profit>0);assert(m.loss>0);assert(Math.abs(m.net-(m.profit-m.loss))<1e-6);
+assert.equal(paperMetricsR13(metricEngine.s,metricEngine.available(),n+20000).stale,1);
+metricEngine.tick('BTCUSDT',103,n+3,n+3);m=paperMetricsR13(metricEngine.s,metricEngine.available(),n+3);assert.equal(m.closed,1);assert.equal(m.used,0);assert.equal(m.open,0);
+assert.equal(paperEngineR1(metricEngine.s).s.totalsR13.closed,1);
+assert(h.includes('VỊ THẾ ĐÃ KHỚP'));assert(h.includes('LỆNH ĐANG CHỜ'));assert(h.includes('TỔNG TÀI SẢN'));assert(h.includes('PNL ròng sau phí'));
+console.log('R1.3 dashboard balances, realized gains/losses, partial margin, stale prices, lifetime totals and persistence passed');
