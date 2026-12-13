@@ -1,19 +1,19 @@
-name: Deploy isolated BOT07 entry V4.6
+name: Deploy independent V4.9.11 LAB
 on:
   workflow_dispatch:
   push:
-    branches: [pilot-r11-smart-entry-v46-rows]
+    branches: [v4911-independent-lab]
     paths:
       - '.github/workflows/deploy-private-r9.yml'
       - 'secure-r9/**'
 permissions:
   contents: read
 concurrency:
-  group: viet-robot-bot07-pilot-r11-entry-v46
+  group: viet-robot-v4911-lab
   cancel-in-progress: false
 jobs:
   test-and-deploy:
-    if: github.ref == 'refs/heads/pilot-r11-smart-entry-v46-rows'
+    if: github.ref == 'refs/heads/v4911-independent-lab'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -31,7 +31,7 @@ jobs:
           node secure-r9/test-pilot-telegram-fix.mjs
           node secure-r9/test-pilot-fast-r11.mjs
           node secure-r9/test-telegram-4911.mjs
-          node -e 'const c=JSON.parse(require("fs").readFileSync("secure-r9/wrangler.jsonc","utf8"));if(c.name!=="viet-robot-bot07-pilot-r11-entry-v46")throw Error("Pilot Worker name mismatch")'
+          node -e 'const c=JSON.parse(require("fs").readFileSync("secure-r9/wrangler.jsonc","utf8"));if(c.name!=="viet-robot-v4911-lab")throw Error("Pilot Worker name mismatch")'
       - name: Deploy separate authenticated Worker only
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

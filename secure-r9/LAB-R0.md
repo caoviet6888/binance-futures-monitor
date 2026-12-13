@@ -1,0 +1,3 @@
+# V4.9.11 LAB R0
+
+Independent development branch from stable commit 8cf1789f857c1ee95873406f16925e2775659723. The stable worker and branch are not changed. This initial baseline changes only the deployment target, isolated rate limit and visible version label; trading logic, radar and Telegram behavior are inherited. Browser storage, sessions and Durable Objects are separate on the new host. Do not enable live alerts on both hosts for the same destination unless duplicate notifications are acceptable. Import non-secret settings via existing configuration tools and enter relay keys through the authenticated interface if needed. No automatic merging into stable.
