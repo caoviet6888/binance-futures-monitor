@@ -35,6 +35,14 @@ function keepRelayAndTimeR495(html){
  return html;
 }
 
+function scopeFixR496(html){
+ const one=(a,b)=>{const n=html.split(a).length-1;if(n!==1)throw Error("R496 marker "+a.slice(0,100)+" "+n);html=html.replace(a,()=>b)};
+ html=html.replaceAll("V4.9.5 RECOVERY","V4.9.6 RECOVERY");
+ one("function dirTFAllowedR44(id,side,tf){","let activeSideFramesR44=Object.create(null);\nfunction dirTFAllowedR44(id,side,tf){");
+ one("legacy277('vrSideFramesR44')),activeSideFramesR44=normalizeSideFramesR44(botIDs249,frames,chosenBotFrames273,chosenSideFramesR44);","legacy277('vrSideFramesR44'));activeSideFramesR44=normalizeSideFramesR44(botIDs249,frames,chosenBotFrames273,chosenSideFramesR44);");
+ one("return /^(BABA|APP|PYPL|SPCX|AAPL|IWM|MRK|ACN|AAOI|ASTS|RDDT|AGPU|CXMT|NVDA|MSFT|AMD|SPY|QQQ)$/.test(m.baseAsset||'')||/stock|equity|tradfi|commodity|index|etf|forex|metal|precious|energy/i.test([m.assetType,...(m.subTypes||[])].join(' '))","const base=String(m.baseAsset||'').toUpperCase(),type=String(m.assetType||'').trim().toUpperCase(),tags=(m.subTypes||[]).map(s=>String(s).trim().toUpperCase());return /^(BABA|APP|PYPL|SPCX|AAPL|IWM|MRK|ACN|AAOI|ASTS|RDDT|AGPU|CXMT|NVDA|MSFT|AMD|SPY|QQQ)$/.test(base)||/^(STOCK|EQUITY|TRADFI|ETF|FOREX|COMMODITY|INDEX|METAL|PRECIOUS METAL|ENERGY)$/.test(type)||tags.some(s=>/^(STOCKS?|EQUIT(Y|IES)|TRADFI|ETF|FOREX|TOKENIZED STOCKS?|TRADITIONAL FINANCE)$/.test(s))");
+ return html;
+}
 function recoveryR495(html){
  const one=(a,b)=>{const n=html.split(a).length-1;if(n!==1)throw Error('R495 marker '+a.slice(0,110)+' count '+n);html=html.replace(a,()=>b)};
  html=html.replaceAll('VIET ROBOT MASTER PRO · R12.4 BOT07 TELEGRAM · 7 BOT','VIET ROBOT · V4.9.5 RECOVERY · 7 BOT').replaceAll('VIET ROBOT · R12.4 BOT07 TELEGRAM','VIET ROBOT · V4.9.5 RECOVERY');
@@ -674,6 +682,6 @@ export function applyFastR11(html){
  p=p.replaceAll('Telegram tổng TẮT / thiếu cấu hình','Telegram 07 riêng TẮT / thiếu cấu hình');
  html=html.slice(0,start)+p+html.slice(end);
  }
- return recoveryR495(applyMainTelegramR481(keepRelayAndTimeR495(applyRowsR46(applySOSR45(applySideFramesR44(html))))));
+ return scopeFixR496(recoveryR495(applyMainTelegramR481(keepRelayAndTimeR495(applyRowsR46(applySOSR45(applySideFramesR44(html)))))));
 }
 export {entryDistanceR4,moneyFlowRadarR11,radarViewR11,radarSessionR2,adaptiveMetricsR2,fastTradeR11,fastPriorityR11,fastNextR11};
