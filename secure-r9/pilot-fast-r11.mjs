@@ -35,6 +35,56 @@ function keepRelayAndTimeR495(html){
  return html;
 }
 
+function uiOnlyR498(html){
+ html=html.replaceAll("V4.9.7 RECOVERY","V4.9.8 UI SAFE").replaceAll("V4.9.7 · nhật ký khởi chạy","V4.9.8 · nhật ký khởi chạy");
+ return html+String.raw`<style id="r498UiSafe">
+html body #vr1{--u498-border:#3c5062;--u498-panel:#17232d;--u498-ink:#dbe8ef;--u498-muted:#a7bac8;font-variant-numeric:tabular-nums}
+html body #vr1>h2{font-size:17px!important;line-height:1.4;margin:5px 0 9px!important;overflow-wrap:anywhere}
+html body #vr249controls{padding:7px!important;border-radius:10px;border-color:var(--u498-border)}
+html body #vr249controls .vr249grid{grid-template-columns:minmax(0,1fr)!important;gap:7px!important}
+html body #vr249controls .vr267botCell,html body #vr249controls #bot07LaunchDock{--edge498:#6fbd9f;--fill498:#244637;--ink498:#c6f7e1;border:1px solid var(--edge498)!important;border-left-width:3px!important;border-radius:9px!important;background:var(--u498-panel)!important;padding:6px!important;gap:5px!important;align-items:start!important;min-width:0}
+html body #vr249controls [data-bot-r46="01"]{--edge498:#67cfa2;--fill498:#234b3b;--ink498:#c8ffe5}
+html body #vr249controls [data-bot-r46="02"]{--edge498:#67b8e9;--fill498:#23465e;--ink498:#d0efff}
+html body #vr249controls [data-bot-r46="03"]{--edge498:#b49ae9;--fill498:#41355c;--ink498:#e9ddff}
+html body #vr249controls [data-bot-r46="04"]{--edge498:#ddc46c;--fill498:#4e4627;--ink498:#fff0bb}
+html body #vr249controls [data-bot-r46="05"]{--edge498:#ed9abd;--fill498:#59354a;--ink498:#ffdeec}
+html body #vr249controls [data-bot-r46="06"]{--edge498:#65cdd8;--fill498:#1d4850;--ink498:#c5f7fa}
+html body #vr249controls #bot07LaunchDock{--edge498:#d9bd70;--fill498:#514522;--ink498:#fff0bc}
+html body #vr249controls .vr267botCell>.vr249bot,html body #vr249controls .vr267botCell>strong,html body #vr249controls #bot07LaunchDock>strong{background:var(--fill498)!important;color:var(--ink498)!important;border:1px solid var(--edge498)!important;border-radius:7px;padding:6px!important;font-size:12px!important;line-height:1.4!important;min-width:0;overflow-wrap:anywhere}
+html body #vr249controls .vr267botCell>.vr249bot small{font-size:10px!important;line-height:1.3}
+html body #vr249controls .vr267botCell>.vr274run{min-height:44px!important;touch-action:manipulation;font-size:11px!important;padding:5px!important;line-height:1.3;max-width:100%}
+html body #vr249controls .vr267botCell>.vr276status{font-size:11px!important;color:var(--u498-muted);line-height:1.4;overflow-wrap:anywhere}
+html body #vr249controls .vr267botCell>.vr274groupPicker{grid-column:1/-1!important;grid-row:auto!important;width:100%;max-width:100%;margin:0!important}
+html body #vr249controls .vr274groupPicker[open]>.vr274groupGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}
+html body #vr249controls .vr274groupPicker button{min-height:44px!important;white-space:normal!important;overflow-wrap:anywhere;touch-action:manipulation}
+html body #vr249controls .vr1321config>summary{padding:7px!important;min-height:32px;line-height:1.4;border:1px solid #40576a;border-radius:6px;background:#1c2e3a!important;font-size:11px!important;overflow-wrap:anywhere}
+html body #vr249controls .r46side[data-side=long],html body #vr249controls [data-main-r3-directions]>details[data-side=long]{background:#183b30!important;border:1px solid #58ba91!important;border-radius:7px;color:#9aebc7}
+html body #vr249controls .r46side[data-side=short],html body #vr249controls [data-main-r3-directions]>details[data-side=short]{background:#422831!important;border:1px solid #d87792!important;border-radius:7px;color:#ffb4c5}
+html body #vr249controls .r46side>summary,html body #vr249controls [data-main-r3-directions]>details>summary{font-size:11px!important;min-height:36px;padding:5px!important;line-height:1.4;overflow-wrap:anywhere;touch-action:manipulation}
+html body #vr249controls .r46side button,html body #vr249controls [data-main-r3-directions] button,html body #vr249controls .b1320frames button{min-height:44px!important;min-width:0;touch-action:manipulation}
+html body #vr249controls [data-main-groups-r104],html body #vr249controls [data-main-micro-r6]{grid-column:1/-1!important;grid-row:auto!important;min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+html body #vr249controls #bot07LaunchDock>.b1320pick{grid-column:1/-1!important;grid-row:auto!important;min-width:0}
+html body #vr249controls #bot07LaunchDock>strong{grid-column:1/-1!important;grid-row:1!important}
+html body #vr249controls #bot07LaunchDock button{min-height:44px!important;font-size:11px!important;line-height:1.3;touch-action:manipulation}
+html body #vr249controls #bot07LaunchDock>[data-jump07r497]{grid-column:1/-1!important;background:#233e47!important;color:#c8f5ee!important;border:1px solid #5e9c9e!important}
+html body #vr1>#main07R1Results,html body #vr1>#bot07Outside18{border:1px solid #435a6a!important;border-radius:10px!important;padding:8px!important;background:#15202a!important}
+html body #main07R1Results>b,html body #bot07Outside18>b{font-size:14px!important;line-height:1.4;color:#f0d38b!important;overflow-wrap:anywhere}
+html body #main07R1Results [data-state],html body #main07R1Results [data-tgstats],html body #bot07Outside18 [data-tg-diag-r124]{font-size:11px!important;line-height:1.45;overflow-wrap:anywhere}
+html body #main07R1Results .r45switch,html body #bot07Outside18 .r45switch{grid-template-columns:minmax(0,1fr) minmax(55px,auto) minmax(55px,auto)!important;gap:5px!important;align-items:center}
+html body #main07R1Results .r45switch span,html body #bot07Outside18 .r45switch span{font-size:11px!important;overflow-wrap:anywhere;min-width:0}
+html body #main07R1Results .r45switch button,html body #bot07Outside18 .r45switch button{min-height:44px!important;padding:5px 8px!important;touch-action:manipulation}
+html body #main07R1Results .r45switch small,html body #bot07Outside18 .r45switch small{grid-column:1/-1;font-size:11px!important;overflow-wrap:anywhere}
+html body #bot07Outside18 [data-tg18]>label,html body #bot07Outside18 [data-sos45]>label{font-size:11px!important;min-height:28px;white-space:normal}
+html body #main07R1Results [data-results]>details,html body #bot07Outside18 [data-pane18]{border-radius:7px!important;border-color:#405769!important;overflow-wrap:anywhere}
+html body #vr32results .vr231symbol{border-radius:9px!important;padding:7px!important;margin:6px 0!important}
+html body #vr32results .vr231title{font-size:14px!important;line-height:1.4!important}
+html body #vr32results .vr272saveCode{min-height:40px!important;touch-action:manipulation}
+html body #vrConfigSaveR6 button{flex:1 1 100px;min-height:44px!important;font-size:11px!important;touch-action:manipulation}
+html body #vr1321fold{min-height:44px!important;touch-action:manipulation}
+@media(max-width:700px){html body #vr249controls .vr267botCell{grid-template-columns:minmax(0,1fr) minmax(94px,0.55fr)!important}html body #vr249controls .vr267botCell>.vr274run,html body #vr249controls .vr267botCell:has(>.vr1321config[open])>.vr274run{grid-column:2!important;grid-row:1!important}html body #vr249controls .vr267botCell>.vr1321config,html body #vr249controls .vr267botCell>.vr1321config[open]{grid-column:1/-1!important;grid-row:3!important}html body #vr249controls #bot07LaunchDock{grid-template-columns:minmax(0,1fr)!important}}
+@media(min-width:701px){html body #vr249controls .vr267botCell{grid-template-columns:minmax(150px,1fr) minmax(0,2fr) minmax(105px,0.65fr)!important}html body #vr249controls .vr274groupPicker[open]>.vr274groupGrid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+</style>`;
+}
 function verifiedGroupsR497(html){
  const one=(a,b)=>{const n=html.split(a).length-1;if(n!==1)throw Error("R497 marker "+a.slice(0,100)+" "+n);html=html.replace(a,()=>b)};
  html=html.replaceAll("V4.9.6 RECOVERY","V4.9.7 RECOVERY").replaceAll("V4.9.5 · nhật ký khởi chạy","V4.9.7 · nhật ký khởi chạy");
@@ -700,6 +750,6 @@ export function applyFastR11(html){
  p=p.replaceAll('Telegram tổng TẮT / thiếu cấu hình','Telegram 07 riêng TẮT / thiếu cấu hình');
  html=html.slice(0,start)+p+html.slice(end);
  }
- return verifiedGroupsR497(scopeFixR496(recoveryR495(applyMainTelegramR481(keepRelayAndTimeR495(applyRowsR46(applySOSR45(applySideFramesR44(html))))))));
+ return uiOnlyR498(verifiedGroupsR497(scopeFixR496(recoveryR495(applyMainTelegramR481(keepRelayAndTimeR495(applyRowsR46(applySOSR45(applySideFramesR44(html)))))))));
 }
 export {entryDistanceR4,moneyFlowRadarR11,radarViewR11,radarSessionR2,adaptiveMetricsR2,fastTradeR11,fastPriorityR11,fastNextR11};
