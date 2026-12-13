@@ -1,0 +1,3 @@
+# R1.2 BOT07 only
+
+Paper simulation, fixed x100, automatic sizing subject to margin cap, free equity allocation and risk cap. No real exchange orders. Simplified isolated margin estimate (MMR 0.4%, fee 0.05% each execution); not Binance liquidation model. Limit/stop entry chosen from signal versus quote; no chase on stop gap. Pending orders require current BOT07 filtered snapshot, independent of Telegram. Existing open paper positions retain original leverage. One active order per symbol. Browser must remain active.
