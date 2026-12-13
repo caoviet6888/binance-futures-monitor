@@ -35,6 +35,24 @@ function keepRelayAndTimeR495(html){
  return html;
 }
 
+function verifiedGroupsR497(html){
+ const one=(a,b)=>{const n=html.split(a).length-1;if(n!==1)throw Error("R497 marker "+a.slice(0,100)+" "+n);html=html.replace(a,()=>b)};
+ html=html.replaceAll("V4.9.6 RECOVERY","V4.9.7 RECOVERY").replaceAll("V4.9.5 · nhật ký khởi chạy","V4.9.7 · nhật ký khởi chạy");
+ // Preserve official contract metadata. Explicit ordinary perpetual contracts cannot be classified as TradFi by ticker alone.
+ html=html.replaceAll("assetType:x.underlyingType,subTypes:x.underlyingSubType||[]","contractType:x.contractType,assetType:x.underlyingType,subTypes:x.underlyingSubType||[]");
+ one("function tradfiMeta(m){const base=", "function tradfiMeta(m){const contract=String(m.contractType||'').trim().toUpperCase();if(contract)return contract==='TRADIFI_PERPETUAL'||contract==='TRADFI_PERPETUAL';const base=");
+ one("function commodity21(m){return /", "function commodity21(m){return (tradfiMeta(m)&&String(m.assetType||'').toUpperCase()==='COMMODITY')||/");
+ // Exclusion applies to every BOT01 group, including custom and explicit BTCETH, without changing stored selections or BOT02–07.
+ one("function mainFilterR104(key,raw,picks){return key==='micro'||!Array.isArray(picks[key])?raw:raw.filter(s=>picks[key].includes(s))}","function mainAllowedR497(sym){return !['BTCUSDT','ETHUSDT'].includes(String(sym).toUpperCase())}\nfunction mainFilterR104(key,raw,picks){return (key==='micro'||!Array.isArray(picks[key])?raw:raw.filter(s=>picks[key].includes(s))).filter(mainAllowedR497)}");
+ one("groupCounts.push(groupLabel271(key)+' '+selected.length);","groupCounts.push(groupLabel271(key)+' '+selected.length+(raw.some(s=>!mainAllowedR497(s))?' (BTC/ETH dành 07)':''));");
+ one("return checkCustom271(rec,raw).syms}return window.vrResolve225(scope,sector,list,25)","return checkCustom271(rec,raw).syms.filter(mainAllowedR497)}return (await window.vrResolve225(scope,sector,list,25)).filter(mainAllowedR497)");
+ // Device-only, explicit opt-in. Do not embed key in source, export it or bypass relay authorization.
+ one("try{ak.value=sessionStorage.getItem('vr235relayKey')||'';au.value=", "const remember497=document.createElement('input');remember497.type='checkbox';remember497.id='vr497rememberRelay';const rememberLabel497=document.createElement('label');rememberLabel497.append(remember497,document.createTextNode(' Nhớ Relay Key chính trên thiết bị này (chỉ thiết bị riêng)'));(ak.closest('label')||ak).after(rememberLabel497);function readRelayR497(session,local){const valid=s=>/^[a-f0-9]{64}$/i.test(s||'');return valid(session)?session:valid(local)?local:''}\ntry{remember497.checked=localStorage.getItem('vr497rememberRelay')==='1';ak.value=readRelayR497(sessionStorage.getItem('vr235relayKey'),remember497.checked?localStorage.getItem('vr497mainRelayKey'):null);au.value=");
+ one("function saveKey(){try{if(validRelayKey())sessionStorage.setItem('vr235relayKey',ak.value.trim());else sessionStorage.removeItem('vr235relayKey')}catch{}}","function saveKey(){try{if(validRelayKey())sessionStorage.setItem('vr235relayKey',ak.value.trim());else sessionStorage.removeItem('vr235relayKey');if(remember497.checked&&validRelayKey()){localStorage.setItem('vr497mainRelayKey',ak.value.trim());localStorage.setItem('vr497rememberRelay','1')}else if(!remember497.checked||!validRelayKey()){localStorage.removeItem('vr497mainRelayKey');localStorage.removeItem('vr497rememberRelay')}}catch{}}\nremember497.onchange=()=>{saveKey();as.textContent=remember497.checked?(validRelayKey()?'Đã nhớ Key trên thiết bị · kiểm tra gửi thử trước khi bật':'Nhập Relay Key cũ hợp lệ để lưu'):'Đã bỏ lưu Key lâu dài · phiên hiện tại không đổi'};");
+ // Direct jump to mounted results. Do not change chart lifecycle or scanner.
+ one("const outside18=dock18();","const outside18=dock18();\n const launch497=document.getElementById('bot07LaunchDock');if(launch497&&!launch497.querySelector('[data-jump07r497]')){const jump=document.createElement('button');jump.type='button';jump.dataset.jump07r497='1';jump.textContent='XEM KẾT QUẢ BOT 07';jump.onclick=()=>{outside18.dataset.b1320closed='0';const hide=outside18.querySelector('.b1320hide');if(hide)hide.textContent='ẨN BOT 07';try{localStorage.setItem('b1320resultClosed','0')}catch{}outside18.scrollIntoView({block:'start'})};launch497.append(jump)}");
+ return html;
+}
 function scopeFixR496(html){
  const one=(a,b)=>{const n=html.split(a).length-1;if(n!==1)throw Error("R496 marker "+a.slice(0,100)+" "+n);html=html.replace(a,()=>b)};
  html=html.replaceAll("V4.9.5 RECOVERY","V4.9.6 RECOVERY");
@@ -682,6 +700,6 @@ export function applyFastR11(html){
  p=p.replaceAll('Telegram tổng TẮT / thiếu cấu hình','Telegram 07 riêng TẮT / thiếu cấu hình');
  html=html.slice(0,start)+p+html.slice(end);
  }
- return scopeFixR496(recoveryR495(applyMainTelegramR481(keepRelayAndTimeR495(applyRowsR46(applySOSR45(applySideFramesR44(html)))))));
+ return verifiedGroupsR497(scopeFixR496(recoveryR495(applyMainTelegramR481(keepRelayAndTimeR495(applyRowsR46(applySOSR45(applySideFramesR44(html))))))));
 }
 export {entryDistanceR4,moneyFlowRadarR11,radarViewR11,radarSessionR2,adaptiveMetricsR2,fastTradeR11,fastPriorityR11,fastNextR11};
