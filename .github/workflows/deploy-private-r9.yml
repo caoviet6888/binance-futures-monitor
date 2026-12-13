@@ -30,6 +30,7 @@ jobs:
           node secure-r9/build.mjs
           node secure-r9/test-pilot-telegram-fix.mjs
           node secure-r9/test-pilot-fast-r11.mjs
+          node secure-r9/test-telegram-4911.mjs
           node -e 'const c=JSON.parse(require("fs").readFileSync("secure-r9/wrangler.jsonc","utf8"));if(c.name!=="viet-robot-bot07-pilot-r11-entry-v46")throw Error("Pilot Worker name mismatch")'
       - name: Deploy separate authenticated Worker only
         env:
