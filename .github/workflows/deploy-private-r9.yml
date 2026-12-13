@@ -33,30 +33,23 @@ jobs:
           node secure-r9/test-telegram-4911.mjs
           node secure-r9/test-auto-trade-r1.mjs
           node -e 'const c=JSON.parse(require("fs").readFileSync("secure-r9/wrangler.jsonc","utf8"));if(c.name!=="viet-robot-v4911-lab")throw Error("Pilot Worker name mismatch")'
-      - name: Deploy separate authenticated Worker only
+      - name: Deploy LAB preserving existing production secrets
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          APP_PASSWORD: ${{ secrets.VIET_ROBOT_APP_PASSWORD }}
-          BOT07_RELAY_KEY: ${{ secrets.BOT07_RELAY_KEY }}
-          BOT07_TELEGRAM_TOKEN: ${{ secrets.BOT07_TELEGRAM_TOKEN }}
-          BOT07_TELEGRAM_CHAT_ID: ${{ secrets.BOT07_TELEGRAM_CHAT_ID }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "$APP_PASSWORD" || "${#APP_PASSWORD}" -lt 12 ]]; then
-            echo "::error::Set repository Actions secret VIET_ROBOT_APP_PASSWORD (minimum 12 characters). No Worker deployed."
-            exit 1
-          fi
           if [[ -z "$CLOUDFLARE_API_TOKEN" || ! "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ ]]; then
-            echo "::error::Cloudflare deployment credentials unavailable. No Worker deployed."
+            echo "::error::Cloudflare deployment credentials unavailable."
             exit 1
           fi
-          umask 077
-          secrets_file="$(mktemp)"
-          trap 'rm -f "$secrets_file"' EXIT
-          node -e 'const fs=require("fs"),crypto=require("crypto");const v={APP_PASSWORD:process.env.APP_PASSWORD,APP_SESSION_KEY:crypto.randomBytes(32).toString("hex")},keys=["BOT07_RELAY_KEY","BOT07_TELEGRAM_TOKEN","BOT07_TELEGRAM_CHAT_ID"];if(keys.every(k=>process.env[k])&&/^[a-f0-9]{64}$/i.test(process.env.BOT07_RELAY_KEY)){for(const k of keys)v[k]=process.env[k]}else{console.warn("::warning::Private BOT07 Telegram requires its three Worker secrets; not copied from V4.")};fs.writeFileSync(process.argv[1],JSON.stringify(v))' "$secrets_file"
-          npx --yes wrangler@4.162.0 deploy --config secure-r9/wrangler.jsonc --secrets-file "$secrets_file"
+          verify_secrets() {
+            npx --yes wrangler@4.162.0 secret list --config secure-r9/wrangler.jsonc --format json | node -e 'const fs=require("fs");const a=JSON.parse(fs.readFileSync(0,"utf8"));const required=["APP_PASSWORD","APP_SESSION_KEY","BOT07_RELAY_KEY","BOT07_TELEGRAM_TOKEN","BOT07_TELEGRAM_CHAT_ID"];const missing=required.filter(n=>!a.some(x=>x.name===n&&x.type==="secret_text"));if(missing.length)throw Error("Missing existing LAB secret names: "+missing.join(", "));console.log("Verified five existing LAB secret names; values not read")'
+          }
+          verify_secrets
+          npx --yes wrangler@4.162.0 deploy --config secure-r9/wrangler.jsonc --keep-vars
+          verify_secrets
       - name: Explain source visibility
         if: success()
         run: echo "::notice::The Worker URL requires authentication; public GitHub Pages/source remain accessible until separately retired."
