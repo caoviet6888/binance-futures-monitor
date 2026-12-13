@@ -35,6 +35,17 @@ function keepRelayAndTimeR495(html){
  return html;
 }
 
+function uiFrontR499(html){
+ const one=(a,b)=>{if(html.split(a).length!==2)throw Error("R499 marker "+a);html=html.replace(a,()=>b)};
+ html=html.replaceAll("V4.9.8 UI SAFE","V4.9.9 UI SAFE").replaceAll("V4.9.8 · nhật ký khởi chạy","V4.9.9 · nhật ký khởi chạy");
+ // Choose the correct initial sibling position; do not detach an already mounted result or controls.
+ one("host.before(ui);const cap=ui.querySelector('[data-cap]');","host.after(ui);const cap=ui.querySelector('[data-cap]');");
+ // A new presentation preference defaults open once; no changes to stored trading settings.
+ one("localStorage.getItem('vr1321fold')","localStorage.getItem('vr499fold')");
+ one("localStorage.setItem('vr1321fold'","localStorage.setItem('vr499fold'");
+ one('<div class="vr249top"><strong>CHỌN BOT CHẠY</strong>','<div class="vr249top"><strong>ĐIỀU KHIỂN 7 BOT</strong>');
+ return html;
+}
 function uiOnlyR498(html){
  html=html.replaceAll("V4.9.7 RECOVERY","V4.9.8 UI SAFE").replaceAll("V4.9.7 · nhật ký khởi chạy","V4.9.8 · nhật ký khởi chạy");
  return html+String.raw`<style id="r498UiSafe">
@@ -750,6 +761,6 @@ export function applyFastR11(html){
  p=p.replaceAll('Telegram tổng TẮT / thiếu cấu hình','Telegram 07 riêng TẮT / thiếu cấu hình');
  html=html.slice(0,start)+p+html.slice(end);
  }
- return uiOnlyR498(verifiedGroupsR497(scopeFixR496(recoveryR495(applyMainTelegramR481(keepRelayAndTimeR495(applyRowsR46(applySOSR45(applySideFramesR44(html)))))))));
+ return uiFrontR499(uiOnlyR498(verifiedGroupsR497(scopeFixR496(recoveryR495(applyMainTelegramR481(keepRelayAndTimeR495(applyRowsR46(applySOSR45(applySideFramesR44(html))))))))));
 }
 export {entryDistanceR4,moneyFlowRadarR11,radarViewR11,radarSessionR2,adaptiveMetricsR2,fastTradeR11,fastPriorityR11,fastNextR11};
