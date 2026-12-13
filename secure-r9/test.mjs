@@ -98,3 +98,18 @@ console.log('Manual redirect compatibility regression passed.');
  globalThis.fetch=async()=>{throw new TypeError('synthetic secret-free network failure')};const failed=await req07('alert',{id:'bot07:test:125',text:'Test error'});assert.equal(failed.status,502);assert.equal((await failed.json()).code,'TG07_TYPE');
  }finally{globalThis.fetch=originalFetch}
  console.log('Telegram 07 private route: authentication, fail closed, separate dedupe, main relay unchanged passed (mocked)');
+
+const tradePayload={id:'trade:open:'+('a'.repeat(32))+':BTCUSDT:1:123',text:'BTCUSDT\nAUTO TRADE · PAPER · 🟢 ĐÃ MỞ LỆNH\nMô phỏng · không phải giao dịch tiền thật.'};
+const tradeCall=(data,headers=h07,path='alert')=>call('/relaytrade/'+path,{method:'POST',headers,body:JSON.stringify(data)},route07);
+try{let tgs=0;globalThis.fetch=async()=>{tgs++;return new Response(JSON.stringify({ok:true,result:{message_id:77}}),{status:200})};
+assert.equal((await tradeCall({},h07,'status')).status,200);
+assert.equal((await tradeCall(tradePayload,{...h07,Cookie:''})).status,401);
+assert.equal((await tradeCall(tradePayload,{...h07,Origin:'https://other.example'})).status,403);
+assert.equal((await tradeCall(p122)).status,400);
+assert.equal((await tradeCall(tradePayload)).status,200);
+assert.equal((await (await tradeCall(tradePayload)).json()).duplicate,true);
+const close={id:tradePayload.id.replace(':open:',':close:'),text:tradePayload.text.replace('🟢 ĐÃ MỞ LỆNH','🏁 ĐÃ ĐÓNG LỆNH')};
+assert.equal((await tradeCall(close)).status,200);assert.equal(tgs,2);
+assert.equal((await req07('alert',tradePayload)).status,400);
+}finally{globalThis.fetch=originalFetch}
+console.log('Trade private route independent identity, authentication and server dedupe passed (mocked)');

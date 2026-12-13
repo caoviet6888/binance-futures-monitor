@@ -8,11 +8,24 @@ export function paperMetricsR13(s,available,now){
  const notional=open.reduce((n,o)=>n+o.remaining*(Number.isFinite(o.mark)&&o.mark>0?o.mark:o.fill),0);
  return {open:open.length,wait:wait.length,closed:s.totalsR13.closed,used,pending,notional,available,balance:s.balance,unreal,equity:s.balance+unreal,unknown,stale,profit:s.totalsR13.profit,loss:s.totalsR13.loss,net:s.balance-s.initial,day:s.dayPnl,initial:s.initial,unreconciled:s.totalsR13.unreconciled};
 }
-export function paperEngineR1(saved={}){
+export function tradeTelegramEventR14(s,o,kind,price,now){
+ if(!s.tradeTG?.enabled||!['OPEN','CLOSE'].includes(kind))return;
+ const cfg=s.tradeTG,id=['trade',kind.toLowerCase(),cfg.install,o.sym,o.id,o.created].join(':');
+ if(cfg.queue.some(x=>x.id===id))return;
+ const num=v=>Number.isFinite(v)?Number(v.toPrecision(8)).toString():'—',cash=v=>(v<0?'−':'+')+Math.abs(v).toFixed(2);
+ const pnl=o.pnl,roi=o.margin>0?pnl/o.margin*100:0;
+ const lines=[o.sym,'AUTO TRADE · PAPER · '+(kind==='OPEN'?'🟢 ĐÃ MỞ LỆNH':'🏁 ĐÃ ĐÓNG LỆNH'),(o.side===1?'🟢 LONG':'🔴 SHORT')+' · '+o.tf.toUpperCase()+' · x'+o.leverage+' · #'+o.id,'ENTRY: 🟡 '+num(o.fill),'SL: 🔴 '+num(o.sl),...o.targets.map((v,i)=>'TP'+(i+1)+': 🟢 '+num(v)),'Ký quỹ: '+num(o.margin)+' USDT','Khối lượng: '+num(o.qty)];
+ if(kind==='CLOSE')lines.push('Giá đóng: '+num(price)+' · '+o.reason,(pnl>=0?'🟢':'🔴')+' PNL ròng: '+cash(pnl)+' USDT','ROI: '+cash(roi)+'%');
+ else lines.push('Phí mở: '+cash(pnl)+' USDT');
+ lines.push('Số dư ví: '+s.balance.toFixed(2)+' USDT','PNL ngày UTC: '+cash(s.dayPnl)+' USDT','Thời gian: '+new Date(now).toISOString(),'Mô phỏng · không phải giao dịch tiền thật.');
+ cfg.queue.push({id,text:lines.join('\n'),at:now,attempt:0,next:now});
+}
+export function paperEngineR1(saved={},notify=tradeTelegramEventR14){
  const sources=['bot07'];
  const s={balance:1000,initial:1000,maxNotional:100,riskPct:1,maxOpen:3,lossPct:3,fee:.0005,enabled:false,selected:sources.slice(),orders:[],seen:{},seq:0,day:'',dayStart:1000,dayPnl:0,blocked:'',...saved,enabled:false,selected:['bot07'],leverage:100,mmr:.004};
  for(const o of s.orders){if(!o.leverage){o.leverage=1;o.margin=o.qty*o.entry;o.mode='LIMIT'}if(o.state==='WAIT'){o.scanRequired=true;o.scanOK=false}}
  if(!s.totalsR13){const events=s.orders.flatMap(o=>o.log||[]),profit=events.reduce((n,e)=>n+Math.max(0,Number(e.pnl)||0),0),loss=events.reduce((n,e)=>n+Math.max(0,-(Number(e.pnl)||0)),0);s.totalsR13={profit,loss,closed:s.orders.filter(o=>o.state==='CLOSED').length,unreconciled:s.balance-s.initial-(profit-loss)}}
+ if(!s.tradeTG)s.tradeTG={enabled:false,install:'',queue:[],sent:0,failed:0,last:''};
  const active=o=>o.state==='WAIT'||o.state==='OPEN';
  const day=t=>new Date(t).toISOString().slice(0,10);
  const roll=t=>{if(s.day!==day(t)){s.day=day(t);s.dayStart=s.balance;s.dayPnl=0;s.blocked=''}};
@@ -29,7 +42,7 @@ export function paperEngineR1(saved={}){
   const gross=o.side*(price-o.fill)*qty-price*qty*s.fee;const net=o.leverage===100?Math.max(gross,-o.margin*qty/o.qty):gross;
   o.remaining=Math.max(0,o.remaining-qty);o.pnl+=net;s.balance+=net;s.dayPnl+=net;
   event(o,t,kind,price,qty,net);
-  if(o.remaining<=o.qty*1e-8){o.remaining=0;o.state='CLOSED';o.reason=kind;s.seen[o.key]=t;s.totalsR13.closed++}
+  if(o.remaining<=o.qty*1e-8){o.remaining=0;o.state='CLOSED';o.reason=kind;s.seen[o.key]=t;s.totalsR13.closed++;notify(s,o,'CLOSE',price,t)}
  }
  function cancel(o,t,why){o.state='CANCEL';o.reason=why;s.seen[o.key]=t;event(o,t,why,null,0,0)}
  function stop(t){s.enabled=false;for(const o of s.orders.filter(o=>o.state==='WAIT'))cancel(o,t,'PAUSE');return true}
@@ -91,7 +104,7 @@ export function paperEngineR1(saved={}){
     if(hit){
      if(o.mode==='STOP'&&Math.abs(price-o.entry)>Math.min(Math.abs(o.entry-o.sl)*.1,o.entry*.0005)){cancel(o,now,'ENTRY GAP / NO CHASE');changed=true;continue}
      const fill=o.mode==='STOP'?price:o.entry,fee=fill*o.qty*s.fee;o.margin=fill*o.qty/o.leverage;
-     o.state='OPEN';o.fill=fill;o.pnl=-fee;s.balance-=fee;s.dayPnl-=fee;event(o,now,'FILL',fill,o.qty,-fee);changed=true;
+     o.state='OPEN';o.fill=fill;o.pnl=-fee;s.balance-=fee;s.dayPnl-=fee;event(o,now,'FILL',fill,o.qty,-fee);notify(s,o,'OPEN',fill,now);changed=true;
     }
    }
    if(o.state==='OPEN'){
@@ -111,14 +124,37 @@ export function paperEngineR1(saved={}){
  }
  return {s,start,stop,ingest,snapshot07,tick,expire,configure,active,available};
 }
-export function paperUIR1(make,metrics){
+export function paperUIR1(make,metrics,notify){
  const key='viet-auto-paper-r1';let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')}catch{}
- const engine=make(saved),s=engine.s;let note='',lastPaint=0,host=null,launch=null,storageOK=true;const sockets=new Map(),inbox=new Map();
+ const engine=make(saved,notify),s=engine.s,tg=s.tradeTG;if(!/^[a-f0-9]{32}$/.test(tg.install||'')){tg.install=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')}let tgBusy=false,tgNote='';let note='',lastPaint=0,host=null,launch=null,storageOK=true;const sockets=new Map(),inbox=new Map();
  function save(){try{localStorage.setItem(key,JSON.stringify(s));storageOK=true}catch{storageOK=false;note='Không lưu được nhật ký; dừng mở lệnh mới';engine.stop(Date.now())}}
  const f=v=>Number.isFinite(v)?Number(v.toPrecision(8)).toString():'—',money=v=>Number(v).toFixed(2),names={main:'01 Chính',macd:'02 MACD',ema:'03 EMA',smartmacd:'04 Smart MACD',smartema:'05 Smart EMA',boll:'06 BOLL',bot07:'07 BTC / ETH / XAU'};
  function feed(source,sym,plans,live,now,meta){
   if(source!=='bot07')return 0;const r=engine.snapshot07(sym,plans,live,now,meta);inbox.set(sym,{at:now,...r});if(r.changed){save();syncSockets();paint(true)}else paint(false);return r.n
  }
+ function tradeKey(){try{return localStorage.getItem('vrPrivateRelay07.v4')||''}catch{return ''}}
+ async function tradeRequest(path,data){
+  const key=tradeKey();if(!/^[a-f0-9]{64}$/i.test(key))throw Error('Thiếu Relay Key BOT07; nhập tại Telegram 07');
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),16000);
+  try{const r=await fetch('/relaytrade/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Relay-Key':key},body:JSON.stringify(data),credentials:'same-origin',redirect:'error',cache:'no-store',signal:ctl.signal});let x;try{x=await r.json()}catch{throw Error('Relay Trade không trả JSON')};return {status:r.status,...x}}
+  finally{clearTimeout(timer)}
+ }
+ async function tradeFlush(){
+  if(!tg.enabled||tgBusy||!storageOK||!tg.queue.length)return;
+  const item=tg.queue[0],now=Date.now();
+  if(now-item.at>23*3600000){tg.queue.shift();tg.failed++;tg.last='Hết hạn tin '+item.id;save();return}
+  if(item.next>now)return;tgBusy=true;
+  try{
+   if(!/^[a-f0-9]{64}$/i.test(tradeKey())){tgNote='Thiếu Relay Key BOT07';item.next=now+15000;return}
+   item.attempt++;item.next=now+15000;save();if(!storageOK)return;
+   const r=await tradeRequest('alert',{id:item.id,text:item.text});
+   if(r.status===200&&r.ok===true){if(tg.queue[0]?.id===item.id)tg.queue.shift();tg.sent++;tg.last=(r.duplicate?'Đã gửi trước đó':'Đã gửi')+' · '+new Date().toLocaleTimeString();tgNote=''}
+   else if(r.code==='TRADE_UNKNOWN'){if(tg.queue[0]?.id===item.id)tg.queue.shift();tg.failed++;tg.last='Không xác định đã gửi: '+item.id;tgNote='Không tự gửi lại để tránh trùng'}
+   else if(r.status===400||r.status===413){if(tg.queue[0]?.id===item.id)tg.queue.shift();tg.failed++;tg.last='Tin không hợp lệ: '+item.id;tgNote=r.error||'Lỗi dữ liệu'}
+   else{item.next=Date.now()+(r.status===429?60000:15000);tgNote=r.error||'HTTP '+r.status}
+  }catch(e){item.next=Date.now()+15000;tgNote=String(e?.message||e)}finally{tgBusy=false;save();paint(true)}
+ }
+ async function tradeTest(){if(tgBusy)return;tgBusy=true;try{const r=await tradeRequest('status',{});tgNote=r.ok?'Đã xác minh Relay Trade · chưa gửi tin thử':r.error||'HTTP '+r.status}catch(e){tgNote=String(e?.message||e)}finally{tgBusy=false;paint(true)}}
  function syncSockets(){
   const wanted=new Set(s.orders.filter(engine.active).map(o=>o.sym));
   for(const [sym,ws] of sockets)if(!wanted.has(sym)){sockets.delete(sym);ws.close()}
@@ -132,8 +168,9 @@ export function paperUIR1(make,metrics){
  }
  function mount(){
   const root=document.getElementById('vr1');if(host){if(root&&host.parentNode!==root)root.prepend(host);else if(!host.isConnected)document.body.prepend(host);if(launch&&!launch.isConnected)document.body.append(launch);return}host=document.createElement('section');host.id='autoTradeR1';host.style.cssText='margin:8px 0;padding:10px;border:1px solid #52708a;border-radius:8px;background:#15212d;color:#dbe9f5;font:13px system-ui;overflow:auto';
-  host.innerHTML='<h3 style="margin:0 0 6px">AUTO TRADE R1.3 · BOT07 · x100 PAPER</h3><small>Chỉ BOT07 · x100 ký quỹ mô phỏng · không có lệnh thật · phí 0,05%/lượt, thanh lý ước tính (MMR 0,4%), chưa gồm funding. Trình duyệt phải hoạt động.</small><div data-ctrl style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><button data-start>▶ BẬT AUTO PAPER</button><button data-stop>■ DỪNG MỞ LỆNH</button></div><div data-settings style="display:flex;flex-wrap:wrap;gap:8px"><label>Trần ký quỹ/lệnh USDT <input data-n type="number" min="1" max="100000" style="width:75px"></label><label>Rủi ro/lệnh % <input data-r type="number" min=".1" max="5" step=".1" style="width:60px"></label><label>Số mã tối đa <input data-m type="number" min="1" max="10" style="width:55px"></label><label>Lỗ ngày % <input data-l type="number" min=".1" max="20" step=".1" style="width:55px"></label><button data-save>LƯU CẤU HÌNH</button></div><div data-sources style="margin:6px 0">Nguồn duy nhất: BOT 07 · BTC / ETH / XAU · tự phân bổ vốn x100</div><details open><summary>Kết quả lọc BOT07 → TRADE</summary><pre data-inbox style="white-space:pre-wrap;max-height:260px;overflow:auto"></pre></details><div data-account></div><div data-market></div><small data-stats style="white-space:pre-wrap;display:block;margin:6px 0"></small><h4 data-open-title>VỊ THẾ ĐÃ KHỚP</h4><div data-open></div><h4 data-wait-title>LỆNH ĐANG CHỜ</h4><div data-wait></div><details><summary data-history-title>Lịch sử lệnh</summary><div data-history></div></details><details><summary>Nhật ký lệnh gần nhất</summary><pre data-log style="white-space:pre-wrap;max-height:240px;overflow:auto"></pre></details>';
+  host.innerHTML='<h3 style="margin:0 0 6px">AUTO TRADE R1.4 · BOT07 · x100 PAPER</h3><small>Chỉ BOT07 · x100 ký quỹ mô phỏng · không có lệnh thật · phí 0,05%/lượt, thanh lý ước tính (MMR 0,4%), chưa gồm funding. Trình duyệt phải hoạt động.</small><div data-ctrl style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><button data-start>▶ BẬT AUTO PAPER</button><button data-stop>■ DỪNG MỞ LỆNH</button></div><div data-settings style="display:flex;flex-wrap:wrap;gap:8px"><label>Trần ký quỹ/lệnh USDT <input data-n type="number" min="1" max="100000" style="width:75px"></label><label>Rủi ro/lệnh % <input data-r type="number" min=".1" max="5" step=".1" style="width:60px"></label><label>Số mã tối đa <input data-m type="number" min="1" max="10" style="width:55px"></label><label>Lỗ ngày % <input data-l type="number" min=".1" max="20" step=".1" style="width:55px"></label><button data-save>LƯU CẤU HÌNH</button></div><div style="margin:8px 0;padding:8px;border:1px solid #405368;border-radius:7px"><strong>TELEGRAM TRADE · độc lập</strong><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"><button data-tg-on>BẬT</button><button data-tg-off>TẮT</button><button data-tg-check>KIỂM TRA KẾT NỐI</button></div><small data-tg-state></small><small style="display:block">Dùng Relay Key BOT07 hiện có; chỉ báo mở/đóng lệnh PAPER. Không đổi Telegram tín hiệu 01–07.</small></div><div data-sources style="margin:6px 0">Nguồn duy nhất: BOT 07 · BTC / ETH / XAU · tự phân bổ vốn x100</div><details open><summary>Kết quả lọc BOT07 → TRADE</summary><pre data-inbox style="white-space:pre-wrap;max-height:260px;overflow:auto"></pre></details><div data-account></div><div data-market></div><small data-stats style="white-space:pre-wrap;display:block;margin:6px 0"></small><h4 data-open-title>VỊ THẾ ĐÃ KHỚP</h4><div data-open></div><h4 data-wait-title>LỆNH ĐANG CHỜ</h4><div data-wait></div><details><summary data-history-title>Lịch sử lệnh</summary><div data-history></div></details><details><summary>Nhật ký lệnh gần nhất</summary><pre data-log style="white-space:pre-wrap;max-height:240px;overflow:auto"></pre></details>';
   const q=x=>host.querySelector(x);
+  q('[data-tg-on]').onclick=()=>{tg.enabled=true;save();paint(true);void tradeTest()};q('[data-tg-off]').onclick=()=>{tg.enabled=false;tgNote='Đã tắt gửi Trade; tin chờ được giữ lại';save();paint(true)};q('[data-tg-check]').onclick=()=>void tradeTest();
   /* R1.2 source locked to BOT07 */
   q('[data-n]').value=s.maxNotional;q('[data-r]').value=s.riskPct;q('[data-m]').value=s.maxOpen;q('[data-l]').value=s.lossPct;
   q('[data-save]').onclick=()=>{const ok=engine.configure({maxNotional:+q('[data-n]').value,riskPct:+q('[data-r]').value,maxOpen:+q('[data-m]').value,lossPct:+q('[data-l]').value,selected:['bot07']});note=ok?'Đã lưu cấu hình PAPER':'Dừng và hoàn tất vị thế trước khi đổi cấu hình';save();paint(true)};
@@ -156,6 +193,7 @@ export function paperUIR1(make,metrics){
   cards(market,marketRows);
   const stats='AUTO '+(s.enabled?'BẬT':'TẮT')+' · x100 · USDT mô phỏng\n'+(s.blocked||note||'Chờ tín hiệu BOT07')+(m.stale||m.unknown?'\nCảnh báo: '+(m.stale+m.unknown)+' vị thế thiếu giá mới, equity chỉ là ước tính.':'')+(Math.abs(m.unreconciled)>.005?'\nLịch sử cũ không đầy đủ: chênh lệch '+signed(m.unreconciled)+' USDT.':'');
   if(q('[data-stats]').textContent!==stats)q('[data-stats]').textContent=stats;
+  const ts=q('[data-tg-state]'),tt=(tg.enabled?'BẬT':'TẮT')+' · Chờ '+tg.queue.length+' · Gửi '+tg.sent+' · Lỗi / chưa rõ '+tg.failed+' · '+(tgNote||tg.last||'Chưa có sự kiện');if(ts.textContent!==tt)ts.textContent=tt;q('[data-tg-on]').disabled=tg.enabled;q('[data-tg-off]').disabled=!tg.enabled;q('[data-tg-check]').disabled=tgBusy;
   q('[data-start]').disabled=s.enabled;q('[data-stop]').disabled=!s.enabled&&!wait.length;if(launch){const label='TRADE '+(s.enabled?'● ON':'○ OFF')+' · '+(open.length+wait.length);if(launch.textContent!==label)launch.textContent=label;launch.dataset.running=String(s.enabled)}
   for(const x of host.querySelectorAll('[data-settings] input,[data-settings] button,[data-sources] input'))x.disabled=s.enabled||open.length+wait.length>0;
   function orderCards(el,rows,empty){
@@ -172,12 +210,12 @@ export function paperUIR1(make,metrics){
   const logs=s.orders.slice(-20).flatMap(o=>o.log.map(l=>({o,l}))).sort((a,b)=>b.l.t-a.l.t).slice(0,60).map(({o,l})=>new Date(l.t).toLocaleTimeString()+' '+o.sym+' '+l.kind+' '+f(l.price)+' PnL '+money(l.pnl)).join('\n');if(q('[data-log]').textContent!==logs)q('[data-log]').textContent=logs;
  }
  window.autoTradeR1={feed,enabled:()=>s.enabled};
- setInterval(()=>{if(engine.expire(Date.now()))save();syncSockets();paint(false)},1000);
+ setInterval(()=>{if(engine.expire(Date.now()))save();syncSockets();paint(false);void tradeFlush()},1000);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>paint(true),{once:true});else paint(true);
 }
 export function applyAutoTradeR1(html){
  const one=(a,b)=>{if(html.split(a).length!==2)throw Error('AUTO R1 marker '+a.slice(0,100));html=html.replace(a,()=>b)};
  one('let lifeBlocked4911=0;if(active&&planToggle07.checked&&tgSelected07(st))','try{window.autoTradeR1?.feed("bot07",sym,candidates07.slice().sort((a,b)=>a.distance-b.distance||b.rr-a.rr).map(p=>p.e),st.priceLive,now,{active,invalid:stableRowsR117.filter(z=>z.r?.state==="HẾT HIỆU LỰC").map(z=>({tf:z.tf,side:z.side}))})}catch(err){console.warn("PAPER BOT07",err)}\n  let lifeBlocked4911=0;if(active&&planToggle07.checked&&tgSelected07(st))');
- html=html.replaceAll('LAB R0','AUTO TRADE R1.3 · BOT07 x100 PAPER');
- return html+'<style id="autoTradeVisibleR11">html body #autoTradeR1{display:block!important;visibility:visible!important;position:relative!important;grid-column:1/-1!important;min-width:0!important;width:auto!important;max-width:100%!important;box-sizing:border-box!important;scroll-margin-top:12px!important}html body #autoTradeLaunchR11{display:block!important;visibility:visible!important;position:fixed!important;right:10px!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;z-index:2147482000!important;background:#e8bf67!important;color:#17202a!important;border:1px solid #f5dc9e!important;border-radius:9px!important;font:700 12px system-ui!important;padding:9px 12px!important;box-shadow:0 2px 10px #0008!important;min-height:40px!important}html body #autoTradeLaunchR11[data-running=true]{background:#1c7654!important;color:white!important}html.vrPasswordModalR6 body #autoTradeLaunchR11{display:none!important}</style><script id="autoTradeR1Core">('+paperUIR1.toString()+')('+paperEngineR1.toString()+','+paperMetricsR13.toString()+');</script>';
+ html=html.replaceAll('LAB R0','AUTO TRADE R1.4 · BOT07 x100 PAPER');
+ return html+'<style id="autoTradeVisibleR11">html body #autoTradeR1{display:block!important;visibility:visible!important;position:relative!important;grid-column:1/-1!important;min-width:0!important;width:auto!important;max-width:100%!important;box-sizing:border-box!important;scroll-margin-top:12px!important}html body #autoTradeLaunchR11{display:block!important;visibility:visible!important;position:fixed!important;right:10px!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;z-index:2147482000!important;background:#e8bf67!important;color:#17202a!important;border:1px solid #f5dc9e!important;border-radius:9px!important;font:700 12px system-ui!important;padding:9px 12px!important;box-shadow:0 2px 10px #0008!important;min-height:40px!important}html body #autoTradeLaunchR11[data-running=true]{background:#1c7654!important;color:white!important}html.vrPasswordModalR6 body #autoTradeLaunchR11{display:none!important}</style><script id="autoTradeR1Core">('+paperUIR1.toString()+')('+paperEngineR1.toString()+','+paperMetricsR13.toString()+','+tradeTelegramEventR14.toString()+');</script>';
 }

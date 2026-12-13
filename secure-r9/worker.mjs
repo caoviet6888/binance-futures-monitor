@@ -15,6 +15,12 @@ async function limited(req,env){const key=req.headers.get('CF-Connecting-IP')||'
 function postOK(req,url){return req.method==='POST'&&req.headers.get('Origin')===url.origin}
 async function readBody(req){const len=Number(req.headers.get('Content-Length')||0);if(len>8192)throw Error('large');const body=await req.text();if(body.length>8192)throw Error('large');return body}
 
+export function tradeIdentityR14(data){
+ const m=/^trade:(open|close):([a-f0-9]{32}):([A-Z0-9_]{2,30}USDT):([0-9]+):([0-9]+)$/.exec(String(data?.id||''));
+ if(!m)return null;const text=String(data?.text||''),tag=m[1]==='open'?'🟢 ĐÃ MỞ LỆNH':'🏁 ĐÃ ĐÓNG LỆNH';
+ if(!text.startsWith(m[3]+'\nAUTO TRADE · PAPER · '+tag+'\n')||!text.includes('Mô phỏng · không phải giao dịch tiền thật.'))return null;
+ return {kind:'entry',key:String(data.id)};
+}
 export function signalIdentity(data){
  const m=/^(bot07|main07):(plan|entry|sos):([A-Z0-9_]{2,30}USDT):([^:]+):([^:]+):?.*$/.exec(String(data?.id||''));
  if(!m)return null;
@@ -60,9 +66,9 @@ async function privateRelay07(env,key,body){
 export class SignalGuardR121{
  constructor(ctx,env){this.ctx=ctx;this.env=env}
  async fetch(req){
-  const body=await req.text(),data=JSON.parse(body),sig=signalIdentity(data),key=req.headers.get('X-Relay-Key')||'';
+  const body=await req.text(),data=JSON.parse(body),route=req.headers.get('X-Route-07'),sig=route==='2'?tradeIdentityR14(data):signalIdentity(data),key=req.headers.get('X-Relay-Key')||'';
   if(!sig||sig.error)return json({ok:false,error:'Invalid signal guard request'},400);
-  const separate=req.headers.get('X-Route-07')==='1';if(separate&&(!String(data.id).startsWith('bot07:')||!configured07(this.env)||!await eq(key,this.env.BOT07_RELAY_KEY)))return json({ok:false,error:'Invalid Telegram 07 guard request'},403);
+  const separate=route==='1'||route==='2';if(separate&&((route==='1'&&!String(data.id).startsWith('bot07:'))||!configured07(this.env)||!await eq(key,this.env.BOT07_RELAY_KEY)))return json({ok:false,error:'Invalid Telegram 07 guard request'},403);
   const now=Date.now(),ttl=86400000,storage=this.ctx.storage,kind=sig.kind;
   const decision=await storage.transaction(async tx=>{
    const old=await tx.get('state')||{},state={};
@@ -74,7 +80,7 @@ export class SignalGuardR121{
   });
   if(decision==='DUP')return json({ok:true,duplicate:true});
   if(decision==='BUSY')return json({ok:false,error:'Telegram đang xử lý cùng Entry · không gửi trùng'},409);
-  if(decision==='UNKNOWN')return json({ok:false,error:'Kết quả gửi trước chưa xác định · tạm khóa Entry để tránh tin trùng'},409);
+  if(decision==='UNKNOWN')return json({ok:false,...(route==='2'?{code:'TRADE_UNKNOWN'}:{}),error:'Kết quả gửi trước chưa xác định · tạm khóa Entry để tránh tin trùng'},409);
   await storage.setAlarm(now+ttl);
   const response=separate?await privateRelay07(this.env,key,body):await forwardRelay(this.env,key,'/relay/alert',body);
   let payload;try{payload=await response.clone().json()}catch{}
@@ -126,6 +132,19 @@ export default {async fetch(req,env){
   if(await limited(req,env))return json({ok:false,error:'Quá nhiều lần thử'},429);
   let p;try{p=JSON.parse(await readBody(req)).password}catch{return json({ok:false,error:'Dữ liệu không hợp lệ'},400)}
   return typeof p==='string'&&p.length<=256&&await eq(p,env.APP_PASSWORD)?json({ok:true}):json({ok:false,error:'Mật khẩu không đúng'},403);
+ }
+ if(path==='/relaytrade/status'||path==='/relaytrade/alert'){
+  if(!postOK(req,url))return json({ok:false,error:'Forbidden'},403);
+  const key=req.headers.get('X-Relay-Key')||'';
+  if(!configured07(env))return json({ok:false,error:'Telegram Trade thiếu cấu hình BOT07'},503);
+  if(!/^[a-f0-9]{64}$/i.test(key)||!await eq(key,env.BOT07_RELAY_KEY)){if(await limited(req,env))return json({ok:false,error:'Quá nhiều lần thử'},429);return json({ok:false,error:'Relay Key 07 không đúng'},401)}
+  if(path==='/relaytrade/status')return json({ok:true,route:'TRADE_PRIVATE'});
+  let body,data;try{body=await readBody(req);data=JSON.parse(body)}catch{return json({ok:false,error:'Dữ liệu không hợp lệ'},400)}
+  if(typeof data?.id!=='string'||data.id.length>250||typeof data.text!=='string'||!data.text.trim()||data.text.length>3500)return json({ok:false,error:'Tin Trade không hợp lệ'},400);
+  const sig=tradeIdentityR14(data);if(!sig)return json({ok:false,error:'Chỉ nhận sự kiện PAPER mở/đóng'},400);
+  if(!env.SIGNAL_GUARD)return json({ok:false,error:'Thiếu kho chống trùng Trade'},503);
+  const name=hex(await crypto.subtle.digest('SHA-256',enc.encode('trade14|'+key+'|'+sig.key)));
+  return env.SIGNAL_GUARD.get(env.SIGNAL_GUARD.idFromName(name)).fetch(new Request('https://signal-guard.internal/alert',{method:'POST',headers:{'X-Relay-Key':key,'X-Route-07':'2','Content-Type':'application/json'},body}));
  }
  if(path==='/relay07/status'||path==='/relay07/alert'){
   if(!postOK(req,url))return json({ok:false,error:'Forbidden'},403);
