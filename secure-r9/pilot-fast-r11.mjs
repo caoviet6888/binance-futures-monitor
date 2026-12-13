@@ -1,4 +1,39 @@
 
+function applySystemR494(html){
+ const one=(a,b)=>{const n=html.split(a).length-1;if(n!==1)throw Error('R494 marker '+a.slice(0,100)+' count '+n);html=html.replace(a,()=>b)};
+ html=html.replaceAll('VIET ROBOT · ENTRY V4.9.3','VIET ROBOT · ENTRY V4.9.4');
+ // Unknown group must never silently become all contracts.
+ one("return a.map(m=>m.symbol)};", "else if(scope!=='all')throw Error('Nhóm mã không được hỗ trợ: '+scope);return a.map(m=>m.symbol)};");
+ // Restrict broad ambiguous category labels for crypto contracts. Explicit stock/TradFi classifications remain valid.
+ one("return /^(BABA|APP|PYPL|SPCX|AAPL|IWM|MRK|ACN|AAOI|ASTS|RDDT|AGPU|CXMT|NVDA|MSFT|AMD|SPY|QQQ)$/.test(m.baseAsset||'')||/stock|equity|tradfi|commodity|index|etf|forex|metal|precious|energy/i.test([m.assetType,...(m.subTypes||[])].join(' '))", "const base=String(m.baseAsset||'').toUpperCase(),type=String(m.assetType||'').trim().toUpperCase(),tags=(m.subTypes||[]).map(s=>String(s).trim().toUpperCase());return /^(BABA|APP|PYPL|SPCX|AAPL|IWM|MRK|ACN|AAOI|ASTS|RDDT|AGPU|CXMT|NVDA|MSFT|AMD|SPY|QQQ)$/.test(base)||/^(STOCK|EQUITY|TRADFI|ETF|FOREX|COMMODITY|INDEX|METAL|PRECIOUS METAL|ENERGY)$/.test(type)||tags.some(s=>/^(STOCKS?|EQUIT(Y|IES)|TRADFI|ETF|FOREX|TOKENIZED STOCKS?|TRADITIONAL FINANCE)$/.test(s))");
+ // Main and auxiliary group requests are bounded, including custom groups. Keep original symbol selection logic.
+ one("const raw=await window.vrResolve225('list','',rec.syms.join(' '),300);if(!Array.isArray(raw))throw Error('Danh mục sai định dạng');","const raw=await groupDeadlineR493(()=>window.vrResolve225('list','',rec.syms.join(' '),300));if(!Array.isArray(raw))throw Error('Danh mục sai định dạng');");
+ one("raw=await window.vrResolve225('list','',rec.syms.join(' '),300);raw=checkCustom271(rec,raw).syms}else if(scope==='micro'){const m=await mainMicroResolveR6(micro);","raw=await groupDeadlineR493(()=>window.vrResolve225('list','',rec.syms.join(' '),300));raw=checkCustom271(rec,raw).syms}else if(scope==='micro'){const m=await groupDeadlineR493(()=>mainMicroResolveR6(micro));");
+ one("else raw=await window.vrResolve225(scope,sector,list,25);if(!Array.isArray(raw))throw Error('Danh mục sai');","else raw=await groupDeadlineR493(()=>window.vrResolve225(scope,sector,list,25));if(!Array.isArray(raw))throw Error('Danh mục sai');");
+ // Auxiliary scheduler single-flight per epoch. Discard obsolete group resolutions after Stop/restart.
+ one("async function resolveGroups(){","async function resolveGroups(runEpoch){");
+ one("results.push(...a)}botUniverse274=new Map(Object.entries(config).map(([id,keys])=>","results.push(...a);if(!active||epoch!==runEpoch)return []}if(!active||epoch!==runEpoch)return [];botUniverse274=new Map(Object.entries(config).filter(([id])=>requested274.has(id)).map(([id,keys])=>");
+ one("const universe=await resolveGroups();","const universe=await resolveGroups(id);");
+ one("async function cycle(id){if(!active||id!==epoch)return;","const auxCyclesR494=new Set();async function cycle(id){if(!active||id!==epoch||auxCyclesR494.has(id))return;auxCyclesR494.add(id);try{await cycleBodyR494(id)}finally{auxCyclesR494.delete(id);if(active&&id===epoch&&phase249==='wait'&&[...requested274].some(bot=>canRun274(bot)&&!botUniverse274.has(bot))){clearTimeout(timer);timer=setTimeout(()=>cycle(id),0)}}}async function cycleBodyR494(id){if(!active||id!==epoch)return;");
+ one("return id!=='main'&&ready277&&chosen249.has(id)&&missing276(id).length===0","return id!=='main'&&ready277&&missing276(id).length===0");
+ one("phase==='pending'?'Đang chờ tải nhóm mã':","phase==='pending'?'Đang chờ tải nhóm mã · '+(scanStep251||'xếp lượt'):");
+ one("count?'Lỗi vòng quét · sẽ thử lại':'Chưa có mã hợp lệ / lỗi nguồn'","count?'Lỗi vòng quét · sẽ thử lại: '+(issue251||'xem chi tiết lỗi'):'Chưa có mã hợp lệ / lỗi nguồn: '+(issue251||groupReport||'đang thử lại')");
+ // Status must distinguish actual fresh live data from allocated slots and from auxiliary state.
+ one("window.main07R1?.state().running?'ĐANG CHẠY':'TẮT'","window.main07R1?.state().running?(window.main07R1.state().phase==='NGHỈ API'?'NGHỈ API':window.main07R1.state().active>0?'ĐANG CHẠY':'ĐANG QUÉT'):window.main07R1?.state().phase==='LỖI'?'CẢNH BÁO':'TẮT'");
+ one("!active?'Robot đang dừng':names+' · '","!active?((window.main07R1?.state().running||window.b07AnyActive1323?.())?'BOT 02–06 đang dừng · BOT 01: '+(window.main07R1?.state().running?window.main07R1.state().phase:'TẮT')+' · BOT 07: '+(window.b07Status1320?.()||'TẮT'):'Robot đang dừng'):names+' · '");
+ one("phase=active?phase249:v.sevenAny?'live':'idle'","phase=active?phase249:v.sevenAny||window.main07R1?.state().running?'live':'idle'");
+ one("state.active+'/'+state.total+' mã LIVE'","state.active+'/'+state.allocated+' mã LIVE · '+state.total+' mã danh sách'");
+ // BOT07 result host is a stable sibling of MAIN, not a child of shared results or hidden chart.
+ one("const independent=document.getElementById('vr32results');if(independent)independent.after(d);else (document.getElementById('vr1')||host.parentElement).append(d);","const root494=document.getElementById('vr1'),anchor494=document.getElementById('main07R1Results')||document.getElementById('vr249controls');d.dataset.b1320closed='0';if(root494&&anchor494?.parentNode===root494)anchor494.after(d);else (root494||host.parentElement).append(d);");
+ one("const outside18=dock18();","const outside18=dock18();\n function restore07ResultsR494(){const root=document.getElementById('vr1'),anchor=document.getElementById('main07R1Results')||document.getElementById('vr249controls');if(root&&outside18.parentNode!==root){if(anchor?.parentNode===root)anchor.after(outside18);else root.append(outside18)}return outside18.isConnected}\n const resultStatusR494=document.createElement('small');resultStatusR494.setAttribute('role','status');resultStatusR494.style.cssText='display:block;color:#a8e4c5;margin:4px 0';outside18.querySelector('[data-out18]').before(resultStatusR494);for(const sym of ['BTCUSDT','ETHUSDT','XAUUSDT']){const row=document.createElement('section');row.dataset.pane18=sym;row.textContent=sym+' · Chờ dữ liệu đầu tiên';outside18.querySelector('[data-out18]').append(row)}");
+ one("function tick(){if(!alive())return;const now=Date.now();for(const st of states){try{","function tick(){if(!alive())return;restore07ResultsR494();const now=Date.now();const lines=states.map(st=>{const sym=st.p.symbol.value,at=st.priceLive?.at||0;return sym.replace(/USDT$/,'')+': '+(!st.selected.length?'TẮT':!['loading','reading','watch'].includes(st.phase)?'TẠM DỪNG':st.priceLive?.sym===sym&&now-at<=20000?'LIVE '+new Date(at).toLocaleTimeString():'CHỜ LIVE')});const text=lines.join(' · ');if(resultStatusR494.textContent!==text)resultStatusR494.textContent=text;for(const st of states){try{");
+ one("if(n>0&&n===enabled)return states.some(st=>st.phase==='loading')?'ĐANG QUÉT':'ĐANG CHẠY';","if(n>0&&n===enabled)return states.some(st=>st.selected.length&&(['loading'].includes(st.phase)||st.priceLive?.sym!==st.p.symbol.value||Date.now()-(st.priceLive?.at||0)>20000))?'ĐANG QUÉT':'ĐANG CHẠY';");
+ one("try{out.dataset.b1320closed=localStorage.getItem('b1320resultClosed')==='1'?'1':'0'}catch{}","if(out.dataset.b1320closed===undefined)try{out.dataset.b1320closed=localStorage.getItem('b1320resultClosed')==='1'?'1':'0'}catch{}");
+ // Provide a way to reopen results on explicit start even if user hid them earlier.
+ one("status.textContent='Đang yêu cầu chạy 07 · chờ xác nhận'","status.textContent='Đang yêu cầu chạy 07 · chờ xác nhận';const result494=document.getElementById('bot07Outside18');if(result494?.dataset.b1320closed==='1'){result494.dataset.b1320closed='0';const btn494=result494.querySelector('.b1320hide');if(btn494)btn494.textContent='ẨN BOT 07';try{localStorage.setItem('b1320resultClosed','0')}catch{}}");
+ return html+'<style id="r494System">html body #vr1>#bot07Outside18{display:block!important;position:relative!important;visibility:visible!important;grid-column:1/-1!important;min-width:0;max-width:100%;box-sizing:border-box}html body #bot07Outside18[data-b1320closed="0"] [data-out18]{display:block!important;min-height:140px;overflow:auto!important}</style>';
+}
+
 function applyResultsR493(html){
  const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R493 marker '+a.slice(0,100)+' count '+(html.split(a).length-1));html=html.replace(a,()=>b)};
  html=html.replaceAll('VIET ROBOT · ENTRY V4.9.2','VIET ROBOT · ENTRY V4.9.3');
@@ -562,6 +597,6 @@ export function applyFastR11(html){
  p=p.replaceAll('Telegram tổng TẮT / thiếu cấu hình','Telegram 07 riêng TẮT / thiếu cấu hình');
  html=html.slice(0,start)+p+html.slice(end);
  }
- return applyResultsR493(applyIndependentR492(applySplitResultsR491(applyStableR49(applyMainTelegramR481(applyTouchR48(applyCompactR47(applyRowsR46(applySOSR45(applySideFramesR44(html))))))))));
+ return applySystemR494(applyResultsR493(applyIndependentR492(applySplitResultsR491(applyStableR49(applyMainTelegramR481(applyTouchR48(applyCompactR47(applyRowsR46(applySOSR45(applySideFramesR44(html)))))))))));
 }
 export {entryDistanceR4,moneyFlowRadarR11,radarViewR11,radarSessionR2,adaptiveMetricsR2,fastTradeR11,fastPriorityR11,fastNextR11};
