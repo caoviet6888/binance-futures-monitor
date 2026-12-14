@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {tradfi52Engine,applyTradfi52R1} from './tradfi52-r1.mjs';
-import {radarIdentity09} from './worker.mjs';
+import {radarIdentity09,normalizeRelay09,configIssues09} from './worker.mjs';
 const E=tradfi52Engine(),now=Date.UTC(2026,11,14,12),end=Math.floor(now/E.DAY)*E.DAY;
 const rows=Array.from({length:364},(_,i)=>[end-(364-i)*E.DAY,100,120,80,100,10,0,0,0,6]);
 assert.equal(E.universe({symbols:[{symbol:'AAPLUSDT',status:'TRADING',quoteAsset:'USDT',contractType:'TRADIFI_PERPETUAL'},{symbol:'BTCUSDT',status:'TRADING',quoteAsset:'USDT',contractType:'PERPETUAL'}]}).length,1);
@@ -257,3 +257,15 @@ const athText='AAPLUSDT · BOT 09 · ATH/ATL\nNEAR HIGH\nFutures LIVE: 118';
 assert.deepEqual(radarIdentity09({id,text:athText}),{kind:'entry',key:id});
 assert.equal(radarIdentity09({id,text:athText.replace('NEAR HIGH','BREAK LOW')}),null);
 console.log('BOT09 R3.3 ATH/ATL Telegram format passed');
+
+
+{
+ const k='a'.repeat(64),env09={BOT09_TELEGRAM_TOKEN:'123456:'+ 'b'.repeat(35),BOT09_TELEGRAM_CHAT_ID:'12345',BOT09_RELAY_KEY:' \r\n'+k+'\n\t'};
+ assert.equal(normalizeRelay09(env09.BOT09_RELAY_KEY),k);
+ assert.deepEqual(configIssues09(env09),[]);
+ assert.equal(configIssues09({...env09,BOT09_RELAY_KEY:k.slice(0,31)+' '+k.slice(31)}).length,1);
+ assert.equal(configIssues09({...env09,BOT09_RELAY_KEY:k.slice(1)}).length,1);
+ assert.equal(configIssues09({...env09,BOT09_RELAY_KEY:' '+ 'z'.repeat(64)}).length,1);
+ assert.equal(configIssues09({...env09,BOT09_RELAY_KEY:undefined}).length,1);
+ assert.equal(configIssues09({...env09,BOT09_TELEGRAM_TOKEN:' '+env09.BOT09_TELEGRAM_TOKEN}).length,1);
+}
