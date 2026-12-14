@@ -25,6 +25,7 @@ try{
  await page.locator('#vrPcToolbarR112').waitFor({state:'visible'});
  await page.locator('#vr249controls').waitFor({state:'visible'});
  await page.locator('#autoTradeR1').waitFor({state:'visible'});
+ const chart=page.locator('#master07entry:not([hidden]):not(.b07hidden19)');await chart.waitFor({state:'visible'});await chart.locator('canvas').first().waitFor({state:'visible'});
  await page.waitForTimeout(1500);
  const samples=[];for(let i=0;i<8;i++){samples.push(await page.evaluate(()=>{const e=document.querySelector('#vrPcToolbarR112 [data-pc-action=left]'),r=e.getBoundingClientRect(),top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {rect:[r.x,r.y,r.width,r.height],root:getComputedStyle(document.getElementById('vr1')).display,legacy:!!document.querySelector('#radarChartHost20 .mc36'),hit:top?.closest('button')?.textContent,scrollY:window.scrollY}}));await page.waitForTimeout(180)}console.log('PC input geometry',JSON.stringify(samples));assert(samples.every(x=>x.rect[2]>0&&x.rect[3]>0&&!x.legacy));
  console.log('PC visible: toolbar, seven bots, trade. Browser errors so far:',JSON.stringify(errors));
@@ -39,8 +40,8 @@ try{
  await rail.click();assert.equal(await page.locator('#autoTradeR1').isVisible(),true);
  await click('focus');assert.equal(await root.getAttribute('data-pc-left'),'0');assert.equal(await root.getAttribute('data-pc-right'),'0');
  await page.locator('[data-pc-rail="left"]').click();await rail.click();assert.equal(await root.getAttribute('data-pc-left'),'1');assert.equal(await root.getAttribute('data-pc-right'),'1');
- await click('main');assert.equal(await root.getAttribute('data-pc-view'),'main');
- await click('aux');assert.equal(await root.getAttribute('data-pc-view'),'aux');
+ await click('main');assert.equal(await root.getAttribute('data-pc-view'),'main');assert.equal(await chart.isVisible(),true);
+ await click('aux');assert.equal(await root.getAttribute('data-pc-view'),'aux');assert.equal(await chart.isVisible(),true);
  await page.locator('#vrPcToolbarR112 select').selectOption('chart');assert.equal(await root.getAttribute('data-pc-width'),'chart');
  const nav=page.locator('#vrPcBotNavR14');await nav.waitFor({state:'visible'});assert.equal(await nav.locator('[data-pc-bot]').count(),8);
  for(const id of ['01','02','03','04','05','06','07','08']){
@@ -62,7 +63,7 @@ try{
  await dialog.waitFor({state:'hidden'});
  await click('main');assert.equal(await root.getAttribute('data-pc-view'),'main');
  await click('chart');await page.locator('#master07entry:not([hidden]):not(.b07hidden19)').waitFor({state:'visible'});
- await click('hide');assert.equal(await root.getAttribute('data-pc-view'),'main');
+ await click('main');assert.equal(await chart.isVisible(),true);await click('results07');assert.equal(await chart.isVisible(),true);await click('chart');await click('hide');assert.equal(await root.getAttribute('data-pc-view'),'main');assert.equal(await chart.isVisible(),false);
  await click('results07');assert.equal(await root.getAttribute('data-pc-view'),'results07');await page.locator('#bot07Outside18').waitFor({state:'visible'});
  console.log('PASS: actual desktop pointer clicks, width select, original controls, lock/unlock, V190 view, BOT07 results; external network blocked; no live orders or Telegram.');
 }catch(e){
