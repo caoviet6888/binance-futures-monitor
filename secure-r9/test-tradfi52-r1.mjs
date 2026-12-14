@@ -210,3 +210,21 @@ assert.ok(E.nativeHit({...focusRow,b:e30},focusMap,()=>true,now));
 assert.equal(E.nativeHit({...focusRow,b:{...e30,source:'Twelve Data'},liveRef:true},focusMap,()=>true,now),false);
 
 console.log('BOT09 R3.0 extreme radar checks passed.');
+
+const jobs=[{s:'old',at:3,hit:false},{s:'new',at:0,hit:true},{s:'done',at:5,hit:true},{s:'other',at:0,hit:false}];
+assert.deepEqual(E.priorityOrder(jobs,x=>x.hit,x=>x.at).map(x=>x.s),['new','done','other','old']);
+const ca={key:E.analysisKey(e30,'15m'),at:now-1000};
+assert.ok(E.analysisFresh(ca,e30,'15m',now));
+assert.equal(E.analysisFresh(ca,e30,'5m',now),false);
+assert.equal(E.analysisFresh(ca,{...e30,low:79},'15m',now),false);
+assert.equal(E.analysisFresh({...ca,at:now-90000},e30,'15m',now),false);
+const zl={side:'LOW',level:80,fresh:true,at:now-1000,continuation:true};
+assert.equal(E.zoneStage(zl,79,e30,now),'TIẾP DIỄN QUA MỐC');
+assert.equal(E.zoneStage({...zl,continuation:false},79,e30,now),'VƯỢT MỐC LIVE · CHỜ XÁC NHẬN');
+assert.equal(E.zoneStage({...zl,sweep:true},81,e30,now),'PHÁ GIẢ / LẤY LẠI MỐC');
+assert.equal(E.zoneStage({...zl,confirmed:true},81,e30,now),'PHỤC HỒI / TỪ CHỐI ĐƯỢC CỦNG CỐ');
+assert.equal(E.zoneStage({...zl,at:now-1800001},81,e30,now),'CHƯA ĐỦ XÁC NHẬN');
+assert.equal(E.zoneStage({...zl,level:79},81,e30,now),'CHƯA ĐỦ XÁC NHẬN');
+assert.equal(E.zoneStage({...zl,side:'HIGH',level:120,continuation:true},121,e30,now),'TIẾP DIỄN QUA MỐC');
+
+console.log('BOT09 R3.1 priority and reaction checks passed.');
