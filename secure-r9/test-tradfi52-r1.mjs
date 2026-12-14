@@ -252,3 +252,8 @@ console.log('BOT09 R3.1 priority and reaction checks passed.');
 }
 
 console.log('BOT09 R3.2 full history checks passed');
+
+const athText='AAPLUSDT · BOT 09 · ATH/ATL\nNEAR HIGH\nFutures LIVE: 118';
+assert.deepEqual(radarIdentity09({id,text:athText}),{kind:'entry',key:id});
+assert.equal(radarIdentity09({id,text:athText.replace('NEAR HIGH','BREAK LOW')}),null);
+console.log('BOT09 R3.3 ATH/ATL Telegram format passed');

@@ -35,7 +35,7 @@ export function tradeIdentityR14(data){
 }
 export function radarIdentity09(data){
  const id=String(data?.id||''),m=/^bot09(?:stock)?:([A-Z0-9_]{2,30}USDT):((?:NEAR|TOUCH|BREAK|REJECT|FALSE_BREAK|RECOVER)_(?:HIGH|LOW)):([0-9][0-9.eE+-]*)$/.exec(id),text=String(data?.text||'');
- if(!m||!Number.isFinite(Number(m[3]))||Number(m[3])<=0||!text.startsWith(m[1]+' · BOT 09 · TRADFI 52W\n'+m[2].replaceAll('_',' ')+'\n')||text.length>1500||id.startsWith('bot09stock:')&&!text.includes('\nCỔ PHIẾU Binance: '))return null;
+ if(!m||!Number.isFinite(Number(m[3]))||Number(m[3])<=0||!['ATH/ATL','TRADFI 52W'].some(title=>text.startsWith(m[1]+' · BOT 09 · '+title+'\n'+m[2].replaceAll('_',' ')+'\n'))||text.length>1500||id.startsWith('bot09stock:')&&!text.includes('\nCỔ PHIẾU Binance: '))return null;
  return {kind:'entry',key:id};
 }
 export function signalIdentity(data){
@@ -80,13 +80,39 @@ async function privateRelay07(env,key,body){
  }catch(e){const kind=e?.name==='TypeError'?'TYPE':e?.name==='TimeoutError'||e?.name==='AbortError'?'TIMEOUT':'RUNTIME';return json({ok:false,code:'TG07_'+kind,error:'Telegram 07 lỗi kết nối '+kind+' · chưa xác định kết quả'},502)}
 }
 
+function configIssues09(env){
+ const checks=[['BOT09_TELEGRAM_TOKEN',/^[0-9]{5,20}:[A-Za-z0-9_-]{20,100}$/],['BOT09_TELEGRAM_CHAT_ID',/^-?[0-9]{1,20}$/],['BOT09_RELAY_KEY',/^[a-f0-9]{64}$/i]];
+ return checks.flatMap(([name,pattern])=>{
+  const v=env[name];
+  if(typeof v!=='string'||!v.trim())return [name+': thiếu hoặc rỗng'];
+  if(v!==v.trim())return [name+': thừa khoảng trắng đầu/cuối'];
+  if(!pattern.test(v))return [name+': sai định dạng'];
+  return [];
+ });
+}
+function configured09(env){return configIssues09(env).length===0}
+function valid09(data){return String(data?.id||'').startsWith('bot09:')&&!!radarIdentity09(data)}
+async function privateRelay09(env,key,body){
+ if(!configured09(env))return json({ok:false,error:'Telegram 09 chưa có cấu hình Cloudflare'},503);
+ if(!await eq(key,env.BOT09_RELAY_KEY))return json({ok:false,error:'Relay Key 09 không đúng'},401);
+ const data=JSON.parse(body);
+ try{
+  const r=await fetch('https://api.telegram.org/bot'+env.BOT09_TELEGRAM_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:env.BOT09_TELEGRAM_CHAT_ID,text:data.text}),redirect:'manual',signal:AbortSignal.timeout(12000)});
+  if(r.status>=300&&r.status<400)return json({ok:false,code:'TG09_REDIRECT',error:'Telegram 09 trả chuyển hướng HTTP '+r.status+' · đã chặn chuyển hướng để bảo vệ Token'},502);
+  let x;try{x=await r.json()}catch{}
+  if(r.ok&&x?.ok===true)return json({ok:true,message_id:x.result?.message_id??null});
+  const status=[400,401,403,429].includes(r.status)?r.status:502;
+  return json({ok:false,error:'Telegram 09 từ chối / chưa xác định kết quả · HTTP '+r.status},status);
+ }catch(e){const kind=e?.name==='TypeError'?'TYPE':e?.name==='TimeoutError'||e?.name==='AbortError'?'TIMEOUT':'RUNTIME';return json({ok:false,code:'TG09_'+kind,error:'Telegram 09 lỗi kết nối '+kind+' · chưa xác định kết quả'},502)}
+}
+
 export class SignalGuardR121{
  constructor(ctx,env){this.ctx=ctx;this.env=env}
  async fetch(req){
   if(new URL(req.url).pathname==='/bot09-history')return history09(req,this.env,this.ctx.storage);
   const body=await req.text(),data=JSON.parse(body),route=req.headers.get('X-Route-07'),sig=route==='3'?radarIdentity09(data):route==='2'?tradeIdentityR14(data):signalIdentity(data),key=req.headers.get('X-Relay-Key')||'';
   if(!sig||sig.error)return json({ok:false,error:'Invalid signal guard request'},400);
-  const separate=route==='1'||route==='2'||route==='3';if(separate&&((route==='1'&&!String(data.id).startsWith('bot07:'))||!configured07(this.env)||!await eq(key,this.env.BOT07_RELAY_KEY)))return json({ok:false,error:'Invalid Telegram 07 guard request'},403);
+  const separate=route==='1'||route==='2'||route==='3';if(route==='3'){if(!valid09(data)||!configured09(this.env)||!await eq(key,this.env.BOT09_RELAY_KEY))return json({ok:false,error:'Invalid Telegram 09 guard request'},403)}else if(separate&&((route==='1'&&!String(data.id).startsWith('bot07:'))||!configured07(this.env)||!await eq(key,this.env.BOT07_RELAY_KEY)))return json({ok:false,error:'Invalid Telegram 07 guard request'},403);
   const now=Date.now(),ttl=86400000,storage=this.ctx.storage,kind=sig.kind;
   const decision=await storage.transaction(async tx=>{
    const old=await tx.get('state')||{},state={};
@@ -100,7 +126,7 @@ export class SignalGuardR121{
   if(decision==='BUSY')return json({ok:false,error:'Telegram đang xử lý cùng Entry · không gửi trùng'},409);
   if(decision==='UNKNOWN')return json({ok:false,...(route==='2'?{code:'TRADE_UNKNOWN'}:{}),error:'Kết quả gửi trước chưa xác định · tạm khóa Entry để tránh tin trùng'},409);
   await storage.setAlarm(now+ttl);
-  const response=separate?await privateRelay07(this.env,key,body):await forwardRelay(this.env,key,'/relay/alert',body);
+  const response=route==='3'?await privateRelay09(this.env,key,body):separate?await privateRelay07(this.env,key,body):await forwardRelay(this.env,key,'/relay/alert',body);
   let payload;try{payload=await response.clone().json()}catch{}
   await storage.transaction(async tx=>{
    const state=await tx.get('state')||{};
@@ -175,14 +201,20 @@ export default {async fetch(req,env){
   const name=hex(await crypto.subtle.digest('SHA-256',enc.encode('trade14|'+key+'|'+sig.key)));
   return env.SIGNAL_GUARD.get(env.SIGNAL_GUARD.idFromName(name)).fetch(new Request('https://signal-guard.internal/alert',{method:'POST',headers:{'X-Relay-Key':key,'X-Route-07':'2','Content-Type':'application/json'},body}));
  }
-  if(path==='/relay09/alert'){
+  if(['/relay09/status','/relay09/test','/relay09/alert'].includes(path)){
   if(!postOK(req,url))return json({ok:false,error:'Forbidden'},403);
-  const key=req.headers.get('X-Relay-Key')||'';
-  if(!configured07(env)||!env.SIGNAL_GUARD)return json({ok:false,error:'BOT09 Telegram chưa cấu hình'},503);
-  if(!/^[a-f0-9]{64}$/i.test(key)||!await eq(key,env.BOT07_RELAY_KEY)){if(await limited(req,env))return json({ok:false,error:'Quá nhiều lần thử'},429);return json({ok:false,error:'Relay Key không đúng'},401)}
+  const key=req.headers.get('X-Relay-Key')||'',issues=configIssues09(env);
+  if(issues.length)return json({ok:false,code:'TG09_CONFIG',error:'Kiểm tra Secret: '+issues.join(' · ')},503);
+  if(!/^[a-f0-9]{64}$/i.test(key)||!await eq(key,env.BOT09_RELAY_KEY)){if(await limited(req,env))return json({ok:false,error:'Quá nhiều lần thử'},429);return json({ok:false,error:'Relay Key 09 không đúng'},401)}
+  if(path==='/relay09/status')return json({ok:true,route:'BOT09_PRIVATE'});
+  if(path==='/relay09/test'){
+   if(await limited(req,env))return json({ok:false,error:'Quá nhiều tin thử'},429);
+   return privateRelay09(env,key,JSON.stringify({text:'✅ VIET ROBOT · BOT 09 ATH/ATL\nTin kiểm tra kết nối Telegram riêng. Không phải tín hiệu giao dịch.'}));
+  }
+  if(!env.SIGNAL_GUARD)return json({ok:false,error:'Thiếu kho chống trùng BOT09'},503);
   let body,data;try{body=await readBody(req);data=JSON.parse(body)}catch{return json({ok:false,error:'Dữ liệu không hợp lệ'},400)}
-  const sig=radarIdentity09(data);if(!sig)return json({ok:false,error:'Tín hiệu BOT09 không hợp lệ'},400);
-  const name=hex(await crypto.subtle.digest('SHA-256',enc.encode('private09|'+key+'|'+sig.key)));
+  if(!valid09(data))return json({ok:false,error:'Chỉ nhận tín hiệu Futures BOT09 hợp lệ'},400);
+  const sig=radarIdentity09(data),name=hex(await crypto.subtle.digest('SHA-256',enc.encode('private09-v2|'+sig.key)));
   return env.SIGNAL_GUARD.get(env.SIGNAL_GUARD.idFromName(name)).fetch(new Request('https://signal-guard.internal/alert',{method:'POST',headers:{'X-Relay-Key':key,'X-Route-07':'3','Content-Type':'application/json'},body}));
  }
  if(path==='/relay07/status'||path==='/relay07/alert'){
