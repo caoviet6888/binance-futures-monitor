@@ -37,6 +37,15 @@ try{
  await click('main');assert.equal(await root.getAttribute('data-pc-view'),'main');
  await click('aux');assert.equal(await root.getAttribute('data-pc-view'),'aux');
  await page.locator('#vrPcToolbarR112 select').selectOption('chart');assert.equal(await root.getAttribute('data-pc-width'),'chart');
+ const nav=page.locator('#vrPcBotNavR14');await nav.waitFor({state:'visible'});assert.equal(await nav.locator('[data-pc-bot]').count(),8);
+ for(const id of ['01','02','03','04','05','06','07','08']){
+  const button=nav.locator('[data-pc-bot="'+id+'"]');await button.click();assert.equal(await button.getAttribute('aria-expanded'),'true');
+  assert.equal(await page.locator('#vr249controls').getAttribute('data-pc-selected-bot'),id);
+  if(id==='08')assert.equal(await page.locator('#vrPcTradeControlR14').isVisible(),true);
+  else assert.equal(await page.locator('#vr249controls [data-pc-card-visible="1"]').count(),1);
+  assert.equal(await nav.locator('[data-pc-bot]').count(),8);
+ }
+ await nav.locator('[data-pc-bot="01"]').click();
  const fold=page.locator('#vr1321fold'),oldFold=await page.locator('#vr249controls').getAttribute('data-fold1321');
  await fold.click();assert.notEqual(await page.locator('#vr249controls').getAttribute('data-fold1321'),oldFold);await fold.click();
  const frame=page.locator('#autoTradeR1 [data-trade-frame="1m"]');const oldFrame=await frame.getAttribute('aria-pressed');await frame.click();assert.notEqual(await frame.getAttribute('aria-pressed'),oldFrame);await frame.click();
