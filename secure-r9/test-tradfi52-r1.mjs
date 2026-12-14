@@ -84,3 +84,16 @@ assert.equal(E.stockRadar(sr,{...stock,baseAsset:'OTHER'},stocks.get('AAPL'),3,n
 assert.deepEqual(E.stockRadar(sr,stock,{...stocks.get('AAPL'),price:79},3,now).events,['BREAK LOW']);
 assert.equal(mapping09('IBKRUSDT').exchange,'NASDAQ');
 console.log('BOT09 R2.4 public Stocks snapshot, stale/closed/identity gate and stock-level radar passed.');
+
+const merged=E.mergeStocks(stocks,new Map([['NVDA',{symbol:'NVDA',price:120,t:now,received:now}]]),now);
+assert.equal(merged.size,3);assert.equal(E.mergeStocks(merged,new Map(),now+121000).size,0);
+assert.equal(E.mergeStocks(stocks,new Map([['AAPL',{...stocks.get('AAPL'),price:1,t:now-1000}]]),now).get('AAPL').price,101);
+assert.equal(E.sideRank({events:['NEAR LOW'],dl:2,stockHit:{events:['NEAR LOW'],dl:1}},'LOW'),1);
+assert.equal(E.sideRank({events:['NEAR HIGH'],dh:1},'LOW'),Infinity);
+assert.equal(E.sideRank({error:'stale',events:['NEAR LOW'],dl:1},'LOW'),Infinity);
+const bars=Array.from({length:22},(_,i)=>[now-(23-i)*60000,100,105,95,102,10,now-(22-i)*60000,0,0,6]);
+assert.equal(E.reactionSummary(bars,now).direction,'TĂNG');assert.equal(E.reactionSummary(bars,now).cvd,20);assert.equal(E.reactionSummary(bars,now).vol,1);
+assert.equal(mapping09('XLEUSDT').exchange,'NYSE');assert.equal(mapping09('CRMUSDT').official,true);
+assert.ok(radarIdentity09({id:'bot09stock:AAPLUSDT:NEAR_LOW:80',text:'AAPLUSDT · BOT 09 · TRADFI 52W\nNEAR LOW\nCỔ PHIẾU Binance: 81'}));
+assert.equal(radarIdentity09({id:'bot09stock:AAPLUSDT:NEAR_LOW:80',text:'AAPLUSDT · BOT 09 · TRADFI 52W\nNEAR LOW\nLIVE: 81'}),null);
+console.log('BOT09 R2.5 snapshot merge, side ranking, MTF and stock Telegram identity passed.');
