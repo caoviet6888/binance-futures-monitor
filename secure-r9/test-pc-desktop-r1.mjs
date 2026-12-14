@@ -6,6 +6,7 @@ assert.equal(pc,applyPcDesktopR1(mobile));
 assert(pc.startsWith(mobile));assert(!mobile.includes('vrPcDesktopScriptR112'));
 for(const marker of ['#vr249controls','#master07entry','#bot07Outside18','#main07R1Results','#vr32results','#autoTradeR1','min-width:1180px','.b07hidden19','scrollbar-gutter:stable'])assert(pcDesktopCss.includes(marker),marker);
 assert(pc.includes("getElementById('bot07OpenDock')"));assert(pc.includes("getElementById('bot07HideDock')"));
+assert(pc.includes('PC R1.1 · PANEL FIX'));assert(pc.includes('data-pc-view'));assert(pc.includes('data-pc-left'));assert(pc.includes('data-pc-right'));assert(pc.includes('vrPcEmptyR113'));assert(pc.includes("addEventListener('click'"));
 assert(pc.includes('AUTO TRADE R1.12'));assert(pc.includes('labFixedScanLogR111'));
 for(const m of pc.slice(mobile.length).matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi))new Function(m[1]);
 console.log('PC desktop asset preserves complete R1.12 mobile build; presentation-only desktop module and chart controls passed');
