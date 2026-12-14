@@ -28,8 +28,15 @@ const ref=summarizeUnderlying09(payload,mapping09('AAPLUSDT'),now);assert.equal(
 assert.equal(summarizeUnderlying09({...payload,values:stockValues.slice(0,100)},mapping09('AAPLUSDT'),now).ok,false);
 assert.equal(summarizeUnderlying09({...payload,meta:{...payload.meta,currency:'EUR'}},mapping09('AAPLUSDT'),now).ok,false);
 const mem=new Map(),store={get:async k=>mem.get(k),put:async(k,v)=>mem.set(k,v),transaction:async cb=>cb(store)};
-let calls=0;const getMock=async url=>{calls++;assert.equal(url.hostname,'api.twelvedata.com');assert.equal(url.searchParams.get('adjust'),'splits');return new Response(JSON.stringify(payload))};
+let calls=0;const getMock=async (url,opts)=>{calls++;assert.equal(url.hostname,'api.twelvedata.com');assert.equal(url.searchParams.get('adjust'),'splits');assert.equal(url.searchParams.has('apikey'),false);assert.equal(opts.headers.Authorization,'apikey mock');return new Response(JSON.stringify(payload))};
 const req=new Request('https://internal/bot09-history?symbol=AAPLUSDT');assert.equal((await history09(req,{},store,getMock,now)).status,503);
 assert.equal((await (await history09(req,{TWELVE_DATA_API_KEY:'mock'},store,getMock,now)).json()).ok,true);
 assert.equal((await (await history09(req,{TWELVE_DATA_API_KEY:'mock'},store,getMock,now)).json()).ok,true);assert.equal(calls,1);
 console.log('BOT09 R2 mapping, coverage, key guard and cache tests passed.');
+
+const badReq=new Request('https://internal/bot09-history?symbol=MSFTUSDT');
+const bad=await history09(badReq,{TWELVE_DATA_API_KEY:'do-not-display'},store,async()=>new Response(JSON.stringify({code:401,status:'error',message:'do-not-display'}),{status:401}),now);
+assert.equal(bad.status,401);const badText=await bad.text();assert.ok(badText.includes('PROVIDER_401'));assert.ok(!badText.includes('do-not-display'));
+const throttled=await history09(badReq,{TWELVE_DATA_API_KEY:'mock'},store,async()=>new Response(JSON.stringify({code:429}),{status:429}),now);assert.equal(throttled.status,429);
+const malformed=await history09(badReq,{TWELVE_DATA_API_KEY:'mock'},store,async()=>new Response('oops',{status:502}),now);assert.equal(malformed.status,502);assert.equal((await malformed.json()).code,'NON_JSON');
+console.log('BOT09 R2.1 provider diagnostic tests passed.');

@@ -154,7 +154,7 @@ export default {async fetch(req,env){
   const sym=url.searchParams.get('symbol')||'';
   if(!mapped09().includes(sym))return json({ok:false,reason:'Chưa ánh xạ tài sản gốc'},404);
   if(!env.SIGNAL_GUARD)return json({ok:false,reason:'Thiếu kho lịch sử'},503);
-  return env.SIGNAL_GUARD.get(env.SIGNAL_GUARD.idFromName('bot09-history-r2')).fetch(new Request('https://signal-guard.internal/bot09-history?symbol='+encodeURIComponent(sym)));
+  try{return await env.SIGNAL_GUARD.get(env.SIGNAL_GUARD.idFromName('bot09-history-r2')).fetch(new Request('https://signal-guard.internal/bot09-history?symbol='+encodeURIComponent(sym)))}catch{return json({ok:false,code:'HISTORY_STORAGE',reason:'Không truy cập được kho lịch sử BOT09'},502)}
  }
  if(path==='/verify'){
   if(!postOK(req,url))return json({ok:false,error:'Forbidden'},403);
