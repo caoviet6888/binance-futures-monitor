@@ -82,7 +82,7 @@ async function privateRelay07(env,key,body){
  }catch(e){const kind=e?.name==='TypeError'?'TYPE':e?.name==='TimeoutError'||e?.name==='AbortError'?'TIMEOUT':'RUNTIME';return json({ok:false,code:'TG07_'+kind,error:'Telegram 07 lỗi kết nối '+kind+' · chưa xác định kết quả'},502)}
 }
 
-export function normalizeRelay09(value){return typeof value==='string'?value.trim():''}
+export function normalizeRelay09(value){return typeof value==='string'?value.trim().toLowerCase():''}
 export function configIssues09(env){
  const checks=[['BOT09_TELEGRAM_TOKEN',/^[0-9]{5,20}:[A-Za-z0-9_-]{20,100}$/],['BOT09_TELEGRAM_CHAT_ID',/^-?[0-9]{1,20}$/],['BOT09_RELAY_KEY',/^[a-f0-9]{64}$/i]];
  return checks.flatMap(([name,pattern])=>{
@@ -97,7 +97,7 @@ function configured09(env){return configIssues09(env).length===0}
 function valid09(data){return String(data?.id||'').startsWith('bot09:')&&!!radarIdentity09(data)}
 async function privateRelay09(env,key,body){
  if(!configured09(env))return json({ok:false,error:'Telegram 09 chưa có cấu hình Cloudflare'},503);
- if(!await eq(key,normalizeRelay09(env.BOT09_RELAY_KEY)))return json({ok:false,error:'Relay Key 09 không đúng'},401);
+ if(!await eq(normalizeRelay09(key),normalizeRelay09(env.BOT09_RELAY_KEY)))return json({ok:false,error:'Relay Key 09 không đúng'},401);
  const data=JSON.parse(body);
  try{
   const r=await fetch('https://api.telegram.org/bot'+env.BOT09_TELEGRAM_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:env.BOT09_TELEGRAM_CHAT_ID,text:data.text}),redirect:'manual',signal:AbortSignal.timeout(12000)});
@@ -115,7 +115,7 @@ export class SignalGuardR121{
   if(new URL(req.url).pathname==='/bot09-history')return history09(req,this.env,this.ctx.storage);
   const body=await req.text(),data=JSON.parse(body),route=req.headers.get('X-Route-07'),sig=route==='3'?radarIdentity09(data):route==='2'?tradeIdentityR14(data):signalIdentity(data),key=req.headers.get('X-Relay-Key')||'';
   if(!sig||sig.error)return json({ok:false,error:'Invalid signal guard request'},400);
-  const separate=route==='1'||route==='2'||route==='3';if(route==='3'){if(!valid09(data)||!configured09(this.env)||!await eq(key,normalizeRelay09(this.env.BOT09_RELAY_KEY)))return json({ok:false,error:'Invalid Telegram 09 guard request'},403)}else if(separate&&((route==='1'&&!String(data.id).startsWith('bot07:'))||!configured07(this.env)||!await eq(key,this.env.BOT07_RELAY_KEY)))return json({ok:false,error:'Invalid Telegram 07 guard request'},403);
+  const separate=route==='1'||route==='2'||route==='3';if(route==='3'){if(!valid09(data)||!configured09(this.env)||!await eq(normalizeRelay09(key),normalizeRelay09(this.env.BOT09_RELAY_KEY)))return json({ok:false,error:'Invalid Telegram 09 guard request'},403)}else if(separate&&((route==='1'&&!String(data.id).startsWith('bot07:'))||!configured07(this.env)||!await eq(key,this.env.BOT07_RELAY_KEY)))return json({ok:false,error:'Invalid Telegram 07 guard request'},403);
   const now=Date.now(),ttl=86400000,storage=this.ctx.storage,kind=sig.kind;
   const decision=await storage.transaction(async tx=>{
    const old=await tx.get('state')||{},state={};
@@ -208,7 +208,7 @@ export default {async fetch(req,env){
   if(!postOK(req,url))return json({ok:false,error:'Forbidden'},403);
   const key=req.headers.get('X-Relay-Key')||'',issues=configIssues09(env);
   if(issues.length)return json({ok:false,code:'TG09_CONFIG',error:'Kiểm tra Secret: '+issues.join(' · ')},503);
-  if(!/^[a-f0-9]{64}$/i.test(key)||!await eq(key,normalizeRelay09(env.BOT09_RELAY_KEY))){if(await limited(req,env,'bot09-auth'))return json({ok:false,error:'Quá nhiều lần thử'},429);return json({ok:false,error:'Relay Key 09 không đúng'},401)}
+  if(!/^[a-f0-9]{64}$/i.test(key)||!await eq(normalizeRelay09(key),normalizeRelay09(env.BOT09_RELAY_KEY))){if(await limited(req,env,'bot09-auth'))return json({ok:false,error:'Quá nhiều lần thử'},429);return json({ok:false,error:'Relay Key 09 không đúng'},401)}
   if(path==='/relay09/status')return json({ok:true,route:'BOT09_PRIVATE'});
   if(path==='/relay09/test'){
    if(await limited(req,env,'bot09-test'))return json({ok:false,error:'Quá nhiều tin thử'},429,{'Retry-After':'60'});

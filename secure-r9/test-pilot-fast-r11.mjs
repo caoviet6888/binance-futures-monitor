@@ -94,7 +94,15 @@ console.log('R44 five bots directional routing, union, legacy migration and Tele
 
 const private45=pSrc.slice(pSrc.indexOf('function makePrivateRelay07(){'),pSrc.indexOf(' const privateRelay07R4=makePrivateRelay07();'));
 const make45=new Function('localStorage','fetch','AbortController','setTimeout','clearTimeout',private45+';return makePrivateRelay07') ;
-for(const trade of [false,true])for(const sos of [false,true]){const db=new Map([['vrPrivateRelay07.v4','d'.repeat(64)],['vrPrivateRelay07.enabled.v4',trade?'1':'0'],['vrPrivateRelay07.sos.v45',sos?'1':'0']]);const mk=make45({getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)},()=>{throw Error('network not used')},undefined,undefined,undefined);const relay=mk();assert.equal(relay.enabled('trade'),trade);assert.equal(relay.enabled('sos'),sos);assert.equal(relay.enabled('any'),trade||sos);relay.disable('trade');assert.equal(relay.enabled('sos'),sos);assert.equal(relay.enabled('trade'),false)}
+for(const trade of [false,true])for(const sos of [false,true]){
+ const db=new Map([['vrPrivateRelay07.v4','d'.repeat(64)],['vrPrivateRelay07.enabled.v4',trade?'1':'0'],['vrPrivateRelay07.sos.v45',sos?'1':'0']]);
+ const relay=make45({getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v),removeItem:k=>db.delete(k)},async url=>{assert.equal(url,'/relay07/status');return {ok:true,json:async()=>({ok:true})}},class{abort(){}},()=>0,()=>{})();
+ assert.equal(relay.desired('trade'),trade);assert.equal(relay.desired('sos'),sos);
+ assert.equal(relay.enabled('any'),false);
+ await relay.verify();
+ assert.equal(relay.enabled('trade'),trade);assert.equal(relay.enabled('sos'),sos);assert.equal(relay.enabled('any'),trade||sos);
+ relay.disable('trade');assert.equal(relay.enabled('sos'),sos);assert.equal(relay.enabled('trade'),false);
+}
 const main45=pSrc.slice(pSrc.indexOf('function mainKindR45'),pSrc.indexOf('function tgStatusR3'));
 for(const trade of [false,true])for(const sos of [false,true]){const check=new Function('ui',main45+';return mainKindR45')({querySelector:s=>({checked:s==='[data-main-sos45]'?sos:trade})});assert.equal(check('trade'),trade);assert.equal(check('entry'),trade);assert.equal(check('plan'),trade);assert.equal(check('sos'),sos)}
 assert.ok(pSrc.includes("!tgSelected07(st,a.kind==='sos'?'sos':'trade')"));assert.ok(pSrc.includes('!mainKindR45(a.kind)||!alertValidR4'));assert.ok(html.includes('mainTradeGateR45()&&!wasSent237'));assert.ok(html.includes("window.bot07Relay18.send(first[0],first[1].body)"));assert.ok(pSrc.includes("privateRelay07R4.send(id,a.body)"));

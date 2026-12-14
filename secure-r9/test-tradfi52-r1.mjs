@@ -319,3 +319,7 @@ console.log('BOT09 R3.4 scenarios, alerts and remembered key validation passed')
  assert.notEqual(rateKey(req,'bot09-test'),rateKey(req,'bot09-auth'));
  assert.notEqual(rateKey(req),rateKey(req,'bot09-auth'));
 }
+
+assert.equal(normalizeRelay09('  '+ 'AB'.repeat(32)+'\n'),'ab'.repeat(32));
+assert.equal(E.relayKey09('AB'.repeat(32)),'ab'.repeat(32));
+assert.equal(E.relayKey09('AB'.repeat(31)+'ZZ'),'');
