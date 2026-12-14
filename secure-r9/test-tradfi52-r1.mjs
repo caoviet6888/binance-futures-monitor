@@ -130,3 +130,23 @@ assert.equal(E.smartReaction({'1m':frame},now).ok,false);
 assert.equal(E.smartReaction(Object.fromEntries(Object.keys(frames).map(tf=>[tf,{...frame,at:now-86400000}])),now).ok,false);
 assert.equal(E.smartReaction(Object.fromEntries(Object.keys(frames).map(tf=>[tf,{...frame,vol:0}])),now).ok,false);
 console.log('BOT09 R2.6 futures-only universe, ranking, stale data and convergence passed.');
+
+const zt=60000;
+const zoneBars=Array.from({length:20},(_,i)=>[now-(21-i)*zt,81,82,80.5,81,10,now-(20-i)*zt,0,0,5]);
+const sweep=[now-2*zt,80.5,81,79.8,80.9,20,now-zt,0,0,7];
+const zbase=[...zoneBars.slice(0,-1),sweep];
+const zlow=E.zoneReaction(zbase,b,'LOW',80.9,3,zt,now);
+assert.equal(zlow.stage,'RÚT RÂU / LẤY LẠI MỐC');assert.ok(zlow.absorption);assert.equal(zlow.confirmed,false);
+const after=[now-zt,80.9,81.6,80.7,81.5,20,now,0,0,14];
+const zfollow=E.zoneReaction([...zbase.slice(1),after],b,'LOW',81.5,3,zt,now+1);
+assert.equal(zfollow.confirmed,true);assert.equal(zfollow.stage,'PHẢN ỨNG ĐƯỢC CỦNG CỐ');
+const below1=[now-3*zt,80.2,80.3,79,79.5,12,now-2*zt,0,0,3],below2=[now-2*zt,79.5,79.8,78.8,79.1,12,now-zt,0,0,3];
+assert.ok(E.zoneReaction([...zoneBars.slice(0,-2),below1,below2],b,'LOW',79.1,3,zt,now).continuation);
+assert.equal(E.zoneReaction(zbase.slice(-2),b,'LOW',80.9,3,zt,now).fresh,false);
+assert.equal(E.zoneReaction(zbase,b,'LOW',80.9,3,zt,now+4*zt).fresh,false);
+assert.equal(E.zoneReaction(zbase,b,'LOW',90,3,zt,now),null);
+assert.ok(E.zoneOpinion({...focusRow,zones:[{...zlow,tf:'1m'}]},null,'1m',now).includes('chưa xác nhận đảo chiều'));
+assert.ok(E.zoneOpinion({...focusRow,reference:true},null,'1m',now).startsWith('Chưa có'));
+for(const symbol of ['AMD','QCOM','USAR','LITE','ORCL','DIS','UBER','CSCO','HD','INTC','HOOD'])assert.ok(mapping09(symbol+'USDT').official);
+
+console.log('BOT09 R2.7 reaction and mappings passed.');

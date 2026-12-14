@@ -1,5 +1,5 @@
 // R2: conservative US-listed mapping. Do not infer unknown symbols.
-const NASDAQ='AAPL MSFT NVDA TSLA AMZN GOOG GOOGL META AMD AVGO INTC QCOM MU AMAT LRCX ASML ADI KLAC ARM PLTR COIN MSTR HOOD APP NFLX ADBE CRWD PANW SNPS CDNS AMGN GILD REGN VRTX MRNA PEP COST SBUX MDLZ PYPL ABNB ROKU SOFI RIVN LCID SMCI MAR BKNG MELI JD BIDU PDD TCOM NTES BILI IQ ZS DDOG TEAM OKTA MDB DOCU AFRM UPST ALAB AAOI AKAM CRDO MRVL ON WDC STX SNDK BNTX GTLB NVDL IBIT IBKR ASTS AXTI DJT IREN ONDS AMDL DUOL INTU ISRG TXN WMT'.split(' ');
+const NASDAQ='AAPL MSFT NVDA TSLA AMZN GOOG GOOGL META AMD AVGO INTC QCOM MU AMAT LRCX ASML ADI KLAC ARM PLTR COIN MSTR HOOD APP NFLX ADBE CRWD PANW SNPS CDNS AMGN GILD REGN VRTX MRNA PEP COST SBUX MDLZ PYPL ABNB ROKU SOFI RIVN LCID SMCI MAR BKNG MELI JD BIDU PDD TCOM NTES BILI IQ ZS DDOG TEAM OKTA MDB DOCU AFRM UPST ALAB AAOI AKAM CRDO MRVL ON WDC STX SNDK BNTX GTLB NVDL IBIT IBKR ASTS AXTI DJT IREN ONDS AMDL DUOL INTU ISRG TXN WMT USAR LITE CSCO'.split(' ');
 const NYSE='ABBV ACN BABA BA BAC C CAT CVX DIS DELL EBAY EQT F GM GS HD IBM JNJ JPM KO LLY MA MCD MRK NKE ORCL PFE PG RTX T TM UBER UNH V VZ XOM AMC CRM NOW SPOT TSM SAP NVO NIO SHOP NET RBLX CRCL CCJ ETN RDDT HIMS GLW MDT ABT BLK BX DHR MS SCHW SNOW WFC'.split(' ');
 const ETF='SPY IWM DIA VOO VTI EFA EEM EWJ EWT EWY EWZ GLD SLV USO UNG XLE XLF XLK XLU XLY XLP XLV XLI XLB XLC XLRE ARTY TSLL ARKK IEFA JEPI SCHD TLT VEA VUG VWO'.split(' ');
 const NASDAQ_ETF='QQQ QQQM TQQQ SQQQ SOXX JEPQ SMH'.split(' ');
@@ -9,7 +9,7 @@ for(const [list,exchange,type] of [[NASDAQ,'NASDAQ','stock'],[NYSE,'NYSE','stock
 // Candidate symbol mapping alone never authorizes LIVE cross-source alerts.
 // XLE is catalogued under NYSE by Twelve Data; keep its identity separate from other listings.
 MAP.set('XLEUSDT',{symbol:'XLE',exchange:'NYSE',type:'etf'});
-const VERIFIED=new Set('MSTR AMZN CRCL COIN PLTR META NVDA GOOGL QQQ SPY AAPL TSM MSFT AVGO BABA TSLA DDOG TEAM MDB ZS GTLB NVDL TSLL SOXX IBIT ARTY CCJ ETN DELL IBM NOW CRM IREN ONDS ADBE GLW STX ASML IBKR MDT JNJ AMDL NIO'.split(' '));
+const VERIFIED=new Set('MSTR AMZN CRCL COIN PLTR META NVDA GOOGL QQQ SPY AAPL TSM MSFT AVGO BABA TSLA DDOG TEAM MDB ZS GTLB NVDL TSLL SOXX IBIT ARTY CCJ ETN DELL IBM NOW CRM IREN ONDS ADBE GLW STX ASML IBKR MDT JNJ AMDL NIO AMD QCOM USAR LITE ORCL DIS UBER CSCO HD INTC HOOD'.split(' '));
 export function mapping09(symbol){const m=MAP.get(symbol);return m?{...m,official:VERIFIED.has(m.symbol)}:null}
 export function verified09(){return [...MAP.keys()].filter(s=>mapping09(s).official)}
 const DAY=86400000;
@@ -53,7 +53,7 @@ export async function history09(request,env,storage,fetcher=(url,opts)=>globalTh
   const code=Number(payload?.code)||r.status;
   if(code===429||r.status===429)return out({ok:false,code:'PROVIDER_429',reason:'Twelve Data: hết hạn mức API'},429);
   if(code===401||r.status===401)return out({ok:false,code:'PROVIDER_401',reason:'Twelve Data: API Key không hợp lệ (401)'},401);
-  if(code===403||r.status===403){const data={ok:false,code:'PROVIDER_403',reason:'Twelve Data: chưa có quyền truy cập mã (403)'};await storage.put(cacheKey,{data,until:now+15*60000});return out(data)}
+  if(code===403||r.status===403){const data={ok:false,code:'PROVIDER_403',reason:'Twelve Data: chưa có quyền truy cập mã (403)'};await storage.put(cacheKey,{data,until:now+12*3600000});return out(data)}
   if(code>=500||r.status>=500)return out({ok:false,code:'PROVIDER_5XX',reason:'Twelve Data: lỗi máy chủ ('+r.status+')'},502);
   if(!r.ok||payload?.status==='error'){const data={ok:false,code:'PROVIDER_'+(Number.isInteger(code)&&code>=400&&code<500?code:'ERROR'),reason:'Twelve Data: yêu cầu bị từ chối ('+(Number.isInteger(code)&&code>=400&&code<500?code:'không rõ')+')'};await storage.put(cacheKey,{data,until:now+(code===404?12*3600000:15*60000)});return out(data)}
   stage='VALIDATION';const data=summarizeUnderlying09(payload,m,now);stage='CACHE';await storage.put(cacheKey,{data,until:now+(data.ok?12*3600000:15*60000)});return out(data);
