@@ -1,0 +1,122 @@
+// BOT09 R1: isolated TradFi 52-week radar. No order execution.
+export function tradfi52Engine(){
+ const DAY=86400000, WINDOW=364*DAY;
+ const valid=n=>Number.isFinite(n)&&n>0;
+ const universe=info=>(Array.isArray(info?.symbols)?info.symbols:[]).filter(s=>s.status==='TRADING'&&s.quoteAsset==='USDT'&&['TRADIFI_PERPETUAL','TRADFI_PERPETUAL'].includes(String(s.contractType||'').toUpperCase())&&/^[A-Z0-9_]{2,30}USDT$/.test(s.symbol));
+ function bounds(rows,now=Date.now()){
+  const end=Math.floor(now/DAY)*DAY,start=end-WINDOW,days=new Map();
+  for(const r of Array.isArray(rows)?rows:[]){if(!Array.isArray(r))continue;const t=Number(r[0]),h=Number(r[2]),l=Number(r[3]),close=Number(r[4]);if(t>=start&&t<end&&t%DAY===0&&valid(h)&&valid(l)&&valid(close)&&h>=close&&close>=l)days.set(t,{h,l});}
+  if(days.size!==364)return {ok:false,count:days.size,start,end};
+  for(let t=start;t<end;t+=DAY)if(!days.has(t))return {ok:false,count:days.size,start,end};
+  const high=Math.max(...Array.from(days.values(),r=>r.h)),low=Math.min(...Array.from(days.values(),r=>r.l));
+  return {ok:true,high,low,count:days.size,start,end};
+ }
+ function classify(price,b,threshold=3,reaction=[]){
+  if(!valid(price)||!b?.ok||!valid(b.high)||!valid(b.low)||b.high<b.low||!(threshold>0&&threshold<=10))return null;
+  const dh=100*(b.high-price)/b.high,dl=100*(price-b.low)/b.low,events=[];
+  if(price>b.high)events.push('BREAK HIGH');else if(dh<=threshold)events.push('NEAR HIGH');
+  if(price<b.low)events.push('BREAK LOW');else if(dl<=threshold)events.push('NEAR LOW');
+  const r=Array.isArray(reaction)?reaction.at(-1):null;
+  if(r&&[r[1],r[2],r[3],r[4]].every(x=>valid(Number(x)))){
+   const o=Number(r[1]),h=Number(r[2]),l=Number(r[3]),c=Number(r[4]);
+   if(h>=b.high&&o<=b.high&&c<b.high&&price<b.high&&dh<=threshold)events.push(h>b.high?'FALSE BREAK HIGH':'REJECT HIGH');
+   if(l<=b.low&&o>=b.low&&c>b.low&&price>b.low&&dl<=threshold)events.push(l<b.low?'FALSE BREAK LOW':'REJECT LOW');
+  }
+  return {dh,dl,events};
+ }
+ function flow(rows){
+  if(!Array.isArray(rows)||!rows.length)return null;
+  const q=rows.map(r=>[Number(r[5]),Number(r[9])]).filter(([v,t])=>Number.isFinite(v)&&Number.isFinite(t)&&v>=0&&t>=0&&t<=v);
+  if(q.length!==rows.length)return null;const v=q.reduce((a,r)=>a+r[0],0),buy=q.reduce((a,r)=>a+r[1],0);
+  return v>0?100*(2*buy-v)/v:null;
+ }
+ return {DAY,WINDOW,universe,bounds,classify,flow};
+}
+export function bot09Browser(engine){
+ 'use strict';
+ const E=engine(), STORE='vrBot09TradFi52R1', SEEN=STORE+'Seen', API='https://fapi.binance.com';
+ const defaults={threshold:3,near:true,breakout:true,reject:true,tf:'1h',telegram:false};
+ let cfg={...defaults},seen={};try{cfg={...cfg,...JSON.parse(localStorage.getItem(STORE)||'{}')};seen=JSON.parse(localStorage.getItem(SEEN)||'{}')||{}}catch{}
+ if(![0.5,1,2,3,5,10].includes(Number(cfg.threshold)))cfg.threshold=3;
+ if(!['1m','5m','15m','1h','4h','1d'].includes(cfg.tf))cfg.tf='1h';
+ const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(cfg));localStorage.setItem(SEEN,JSON.stringify(seen))}catch{}};
+ const root=document.createElement('details');root.id='vrBot09TradFi52';
+ root.innerHTML='<summary>BOT 09 · TRADFI 52W <span data-status>OFF</span></summary><div class="b09controls"><button type="button" data-run>BẬT QUÉT</button><button type="button" data-once>QUÉT 1 LƯỢT</button><label>Ngưỡng <select data-th><option>0.5</option><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select>%</label><label>Phản ứng <select data-tf><option>1m</option><option>5m</option><option>15m</option><option>1h</option><option>4h</option><option>1d</option></select></label><label><input type="checkbox" data-near> Gần đỉnh/đáy</label><label><input type="checkbox" data-breakout> Phá vỡ</label><label><input type="checkbox" data-reject> Từ chối/phá giả</label><label><input type="checkbox" data-telegram> Telegram riêng</label><label>Relay Key 07 (chỉ dùng RAM)<input data-key type="password" autocomplete="off" maxlength="64" placeholder="64 ký tự"></label></div><p data-info>52 tuần = 364 ngày UTC đã đóng, không tính nến ngày hiện tại. Không đặt lệnh.</p><p data-tg></p><div class="b09scroll"><table><thead><tr><th>Mã</th><th>LIVE</th><th>Đỉnh 52W</th><th>Đáy 52W</th><th>Đỉnh/đáy %</th><th>Tín hiệu</th><th>Nguồn / CVD</th></tr></thead><tbody data-body></tbody></table></div>';
+ const $=s=>root.querySelector(s),status=$('[data-status]'),body=$('[data-body]'),info=$('[data-info]'),tg=$('[data-tg]'),run=$('[data-run]');
+ const style=document.createElement('style');style.textContent='#vrBot09TradFi52{box-sizing:border-box;width:100%;grid-column:1/-1;background:#13202b;color:#dce9f5;border:1px solid #46758b;border-radius:8px;padding:8px;font:13px system-ui}#vrBot09TradFi52 summary{cursor:pointer;font-weight:800;color:#9ee5ff;padding:5px}#vrBot09TradFi52 [data-status]{float:right;color:#ffb4a9}#vrBot09TradFi52[data-running="1"] [data-status]{color:#70e9a4}#vrBot09TradFi52 .b09controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#vrBot09TradFi52 button,#vrBot09TradFi52 select,#vrBot09TradFi52 input:not([type=checkbox]){background:#203746;color:#e8f4ff;border:1px solid #597587;border-radius:5px;min-height:32px;max-width:100%}#vrBot09TradFi52[data-running="1"] [data-run]{background:#176347}#vrBot09TradFi52 .b09scroll{overflow:auto;max-height:360px;min-height:140px}#vrBot09TradFi52 table{width:100%;border-collapse:collapse;white-space:nowrap;font:12px system-ui}#vrBot09TradFi52 td,#vrBot09TradFi52 th{padding:5px;border-bottom:1px solid #314650;text-align:left}#vrBot09TradFi52 th{position:sticky;top:0;background:#203746}#vrBot09TradFi52 tr[data-kind=high] td:nth-child(6){color:#ffb0a7}#vrBot09TradFi52 tr[data-kind=low] td:nth-child(6){color:#78e4ae}';
+ document.head.append(style);
+ $('[data-th]').value=String(cfg.threshold);$('[data-tf]').value=cfg.tf;
+ for(const k of ['near','breakout','reject','telegram'])$('[data-'+k+']').checked=!!cfg[k];
+ let running=false,busy=false,timer=0,generation=0,univ=[],univAt=0,abort=null;
+ const history=new Map(),lastRows=new Map(),rowNodes=new Map();
+ const fmt=n=>Number.isFinite(n)?Number(n.toPrecision(8)).toString():'—',pct=n=>Number.isFinite(n)?n.toFixed(2)+'%':'—';
+ for(const k of ['near','breakout','reject','telegram','th','tf'])$('[data-'+k+']').addEventListener('change',()=>{cfg[k==='th'?'threshold':k]=k==='th'?Number($('[data-th]').value):k==='tf'?$('[data-tf]').value:$('[data-'+k+']').checked;save();render()});
+ function mount(){const host=document.querySelector('#vr249controls .vr249grid')||document.getElementById('vr249controls')||document.getElementById('vr295botStatus');if(host&&!root.isConnected)host.append(root)}
+ mount();let tries=0;const wait=setInterval(()=>{mount();if(root.isConnected||++tries>30)clearInterval(wait)},500);
+ async function get(path,params,signal){const u=new URL(path,API);for(const [k,v] of Object.entries(params||{}))u.searchParams.set(k,String(v));const r=await fetch(u,{signal,cache:'no-store'});if(!r.ok)throw Error('Binance HTTP '+r.status);const j=await r.json();if(j?.code<0)throw Error('Binance '+j.code);return j}
+ async function range(s,now,signal){
+  const day=Math.floor(now/E.DAY)*E.DAY,old=history.get(s.symbol);
+  if(old&&old.day===day&&now-old.at<(old.b.ok?3600000:600000))return old.b;
+  const params={interval:'1d',startTime:day-E.WINDOW,endTime:day-1,limit:364};
+  let b=E.bounds(await get('/fapi/v1/klines',{...params,symbol:s.symbol},signal),now);b.source='Binance Futures';
+  if(!b.ok){try{const idx=E.bounds(await get('/fapi/v1/indexPriceKlines',{...params,pair:s.pair||s.symbol},signal),now);if(idx.ok){b={...idx,source:'Binance Index (tham chiếu)'}}else b.indexCount=idx.count}catch(e){if(signal.aborted)throw e;b.indexError=String(e.message||e)}}
+  history.set(s.symbol,{day,at:now,b});return b;
+ }
+ function selected(e){return (e.startsWith('NEAR')&&cfg.near)||(e.startsWith('BREAK')&&cfg.breakout)||((e.startsWith('FALSE')||e.startsWith('REJECT'))&&cfg.reject)}
+ function render(){
+  if(!root.open)return;
+  const sorted=[...lastRows.values()].sort((a,b)=>(a.error?3:a.events?.some(selected)?0:a.b?.ok?1:2)-(b.error?3:b.events?.some(selected)?0:b.b?.ok?1:2)||(Math.min(Math.abs(a.dh??Infinity),Math.abs(a.dl??Infinity))-Math.min(Math.abs(b.dh??Infinity),Math.abs(b.dl??Infinity)))||a.sym.localeCompare(b.sym));
+  const keep=new Set();let prev=null;
+  for(const r of sorted){keep.add(r.sym);let tr=rowNodes.get(r.sym);if(!tr){tr=document.createElement('tr');for(let i=0;i<7;i++)tr.append(document.createElement('td'));rowNodes.set(r.sym,tr)}const ev=(r.events||[]).filter(selected),vals=[r.sym,fmt(r.price),fmt(r.b?.high),fmt(r.b?.low),pct(r.dh)+' / '+pct(r.dl),r.error||(!r.b?.ok?'THIẾU 52W ('+(r.b?.count??0)+'/364)':ev.join(' · ')||'—'),(r.b?.source||'—')+(r.b?.indexError?' · index lỗi':'')+(r.b?.ok?' · CVD '+pct(r.cvd):'')];
+   tr.dataset.kind=ev.some(e=>e.endsWith('LOW'))?'low':ev.some(e=>e.endsWith('HIGH'))?'high':'';
+   vals.forEach((v,i)=>{if(tr.children[i].textContent!==v)tr.children[i].textContent=v});
+   if(!prev){if(body.firstChild!==tr)body.prepend(tr)}else if(prev.nextSibling!==tr)prev.after(tr);prev=tr;
+  }
+  for(const [k,tr] of rowNodes)if(!keep.has(k)){tr.remove();rowNodes.delete(k)}
+ }
+ root.addEventListener('toggle',render);
+ async function notify(r,token,signal){
+  if(!cfg.telegram||!r.b?.ok||r.error||!r.events?.length)return;
+  // Futures and index prices are different instruments: index reference is displayed but not alerted.
+  if(r.b.source!=='Binance Futures')return;
+  const key=$('[data-key]').value.trim();if(!/^[a-f0-9]{64}$/i.test(key)){tg.textContent='Telegram: cần Relay Key 07';return}
+  for(const event of r.events.filter(selected)){
+   if(token!==generation||signal.aborted||!cfg.telegram)return;
+   const kind=event.replaceAll(' ','_'),level=event.endsWith('HIGH')?r.b.high:r.b.low,id='bot09:'+r.sym+':'+kind+':'+String(level);
+   const now=Date.now();if(now-(seen[id]||0)<86400000)continue;
+   const message=r.sym+' · BOT 09 · TRADFI 52W\n'+event+'\nLIVE: '+fmt(r.price)+'\nĐỉnh: '+fmt(r.b.high)+' ('+pct(r.dh)+')\nĐáy: '+fmt(r.b.low)+' ('+pct(r.dl)+')\nCVD '+cfg.tf+': '+pct(r.cvd)+'\nNguồn: Binance Futures · radar, không phải lệnh';
+   try{const res=await fetch('/relay09/alert',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Relay-Key':key},body:JSON.stringify({id,text:message}),signal});const j=await res.json();if(!res.ok||!j.ok)throw Error(j.error||'HTTP '+res.status);seen[id]=now;for(const k of Object.keys(seen))if(now-seen[k]>86400000)delete seen[k];save();tg.textContent='Telegram BOT09: '+(j.duplicate?'đã gửi trước':'đã gửi '+r.sym)}catch(e){tg.textContent='Telegram BOT09: '+String(e.message||e)}
+  }
+ }
+ async function scan(token){
+  if(busy||token!==generation)return;busy=true;abort=new AbortController();const signal=abort.signal, timeout=setTimeout(()=>abort?.abort(),90000);
+  status.textContent='ĐANG QUÉT';
+  try{
+   const now=Date.now();if(!univAt||now-univAt>600000){univ=E.universe(await get('/fapi/v1/exchangeInfo',{},signal));univAt=now}
+   const quotes=await get('/fapi/v2/ticker/price',{},signal);if(!Array.isArray(quotes))throw Error('Ticker không hợp lệ');
+   const q=new Map(quotes.map(x=>[x.symbol,x]));const fresh=new Map();let cursor=0,fail=null;const tf=cfg.tf;
+   async function work(){while(cursor<univ.length&&!signal.aborted&&!fail){const s=univ[cursor++];let row={sym:s.symbol};try{
+    const quote=q.get(s.symbol),price=Number(quote?.price),at=Number(quote?.time);row.price=price;row.b=await range(s,now,signal);
+    if(!Number.isFinite(price)||price<=0||!Number.isFinite(at)||now-at>120000||at>now+10000){row.error='Giá cũ / thiếu LIVE'}
+    else if(row.b.ok){let result=E.classify(price,row.b,Number(cfg.threshold));if(result?.events.length){try{const candles=await get('/fapi/v1/klines',{symbol:s.symbol,interval:tf,limit:21},signal);const closed=candles.filter(x=>Number(x[6])<now);row.cvd=E.flow(closed.slice(-20));result=E.classify(price,row.b,Number(cfg.threshold),closed)}catch(e){if(signal.aborted)throw e;if(/HTTP (418|429)/.test(String(e.message)))throw e;row.reactionError=true}}Object.assign(row,result)}
+   }catch(e){if(signal.aborted)return;row.error=String(e.message||e);if(/HTTP (418|429)/.test(row.error))fail=row.error}fresh.set(s.symbol,row)}}
+   await Promise.all([work(),work(),work()]);if(signal.aborted||token!==generation)return;
+   if(fail)throw Error(fail+' · tạm dừng 2 phút');
+   lastRows.clear();for(const [k,v] of fresh)lastRows.set(k,v);render();
+   const good=[...fresh.values()].filter(r=>r.b?.ok&&!r.error).length, hits=[...fresh.values()].filter(r=>r.events?.some(selected)).length;
+   info.textContent='TradFi '+univ.length+' · đủ 52W & giá mới '+good+' · tín hiệu '+hits+' · '+new Date().toLocaleTimeString()+' · 364 ngày UTC đã đóng; index chỉ tham chiếu.';
+   status.textContent=running?'ON':'OFF';for(const r of fresh.values()){if(signal.aborted||token!==generation)break;await notify(r,token,signal)}
+  }catch(e){if(token===generation){info.textContent='Lỗi quét: '+String(e.message||e);status.textContent='LỖI';if(/418|429/.test(String(e.message)))backoff=120000}}
+  finally{clearTimeout(timeout);busy=false;abort=null;if(running&&token===generation)schedule(token)}
+ }
+ let backoff=0;
+ function schedule(token){clearTimeout(timer);timer=setTimeout(()=>{backoff=0;void scan(token)},backoff||30000)}
+ run.onclick=()=>{running=!running;generation++;clearTimeout(timer);if(!running)abort?.abort();root.dataset.running=running?'1':'0';run.textContent=running?'DỪNG QUÉT':'BẬT QUÉT';status.textContent=running?'ON':'OFF';if(running){const t=generation;if(busy)schedule(t);else void scan(t)}};
+ $('[data-once]').onclick=()=>{if(!busy){clearTimeout(timer);void scan(generation)}};
+}
+export function applyTradfi52R1(html){
+ if(!html.includes('vr249controls'))throw Error('BOT09 dashboard anchor missing');
+ if(html.includes('id="bot09Tradfi52R1"'))throw Error('Duplicate BOT09');
+ const js='('+bot09Browser.toString()+')('+tradfi52Engine.toString()+');';new Function(js);
+ return html+'<script id="bot09Tradfi52R1">'+js+'</script>';
+}

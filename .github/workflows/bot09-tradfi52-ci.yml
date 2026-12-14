@@ -1,0 +1,28 @@
+name: BOT09 isolated CI (no production deployment)
+on:
+  push:
+    branches: [r112-tradfi52-bot09]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.ref == 'refs/heads/r112-tradfi52-bot09'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check secure-r9/tradfi52-r1.mjs
+          node --check secure-r9/worker.mjs
+          node secure-r9/test-tradfi52-r1.mjs
+          node secure-r9/test.mjs
+          node secure-r9/build.mjs
+          node secure-r9/test-pilot-telegram-fix.mjs
+          node secure-r9/test-pilot-fast-r11.mjs
+          node secure-r9/test-telegram-4911.mjs
+          node secure-r9/test-auto-trade-r1.mjs
