@@ -54,7 +54,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npx --yes wrangler@4.162.0 secret list --config secure-r9/wrangler.jsonc --format json | node -e 'const a=JSON.parse(require("fs").readFileSync(0,"utf8"));const needed=["APP_PASSWORD","APP_SESSION_KEY","BOT07_RELAY_KEY","BOT07_TELEGRAM_TOKEN","BOT07_TELEGRAM_CHAT_ID"];const missing=needed.filter(n=>!a.some(x=>x.name===n&&x.type==="secret_text"));if(missing.length){console.log("::warning::Worker published; configure missing names in Cloudflare dashboard: "+missing.join(", "));}else{console.log("All five Worker secret names are present.")}'
+          npx --yes wrangler@4.162.0 secret list --config secure-r9/wrangler.jsonc --format json | node -e 'const a=JSON.parse(require("fs").readFileSync(0,"utf8"));const needed=["APP_PASSWORD","APP_SESSION_KEY","BOT07_RELAY_KEY","BOT07_TELEGRAM_TOKEN","BOT07_TELEGRAM_CHAT_ID","BOT09_RELAY_KEY","BOT09_TELEGRAM_TOKEN","BOT09_TELEGRAM_CHAT_ID"];const missing=needed.filter(n=>!a.some(x=>x.name===n&&x.type==="secret_text"));if(missing.length){console.log("::warning::Worker published; configure missing names in Cloudflare dashboard: "+missing.join(", "));}else{console.log("All required BOT07/BOT09 and login secret names are present.")}'
       - name: Verify protected public entry point
         shell: bash
         run: |
