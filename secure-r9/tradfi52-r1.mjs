@@ -48,7 +48,7 @@ export function bot09Browser(engine){
  $('[data-view]').value=['hits','valid','all'].includes(cfg.view)?cfg.view:'hits';$('[data-view]').onchange=()=>{cfg.view=$('[data-view]').value;save();render()};$('[data-th]').value=String(cfg.threshold);$('[data-tf]').value=cfg.tf;
  for(const k of ['nearHigh','nearLow','breakout','reject','telegram'])$('[data-'+k.toLowerCase()+']').checked=!!cfg[k];
  let running=false,busy=false,timer=0,generation=0,univ=[],univAt=0,abort=null;
- const history=new Map(),lastRows=new Map(),rowNodes=new Map(),external=new Map();let externalBusy=false,externalTimer=0,mapped=new Set(),externalReady=false;const source=$('[data-source]');
+ const history=new Map(),lastRows=new Map(),rowNodes=new Map(),external=new Map();let externalBusy=false,externalTimer=0,mapped=new Set(),externalReady=false,manualExternal=false;const source=$('[data-source]');
  const fmt=n=>Number.isFinite(n)?Number(n.toPrecision(8)).toString():'—',pct=n=>Number.isFinite(n)?n.toFixed(2)+'%':'—';
  for(const k of ['nearHigh','nearLow','breakout','reject','telegram','th','tf'])$('[data-'+k.toLowerCase()+']').addEventListener('change',()=>{cfg[k==='th'?'threshold':k]=k==='th'?Number($('[data-th]').value):k==='tf'?$('[data-tf]').value:$('[data-'+k.toLowerCase()+']').checked;save();render()});
  function mount(){const host=document.querySelector('#vr249controls .vr249grid')||document.getElementById('vr249controls')||document.getElementById('vr295botStatus');if(host&&!root.isConnected)host.append(root)}
@@ -64,8 +64,8 @@ export function bot09Browser(engine){
  }
  function selected(e){return (e==='NEAR HIGH'&&cfg.nearHigh)||(e==='NEAR LOW'&&cfg.nearLow)||(e.startsWith('BREAK')&&cfg.breakout)||((e.startsWith('FALSE')||e.startsWith('REJECT'))&&cfg.reject)}
  function effective(r){
-  if(r.b?.ok)return r;const x=external.get(r.sym);
-  if(!x?.ok)return {...r,externalReason:x?.reason||''};
+  if(r.b?.ok&&!r.error){const q=E.classify(r.price,r.b,Number(cfg.threshold));return {...r,dh:q?.dh,dl:q?.dl,events:[...(q?.events||[]),...(r.events||[]).filter(e=>e.startsWith('FALSE')||e.startsWith('REJECT'))]}}const x=external.get(r.sym);
+  if(!x?.ok||Date.now()-(x.at||0)>24*3600000)return {...r,externalReason:x?.reason||''};
   const q=E.classify(x.price,x,Number(cfg.threshold));
   return {...r,b:x,price:x.price,error:null,events:q?.events||[],dh:q?.dh,dl:q?.dl,reference:true};
  }
@@ -77,25 +77,25 @@ export function bot09Browser(engine){
   for(const r of rows){keep.add(r.sym);let tr=rowNodes.get(r.sym);if(!tr){tr=document.createElement('details');tr.className='b09row';tr.append(document.createElement('summary'),document.createElement('p'));rowNodes.set(r.sym,tr)}
    const ev=(r.events||[]).filter(selected),sig=r.error||(!r.b?.ok?'THIẾU 52W '+(r.b?.count??0)+'/364':ev.join(' · ')||'Giữa biên');
    const label=r.sym+'  ·  '+(r.reference?'TC · ':'')+sig+(r.b?.ok?' · '+pct(Math.min(Math.abs(r.dh??Infinity),Math.abs(r.dl??Infinity))):'');
-   const detail='Futures LIVE: '+fmt(r.futuresPrice)+'\n'+(r.reference?'Đóng cửa tài sản gốc '+r.b.asOf:'Giá so sánh')+': '+fmt(r.price)+'\nĐỉnh: '+fmt(r.b?.high)+' ('+pct(r.dh)+')\nĐáy: '+fmt(r.b?.low)+' ('+pct(r.dl)+')\nNguồn: '+(r.b?.source||'—')+(r.externalReason?' · '+r.externalReason:'')+'\nCVD: '+pct(r.cvd)+(Number.isFinite(r.volRatio)?' · Vol x'+r.volRatio.toFixed(2):'')+(r.reference?'\nTC: tham chiếu theo đóng cửa; không phải tín hiệu LIVE.':'');
+   const detail='Futures (giá lúc quét): '+fmt(r.futuresPrice)+'\n'+(r.reference?'Đóng cửa tài sản gốc '+r.b.asOf:'Giá so sánh')+': '+fmt(r.price)+'\nĐỉnh: '+fmt(r.b?.high)+' ('+pct(r.dh)+')\nĐáy: '+fmt(r.b?.low)+' ('+pct(r.dl)+')\nNguồn: '+(r.b?.source||'—')+(r.externalReason?' · '+r.externalReason:'')+'\nCVD: '+pct(r.cvd)+(Number.isFinite(r.volRatio)?' · Vol x'+r.volRatio.toFixed(2):'')+(r.reference?'\nTC: tham chiếu theo đóng cửa; không phải tín hiệu LIVE.':'');
    tr.dataset.kind=ev.some(e=>e.endsWith('LOW'))?'low':ev.some(e=>e.endsWith('HIGH'))?'high':'';
    if(tr.children[0].textContent!==label)tr.children[0].textContent=label;if(tr.children[1].textContent!==detail)tr.children[1].textContent=detail;
    if(!prev){if(body.firstChild!==tr)body.prepend(tr)}else if(prev.nextSibling!==tr)prev.after(tr);prev=tr;
   }
   for(const [k,tr] of rowNodes)if(!keep.has(k)){tr.remove();rowNodes.delete(k)}
   if(!rows.length&&!oldEmpty){const empty=document.createElement('p');empty.dataset.empty='1';empty.textContent='Chưa có mã phù hợp. Chọn Tất cả để xem tình trạng dữ liệu.';body.append(empty)}
-  source.textContent=(externalReady?'Nguồn ngoài: '+[...external.values()].filter(x=>x.ok).length+'/'+univ.filter(s=>mapped.has(s.symbol)).length+' mã ánh xạ có dữ liệu':'Nguồn ngoài: cần TWELVE_DATA_API_KEY trong Cloudflare')+' · Tín hiệu '+hits.length+' · đủ 52W '+valid.length+' · TC = giá đóng cửa';
+  source.textContent=(externalReady?'Nguồn ngoài: '+[...external.values()].filter(x=>x.ok).length+'/'+univ.filter(s=>mapped.has(s.symbol)).length+' mã ánh xạ có dữ liệu':'Nguồn ngoài: cần TWELVE_DATA_API_KEY trong Cloudflare')+(externalBusy?' · đang nạp':'')+' · Tín hiệu '+hits.length+' · đủ 52W '+valid.length+' · TC = giá đóng cửa';
  }
  async function externalStatus(){
   try{const r=await fetch('/bot09/history/status',{credentials:'same-origin',cache:'no-store'}),j=await r.json();externalReady=r.ok&&j.configured===true;mapped=new Set(Array.isArray(j.mapped)?j.mapped:[]);render()}catch{externalReady=false;render()}
  }
  async function loadExternal(){
-  if(externalBusy||!externalReady||!univ.length)return;externalBusy=true;
+  externalTimer=0;if(externalBusy||!externalReady||!univ.length)return;externalBusy=true;render();
   try{const now=Date.now(),todo=univ.filter(s=>mapped.has(s.symbol)&&!lastRows.get(s.symbol)?.b?.ok&&(!external.has(s.symbol)||now-(external.get(s.symbol).at||0)>12*3600000)).slice(0,6);
    for(const s of todo){try{const r=await fetch('/bot09/history?symbol='+encodeURIComponent(s.symbol),{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(16000)}),j=await r.json();if(r.status===429)break;if(r.status===503){externalReady=false;break}if(r.status===502)break;external.set(s.symbol,{...j,at:Date.now()});render()}catch{break}}
-  }finally{externalBusy=false;if(running&&externalReady){clearTimeout(externalTimer);externalTimer=setTimeout(()=>void loadExternal(),65000)}}
+  }finally{externalBusy=false;const pending=univ.some(s=>mapped.has(s.symbol)&&!lastRows.get(s.symbol)?.b?.ok&&(!external.has(s.symbol)||Date.now()-(external.get(s.symbol).at||0)>12*3600000));if(!pending)manualExternal=false;if((running||manualExternal)&&externalReady&&pending){clearTimeout(externalTimer);externalTimer=setTimeout(()=>void loadExternal(),65000)}render()}
  }
- $('[data-ext]').onclick=async()=>{await externalStatus();await loadExternal()};
+ $('[data-ext]').onclick=async()=>{manualExternal=true;await externalStatus();await loadExternal()};
  void externalStatus();
  root.addEventListener('toggle',render);
  async function notify(r,token,signal){
@@ -127,14 +127,14 @@ export function bot09Browser(engine){
    if(fail)throw Error(fail+' · tạm dừng 2 phút');
    lastRows.clear();for(const [k,v] of fresh)lastRows.set(k,v);render();if(externalReady&&!externalBusy&&!externalTimer)void loadExternal();
    const good=[...fresh.values()].filter(r=>r.b?.ok&&!r.error).length, hits=[...fresh.values()].filter(r=>r.events?.some(selected)).length;
-   info.textContent='TradFi '+univ.length+' · đủ 52W & giá mới '+good+' · tín hiệu '+hits+' · '+new Date().toLocaleTimeString()+' · 364 ngày UTC đã đóng; index chỉ tham chiếu.';
+   info.textContent='TradFi '+univ.length+' · đủ 52W & giá mới '+good+' · tín hiệu '+hits+' · '+new Date().toLocaleTimeString()+' · Futures 364 ngày UTC; xem thống kê nguồn ngoài bên dưới.';
    status.textContent=running?'ON':'OFF';for(const r of fresh.values()){if(signal.aborted||token!==generation)break;await notify(r,token,signal)}
   }catch(e){if(token===generation){info.textContent='Lỗi quét: '+String(e.message||e);status.textContent='LỖI';if(/418|429/.test(String(e.message)))backoff=120000}}
   finally{clearTimeout(timeout);busy=false;abort=null;if(running&&token===generation)schedule(token)}
  }
  let backoff=0;
  function schedule(token){clearTimeout(timer);timer=setTimeout(()=>{backoff=0;void scan(token)},backoff||30000)}
- run.onclick=()=>{running=!running;generation++;clearTimeout(timer);if(!running){abort?.abort();clearTimeout(externalTimer);externalTimer=0;}root.dataset.running=running?'1':'0';run.textContent=running?'DỪNG QUÉT':'BẬT QUÉT';status.textContent=running?'ON':'OFF';if(running){const t=generation;if(busy)schedule(t);else void scan(t)}};
+ run.onclick=()=>{running=!running;generation++;clearTimeout(timer);if(!running){manualExternal=false;abort?.abort();clearTimeout(externalTimer);externalTimer=0;}root.dataset.running=running?'1':'0';run.textContent=running?'DỪNG QUÉT':'BẬT QUÉT';status.textContent=running?'ON':'OFF';if(running){const t=generation;if(busy)schedule(t);else void scan(t)}};
  $('[data-once]').onclick=()=>{if(!busy){clearTimeout(timer);void scan(generation)}};
 }
 export function applyTradfi52R1(html){

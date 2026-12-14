@@ -21,7 +21,7 @@ assert.ok(applyTradfi52R1('<div id="vr249controls"></div>').includes('bot09Tradf
 console.log('BOT09 tests passed');
 
 import {mapping09,summarizeUnderlying09,history09} from './tradfi52-source-r2.mjs';
-assert.equal(mapping09('AAPLUSDT').exchange,'NASDAQ');assert.equal(mapping09('DELLUSDT').exchange,'NYSE');assert.equal(mapping09('UNKNOWNSYMBOLUSDT'),null);
+assert.equal(mapping09('AAPLUSDT').exchange,'NASDAQ');assert.equal(mapping09('NFLXUSDT').exchange,'NASDAQ');assert.equal(mapping09('XOMUSDT').exchange,'NYSE');assert.equal(mapping09('DELLUSDT').exchange,'NYSE');assert.equal(mapping09('UNKNOWNSYMBOLUSDT'),null);
 const stockValues=[];for(let d=0;d<430;d++){const t=now-d*86400000,dt=new Date(t);if(dt.getUTCDay()!==0&&dt.getUTCDay()!==6)stockValues.push({datetime:dt.toISOString().slice(0,10),high:'120',low:'80',close:'100'});}
 const payload={meta:{symbol:'AAPL',exchange:'NASDAQ',currency:'USD'},values:stockValues};
 const ref=summarizeUnderlying09(payload,mapping09('AAPLUSDT'),now);assert.equal(ref.ok,true);assert.equal(ref.high,120);assert.equal(ref.price,100);assert.ok(ref.count>=220&&ref.count<364);
