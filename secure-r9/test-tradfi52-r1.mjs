@@ -187,3 +187,26 @@ assert.ok(E.ageOrder({symbol:'A',onboardDate:onboard},{symbol:'B',onboardDate:mo
 assert.equal(E.chartStructure([],now),null);
 
 console.log('BOT09 R2.9 monthly range, age and independent breakout controls passed.');
+
+const native={...E.adaptiveBounds(rows.slice(-175),now),source:'Binance Futures'};
+const e30=E.extremeRange(native,null,'30');
+assert.equal(e30.ok,true);assert.equal(e30.scope,'30');assert.equal(e30.high,120);
+assert.equal(E.extremeRange(native,null,'180').ok,false);
+assert.equal(E.extremeRange(native,null,'history').provisional,true);
+assert.equal(E.extremeRange(native,{ok:true,high:150,low:70},'history').high,150);
+assert.equal(E.extremeRange({...native,source:'Twelve Data'},null,'30').ok,false);
+assert.deepEqual(E.extremeEvents(150,e30,2),['BREAK HIGH']);
+assert.deepEqual(E.extremeEvents(60,e30,2),['BREAK LOW']);
+assert.deepEqual(E.extremeEvents(120,e30,2),['TOUCH HIGH']);
+assert.deepEqual(E.extremeEvents(80,e30,2),['TOUCH LOW']);
+assert.deepEqual(E.extremeEvents(118,e30,2),['NEAR HIGH']);
+assert.deepEqual(E.extremeEvents(81,e30,2),['NEAR LOW']);
+assert.deepEqual(E.extremeEvents(100,e30,2),[]);
+assert.equal(E.eventEnabled('TOUCH HIGH',{nearHigh:true,touchHigh:false}),false);
+assert.equal(E.eventEnabled('TOUCH LOW',{nearLow:false,touchLow:true}),true);
+assert.equal(E.extremeColor(['BREAK LOW']),'breaklow');
+assert.equal(E.extremeColor(['BREAK HIGH']),'breakhigh');
+assert.ok(E.nativeHit({...focusRow,b:e30},focusMap,()=>true,now));
+assert.equal(E.nativeHit({...focusRow,b:{...e30,source:'Twelve Data'},liveRef:true},focusMap,()=>true,now),false);
+
+console.log('BOT09 R3.0 extreme radar checks passed.');
