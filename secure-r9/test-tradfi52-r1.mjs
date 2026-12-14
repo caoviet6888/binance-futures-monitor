@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {tradfi52Engine,applyTradfi52R1} from './tradfi52-r1.mjs';
-import {radarIdentity09,normalizeRelay09,configIssues09} from './worker.mjs';
+import {radarIdentity09,normalizeRelay09,configIssues09,rateKey} from './worker.mjs';
 const E=tradfi52Engine(),now=Date.UTC(2026,11,14,12),end=Math.floor(now/E.DAY)*E.DAY;
 const rows=Array.from({length:364},(_,i)=>[end-(364-i)*E.DAY,100,120,80,100,10,0,0,0,6]);
 assert.equal(E.universe({symbols:[{symbol:'AAPLUSDT',status:'TRADING',quoteAsset:'USDT',contractType:'TRADIFI_PERPETUAL'},{symbol:'BTCUSDT',status:'TRADING',quoteAsset:'USDT',contractType:'PERPETUAL'}]}).length,1);
@@ -300,3 +300,22 @@ console.log('BOT09 R3.3 ATH/ATL Telegram format passed');
 }
 
 console.log('BOT09 R3.4 scenarios, alerts and remembered key validation passed');
+
+
+{
+ const gate=E.relayGate09(),a='a'.repeat(64),b='b'.repeat(64),now=100000;
+ assert.equal(gate.ready(a,now),false);
+ let t=gate.begin(a,false,now);assert.ok(t);assert.equal(gate.begin(a,false,now),null);
+ gate.fail(t,401,now);gate.finish();
+ assert.equal(gate.begin(a,false,now+1000),null);
+ t=gate.begin(a,true,now+1000);assert.ok(t);gate.success(t);gate.finish();assert.equal(gate.ready(a,now+1000),true);
+ t=gate.begin(a,false,now+1000);gate.fail(t,429,now+1000);gate.finish();
+ gate.reset();assert.equal(gate.begin(b,true,now+2000),null);assert.equal(gate.delay(now+2000),59);
+ t=gate.begin(b,false,now+61000);assert.ok(t);gate.reset();gate.success(t);gate.finish();assert.equal(gate.ready(b,now+61000),false);
+ t=gate.begin(b,false,now+62000);gate.success(t);gate.finish();assert.equal(gate.ready(b,now+62000),true);
+ t=gate.begin(b,false,now+62000);gate.fail(t,503,now+62000);gate.finish();assert.equal(gate.begin(b,false,now+63000),null);
+ const req={headers:{get:()=> '203.0.113.8'}};
+ assert.notEqual(rateKey(req,'bot07-auth'),rateKey(req,'bot09-auth'));
+ assert.notEqual(rateKey(req,'bot09-test'),rateKey(req,'bot09-auth'));
+ assert.notEqual(rateKey(req),rateKey(req,'bot09-auth'));
+}

@@ -23,7 +23,8 @@ async function token(env){const exp=Math.floor(Date.now()/1000)+TTL,nonce=hex(cr
 async function session(req,env){const v=(req.headers.get('Cookie')||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(COOKIE+'='))?.slice(COOKIE.length+1)||'';if(!/^\d{10}\.[a-f0-9]{32}\.[a-f0-9]{64}$/.test(v))return false;const [exp,nonce,sig]=v.split('.'),now=Math.floor(Date.now()/1000);return +exp>now&&+exp<=now+TTL+60&&await eq(sig,await mac(env,exp+'.'+nonce))}
 const cookie=v=>COOKIE+'='+v+'; Path=/; Max-Age='+TTL+'; HttpOnly; Secure; SameSite=Strict';
 const login=(msg='',status=200)=>{const nonce=hex(crypto.getRandomValues(new Uint8Array(32)));return res('<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VIET ROBOT · R9</title><style>body{background:#111820;color:#e6edf5;font:16px system-ui;margin:0;display:grid;place-items:center;min-height:100vh}form{width:min(86vw,400px);box-sizing:border-box;padding:28px;border:1px solid #46596b;border-radius:16px;background:#19232d}h1{font-size:23px;color:#f5ce74}input,button{box-sizing:border-box;width:100%;font-size:16px;padding:13px;border-radius:8px;margin-top:12px}button{background:#e5c36c;color:#15202a;font-weight:700}p{line-height:1.5}</style><form method="post" action="/login"><input type="hidden" name="csrf" value="'+nonce+'"><h1>🔒 VIET ROBOT · R9</h1><p>Nhập mật khẩu hệ thống để truy cập 7 bot.</p><label>Mật khẩu<input type="password" name="password" autocomplete="current-password" maxlength="256" required autofocus></label><button>ĐĂNG NHẬP</button><p role="alert">'+msg+'</p></form></html>',status,{'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'same-origin','Set-Cookie':'__Host-vr9csrf='+nonce+'; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Strict','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"})};
-async function limited(req,env){const key=req.headers.get('CF-Connecting-IP')||'unknown';return !(await env.AUTH_LIMIT.limit({key})).success}
+export function rateKey(req,scope='auth'){return scope+':'+(req.headers.get('CF-Connecting-IP')||'unknown')}
+async function limited(req,env,scope='auth'){return !(await env.AUTH_LIMIT.limit({key:rateKey(req,scope)})).success}
 function postOK(req,url){return req.method==='POST'&&req.headers.get('Origin')===url.origin}
 async function readBody(req){const len=Number(req.headers.get('Content-Length')||0);if(len>8192)throw Error('large');const body=await req.text();if(body.length>8192)throw Error('large');return body}
 
@@ -194,7 +195,7 @@ export default {async fetch(req,env){
   if(!postOK(req,url))return json({ok:false,error:'Forbidden'},403);
   const key=req.headers.get('X-Relay-Key')||'';
   if(!configured07(env))return json({ok:false,error:'Telegram Trade thiếu cấu hình BOT07'},503);
-  if(!/^[a-f0-9]{64}$/i.test(key)||!await eq(key,env.BOT07_RELAY_KEY)){if(await limited(req,env))return json({ok:false,error:'Quá nhiều lần thử'},429);return json({ok:false,error:'Relay Key 07 không đúng'},401)}
+  if(!/^[a-f0-9]{64}$/i.test(key)||!await eq(key,env.BOT07_RELAY_KEY)){if(await limited(req,env,'trade-auth'))return json({ok:false,error:'Quá nhiều lần thử'},429);return json({ok:false,error:'Relay Key 07 không đúng'},401)}
   if(path==='/relaytrade/status')return json({ok:true,route:'TRADE_PRIVATE'});
   let body,data;try{body=await readBody(req);data=JSON.parse(body)}catch{return json({ok:false,error:'Dữ liệu không hợp lệ'},400)}
   if(typeof data?.id!=='string'||data.id.length>250||typeof data.text!=='string'||!data.text.trim()||data.text.length>3500)return json({ok:false,error:'Tin Trade không hợp lệ'},400);
@@ -207,10 +208,10 @@ export default {async fetch(req,env){
   if(!postOK(req,url))return json({ok:false,error:'Forbidden'},403);
   const key=req.headers.get('X-Relay-Key')||'',issues=configIssues09(env);
   if(issues.length)return json({ok:false,code:'TG09_CONFIG',error:'Kiểm tra Secret: '+issues.join(' · ')},503);
-  if(!/^[a-f0-9]{64}$/i.test(key)||!await eq(key,normalizeRelay09(env.BOT09_RELAY_KEY))){if(await limited(req,env))return json({ok:false,error:'Quá nhiều lần thử'},429);return json({ok:false,error:'Relay Key 09 không đúng'},401)}
+  if(!/^[a-f0-9]{64}$/i.test(key)||!await eq(key,normalizeRelay09(env.BOT09_RELAY_KEY))){if(await limited(req,env,'bot09-auth'))return json({ok:false,error:'Quá nhiều lần thử'},429);return json({ok:false,error:'Relay Key 09 không đúng'},401)}
   if(path==='/relay09/status')return json({ok:true,route:'BOT09_PRIVATE'});
   if(path==='/relay09/test'){
-   if(await limited(req,env))return json({ok:false,error:'Quá nhiều tin thử'},429);
+   if(await limited(req,env,'bot09-test'))return json({ok:false,error:'Quá nhiều tin thử'},429,{'Retry-After':'60'});
    return privateRelay09(env,key,JSON.stringify({text:'✅ VIET ROBOT · BOT 09 ATH/ATL\nTin kiểm tra kết nối Telegram riêng. Không phải tín hiệu giao dịch.'}));
   }
   if(!env.SIGNAL_GUARD)return json({ok:false,error:'Thiếu kho chống trùng BOT09'},503);
@@ -223,11 +224,11 @@ export default {async fetch(req,env){
   if(!postOK(req,url))return json({ok:false,error:'Forbidden'},403);
   const key=req.headers.get('X-Relay-Key')||'';
   const issues07=configIssues07(env);if(issues07.length)return json({ok:false,code:'TG07_CONFIG',error:'Kiểm tra Secret: '+issues07.join(' · ')},503);
-  if(!/^[a-f0-9]{64}$/i.test(key)||!await eq(key,env.BOT07_RELAY_KEY)){if(await limited(req,env))return json({ok:false,error:'Quá nhiều lần thử'},429);return json({ok:false,error:'Relay Key 07 không đúng'},401)}
+  if(!/^[a-f0-9]{64}$/i.test(key)||!await eq(key,env.BOT07_RELAY_KEY)){if(await limited(req,env,'bot07-auth'))return json({ok:false,error:'Quá nhiều lần thử'},429);return json({ok:false,error:'Relay Key 07 không đúng'},401)}
   if(path==='/relay07/status')return json({ok:true,route:'BOT07_PRIVATE'});
   let body,data;try{body=await readBody(req);data=JSON.parse(body)}catch{return json({ok:false,error:'Dữ liệu không hợp lệ'},400)}
   if(typeof data?.id!=='string'||data.id.length>250||typeof data.text!=='string'||!data.text.trim()||data.text.length>3500)return json({ok:false,error:'Tin Telegram 07 không hợp lệ'},400);
-  if(/^bot07:test:[0-9]+$/.test(data.id)){if(await limited(req,env))return json({ok:false,error:'Quá nhiều tin thử'},429);return privateRelay07(env,key,body)}
+  if(/^bot07:test:[0-9]+$/.test(data.id)){if(await limited(req,env,'bot07-test'))return json({ok:false,error:'Quá nhiều tin thử'},429,{'Retry-After':'60'});return privateRelay07(env,key,body)}
   const sig=signalIdentity(data);if(!data.id.startsWith('bot07:')||!sig||sig.error)return json({ok:false,error:sig?.error||'Chỉ nhận tín hiệu BOT 07'},400);
   if(!env.SIGNAL_GUARD)return json({ok:false,error:'Thiếu kho chống trùng Telegram 07'},503);
   const name=hex(await crypto.subtle.digest('SHA-256',enc.encode('private07|'+key+'|'+sig.key)));

@@ -304,6 +304,27 @@ export function tradfi52Engine(){
   else if(absorption)stage='DẤU HIỆU HẤP THỤ';
   return {...base,stage,fresh:true,at:last.t,vol,imb,absorption,divergence,sweep:crossed,reclaimed,confirmed:confirms,continuation:twoOutside};
  }
+ function relayGate09(){
+  let verified='',blocked='',next=0,revision=0,busy=false;
+  return {
+   reset(){verified='';blocked='';revision++},
+   ready(key,now=Date.now()){return !!key&&verified===key&&now>=next&&!busy},
+   begin(key,manual=false,now=Date.now()){
+    if(!key||busy||now<next||(!manual&&blocked===key))return null;
+    busy=true;return {key,revision};
+   },
+   success(ticket){if(ticket.revision===revision){verified=ticket.key;blocked=''}},
+   fail(ticket,status,now=Date.now()){
+    if(status===429)next=Math.max(next,now+60000);
+    else if(status!==401&&status!==403&&status!==503)next=Math.max(next,now+15000);
+    if(ticket.revision!==revision)return;
+    verified='';
+    if([401,403,503].includes(status))blocked=ticket.key;
+   },
+   finish(){busy=false},
+   delay(now=Date.now()){return Math.max(0,Math.ceil((next-now)/1000))}
+  };
+ }
  function relayKey09(value){const k=typeof value==='string'?value.trim():'';return /^[a-f0-9]{64}$/i.test(k)?k:''}
  function scenario09(r,event,frames,structures,tf,now=Date.now()){
   const wait=reason=>({side:'WAIT',reason}),periods={'1m':60000,'5m':300000,'15m':900000,'1h':3600000,'4h':14400000,'1d':86400000,'1w':604800000},ms=periods[tf];
@@ -367,7 +388,7 @@ export function tradfi52Engine(){
   if(Number.isFinite(r.oi)&&r.reactionTf===tf)out.push('OI '+(r.oi>0?'tăng':r.oi<0?'giảm':'không đổi')+' '+Math.abs(r.oi).toFixed(2)+'%; không tự xác định chiều vị thế.');
   return out.join('\n');
  }
- return {DAY,WINDOW,universe,bounds,classify,flow,quoteFresh,referenceCheck,crossGate,liveClassify,oiChange,stockSnapshot,stockRadar,mergeStocks,sideRank,reactionSummary,futuresHit,futuresRank,focusStocks,smartReaction,zoneReaction,zoneOpinion,adaptiveBounds,rangeLabel,listingAge,ageOrder,eventEnabled,monthlyRange,chartStructure,extremeRange,extremeEvents,nativeHit,eventLabel,extremeColor,priorityOrder,analysisKey,analysisFresh,zoneStage,fullHistoryRange,relayKey09,scenario09,telegramText09,alertId09};
+ return {DAY,WINDOW,universe,bounds,classify,flow,quoteFresh,referenceCheck,crossGate,liveClassify,oiChange,stockSnapshot,stockRadar,mergeStocks,sideRank,reactionSummary,futuresHit,futuresRank,focusStocks,smartReaction,zoneReaction,zoneOpinion,adaptiveBounds,rangeLabel,listingAge,ageOrder,eventEnabled,monthlyRange,chartStructure,extremeRange,extremeEvents,nativeHit,eventLabel,extremeColor,priorityOrder,analysisKey,analysisFresh,zoneStage,fullHistoryRange,relayKey09,scenario09,telegramText09,alertId09,relayGate09};
 }
 export function bot09Browser(engine){
  'use strict';
@@ -382,9 +403,9 @@ export function bot09Browser(engine){
  if(!['age','new','signal'].includes(cfg.sort))cfg.sort='age';
  const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(cfg));localStorage.setItem(SEEN,JSON.stringify(seen))}catch{}};
  const root=document.createElement('details');root.id='vrBot09TradFi52';
- root.innerHTML='<summary>BOT 09 · R3.4 SMART TELEGRAM <span data-status>OFF</span></summary><div class="b09controls"><button type="button" data-run>BẬT QUÉT</button><button type="button" data-once>QUÉT 1 LƯỢT</button><label>Ngưỡng <select data-th><option>0.5</option><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select>%</label><label>Phản ứng <select data-tf><option>1m</option><option>5m</option><option>15m</option><option>1h</option><option>4h</option><option>1d</option></select></label><label><input type="checkbox" data-nearhigh> Gần đỉnh</label><label><input type="checkbox" data-nearlow> Gần đáy</label><label><input type="checkbox" data-touchhigh> Chạm đỉnh</label><label><input type="checkbox" data-touchlow> Chạm đáy</label><label><input type="checkbox" data-breakhigh> Phá đỉnh</label><label><input type="checkbox" data-breaklow> Thủng đáy</label><button type="button" data-group="low">NHÓM ĐÁY</button><button type="button" data-group="high">NHÓM ĐỈNH</button><button type="button" data-group="all">CẢ HAI</button><label>Mốc <select data-scope><option value="history">ATH/ATL toàn biểu đồ</option><option value="364">52 tuần</option><option value="180">180 ngày</option><option value="90">90 ngày</option><option value="30">30 ngày</option><option value="7">7 ngày</option></select></label><label><input type="checkbox" data-reject> Hiện phản ứng/phá giả</label><label><input type="checkbox" data-stockfeed> Giá CP đối chiếu</label><label><input type="checkbox" data-mtf> Đa khung</label><label><input type="checkbox" data-telegram> Telegram riêng BOT09</label><button type="button" data-tgtest>KIỂM TRA CẤU HÌNH</button><button type="button" data-tgsend>GỬI TIN THỬ 09</button><label>Relay Key 09<input data-key type="password" autocomplete="off" maxlength="64" placeholder="64 ký tự"></label><label><input type="checkbox" data-keyremember> Ghi nhớ Key trên thiết bị này</label><button type="button" data-keysave>LƯU KHÓA</button><button type="button" data-keyclear>XÓA KHÓA</button><p data-keystatus>Chỉ lưu trên thiết bị tin cậy; không mã hóa trong trình duyệt.</p></div><p data-info>Chỉ Futures: gần/chạm/vượt cực trị; dưới 7 ngày chỉ theo dõi. Chỉ lọc ATH/ATL đã đối chiếu MN1/W1/D1. Không dùng ngày onboardDate để cắt lịch sử.</p><p data-tg></p><div class="b09controls"><label>Kết quả <select data-view><option value="hits">Chỉ vùng cực trị</option><option value="low">Nhóm đáy</option><option value="high">Nhóm đỉnh</option><option value="touchlow">Chỉ chạm đáy</option><option value="touchhigh">Chỉ chạm đỉnh</option><option value="breakhigh">Chỉ phá đỉnh</option><option value="breaklow">Chỉ thủng đáy</option><option value="valid">Đủ 52W</option><option value="partial">Futures dưới 52W</option><option value="reference">Chờ xác minh LIVE</option><option value="all">Tất cả</option></select></label><label>Sắp xếp <select data-sort><option value="age">Niêm yết lâu → mới</option><option value="new">Niêm yết mới → lâu</option><option value="signal">Ưu tiên tín hiệu</option></select></label><button type="button" data-ext>NẠP LỊCH SỬ GỐC</button></div><p data-stockstatus>Binance Stocks: chưa chạy</p><p data-source>Đang kiểm tra nguồn ngoài</p><div data-sides><details open class="b09section"><summary data-lowtitle>GẦN ĐÁY</summary><div class="b09scroll" data-low></div></details><details open class="b09section"><summary data-hightitle>GẦN ĐỈNH</summary><div class="b09scroll" data-high></div></details></div><div class="b09scroll" data-body></div>';
+ root.innerHTML='<summary>BOT 09 · R3.4.1 TELEGRAM SAFE <span data-status>OFF</span></summary><div class="b09controls"><button type="button" data-run>BẬT QUÉT</button><button type="button" data-once>QUÉT 1 LƯỢT</button><label>Ngưỡng <select data-th><option>0.5</option><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select>%</label><label>Phản ứng <select data-tf><option>1m</option><option>5m</option><option>15m</option><option>1h</option><option>4h</option><option>1d</option></select></label><label><input type="checkbox" data-nearhigh> Gần đỉnh</label><label><input type="checkbox" data-nearlow> Gần đáy</label><label><input type="checkbox" data-touchhigh> Chạm đỉnh</label><label><input type="checkbox" data-touchlow> Chạm đáy</label><label><input type="checkbox" data-breakhigh> Phá đỉnh</label><label><input type="checkbox" data-breaklow> Thủng đáy</label><button type="button" data-group="low">NHÓM ĐÁY</button><button type="button" data-group="high">NHÓM ĐỈNH</button><button type="button" data-group="all">CẢ HAI</button><label>Mốc <select data-scope><option value="history">ATH/ATL toàn biểu đồ</option><option value="364">52 tuần</option><option value="180">180 ngày</option><option value="90">90 ngày</option><option value="30">30 ngày</option><option value="7">7 ngày</option></select></label><label><input type="checkbox" data-reject> Hiện phản ứng/phá giả</label><label><input type="checkbox" data-stockfeed> Giá CP đối chiếu</label><label><input type="checkbox" data-mtf> Đa khung</label><label><input type="checkbox" data-telegram> Telegram riêng BOT09</label><button type="button" data-tgtest>KIỂM TRA CẤU HÌNH</button><button type="button" data-tgsend>GỬI TIN THỬ 09</button><label>Relay Key 09<input data-key type="password" autocomplete="off" maxlength="64" placeholder="64 ký tự"></label><label><input type="checkbox" data-keyremember> Ghi nhớ Key trên thiết bị này</label><button type="button" data-keysave>LƯU KHÓA</button><button type="button" data-keyclear>XÓA KHÓA</button><p data-keystatus>Chỉ lưu trên thiết bị tin cậy; không mã hóa trong trình duyệt.</p></div><p data-info>Chỉ Futures: gần/chạm/vượt cực trị; dưới 7 ngày chỉ theo dõi. Chỉ lọc ATH/ATL đã đối chiếu MN1/W1/D1. Không dùng ngày onboardDate để cắt lịch sử.</p><p data-tg></p><div class="b09controls"><label>Kết quả <select data-view><option value="hits">Chỉ vùng cực trị</option><option value="low">Nhóm đáy</option><option value="high">Nhóm đỉnh</option><option value="touchlow">Chỉ chạm đáy</option><option value="touchhigh">Chỉ chạm đỉnh</option><option value="breakhigh">Chỉ phá đỉnh</option><option value="breaklow">Chỉ thủng đáy</option><option value="valid">Đủ 52W</option><option value="partial">Futures dưới 52W</option><option value="reference">Chờ xác minh LIVE</option><option value="all">Tất cả</option></select></label><label>Sắp xếp <select data-sort><option value="age">Niêm yết lâu → mới</option><option value="new">Niêm yết mới → lâu</option><option value="signal">Ưu tiên tín hiệu</option></select></label><button type="button" data-ext>NẠP LỊCH SỬ GỐC</button></div><p data-stockstatus>Binance Stocks: chưa chạy</p><p data-source>Đang kiểm tra nguồn ngoài</p><div data-sides><details open class="b09section"><summary data-lowtitle>GẦN ĐÁY</summary><div class="b09scroll" data-low></div></details><details open class="b09section"><summary data-hightitle>GẦN ĐỈNH</summary><div class="b09scroll" data-high></div></details></div><div class="b09scroll" data-body></div>';
  const $=s=>root.querySelector(s),status=$('[data-status]'),body=$('[data-body]'),info=$('[data-info]'),tg=$('[data-tg]'),run=$('[data-run]');
- const keyInput=$('[data-key]'),remember=$('[data-keyremember]'),keyStatus=$('[data-keystatus]');
+ const keyInput=$('[data-key]'),remember=$('[data-keyremember]'),keyStatus=$('[data-keystatus]'),relayGate=E.relayGate09();
  function clearSavedKey(){try{localStorage.removeItem(KEYSTORE);return true}catch{return false}}
  function saveLocalKey(){
   const k=E.relayKey09(keyInput.value);
@@ -394,9 +415,9 @@ export function bot09Browser(engine){
  }
  remember.checked=true;try{remember.checked=localStorage.getItem(KEYSTORE+'Preference')!=='0';const k=remember.checked?E.relayKey09(localStorage.getItem(KEYSTORE)):'';if(k){keyInput.value=k;keyStatus.textContent='Đã khôi phục Key trên thiết bị này.'}}catch{}
  remember.onchange=()=>{try{localStorage.setItem(KEYSTORE+'Preference',remember.checked?'1':'0')}catch{}if(remember.checked)saveLocalKey();else keyStatus.textContent=clearSavedKey()?'Đã bỏ ghi nhớ; Key hiện tại chỉ dùng RAM.':'Không xóa được dữ liệu lưu; kiểm tra quyền trình duyệt.'};
- keyInput.addEventListener('input',()=>{if(remember.checked){clearSavedKey();saveLocalKey()}});
+ keyInput.addEventListener('input',()=>{relayGate.reset();tg.textContent='Key 09 thay đổi · cần xác minh';if(remember.checked){clearSavedKey();saveLocalKey()}});
  $('[data-keysave]').onclick=()=>{remember.checked=true;remember.onchange()};
- $('[data-keyclear]').onclick=()=>{const ok=clearSavedKey();keyInput.value='';remember.checked=false;try{localStorage.setItem(KEYSTORE+'Preference','0')}catch{}keyStatus.textContent=ok?'Đã xóa Key đã lưu và Key trong RAM.':'Không xóa được dữ liệu lưu; kiểm tra quyền trình duyệt.'};
+ $('[data-keyclear]').onclick=()=>{const ok=clearSavedKey();keyInput.value='';relayGate.reset();tg.textContent='Đã xóa Key 09 · ngừng gửi Telegram';remember.checked=false;try{localStorage.setItem(KEYSTORE+'Preference','0')}catch{}keyStatus.textContent=ok?'Đã xóa Key đã lưu và Key trong RAM.':'Không xóa được dữ liệu lưu; kiểm tra quyền trình duyệt.'};
  const style=document.createElement('style');style.textContent='#vrBot09TradFi52{box-sizing:border-box;width:100%;grid-column:1/-1;background:#13202b;color:#dce9f5;border:1px solid #46758b;border-radius:8px;padding:8px;font:13px system-ui}#vrBot09TradFi52 summary{cursor:pointer;font-weight:800;color:#9ee5ff;padding:5px}#vrBot09TradFi52 [data-status]{float:right;color:#ffb4a9}#vrBot09TradFi52[data-running="1"] [data-status]{color:#70e9a4}#vrBot09TradFi52 .b09controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#vrBot09TradFi52 button,#vrBot09TradFi52 select,#vrBot09TradFi52 input:not([type=checkbox]){background:#203746;color:#e8f4ff;border:1px solid #597587;border-radius:5px;min-height:32px;max-width:100%}#vrBot09TradFi52[data-running="1"] [data-run]{background:#176347}#vrBot09TradFi52 .b09scroll{overflow:auto;max-height:360px;min-height:140px}#vrBot09TradFi52 table{width:100%;border-collapse:collapse;white-space:nowrap;font:12px system-ui}#vrBot09TradFi52 td,#vrBot09TradFi52 th{padding:5px;border-bottom:1px solid #314650;text-align:left}#vrBot09TradFi52 th{position:sticky;top:0;background:#203746}#vrBot09TradFi52 tr[data-kind=high] td:nth-child(7){color:#ffb0a7}#vrBot09TradFi52 tr[data-kind=low] td:nth-child(7){color:#78e4ae}';
  style.textContent+=' #vrBot09TradFi52 [data-source]{white-space:pre-wrap;overflow-wrap:anywhere}#vrBot09TradFi52 .b09scroll{overflow-y:auto;overflow-x:hidden;max-height:360px;min-height:100px}#vrBot09TradFi52 .b09row{border-bottom:1px solid #314650;padding:6px 3px;min-width:0}#vrBot09TradFi52 .b09row summary{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12px}#vrBot09TradFi52 .b09row p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0;color:#b9cbd9;font-size:12px}#vrBot09TradFi52 .b09row[data-kind=high] summary{color:#ffb0a7}#vrBot09TradFi52 .b09row[data-kind=low] summary{color:#78e4ae}';style.textContent+='#vrBot09TradFi52 .b09section{border:1px solid #314650;border-radius:6px;margin:6px 0}#vrBot09TradFi52 [data-lowtitle]{color:#78e4ae}#vrBot09TradFi52 [data-hightitle]{color:#ffb0a7}#vrBot09TradFi52 .b09close{width:100%;margin:4px 0 6px;background:#34495b;min-height:36px;position:sticky;top:0;z-index:2;font-weight:700}#vrBot09TradFi52 .b09scroll:has(.b09row[open]){overflow-anchor:none}';style.textContent+='#vrBot09TradFi52 .b09row[data-kind=breaklow] summary{color:#ff8d83}#vrBot09TradFi52 .b09row[data-kind=breakhigh] summary{color:#70e9a4}#vrBot09TradFi52 .b09row[data-kind=high] summary{color:#f5c66d}';document.head.append(style);
  $('[data-sort]').value=cfg.sort;$('[data-sort]').onchange=()=>{cfg.sort=$('[data-sort]').value;save();render()};
@@ -551,23 +572,29 @@ export function bot09Browser(engine){
  $('[data-ext]').onclick=async()=>{manualExternal=true;externalPaused=false;clearTimeout(externalTimer);externalTimer=0;await externalStatus();if(!univ.length){externalDiag='Bấm BẬT QUÉT để lấy danh sách TradFi trước';render();return}await loadExternal()};
  void externalStatus();
  root.addEventListener('toggle',render);
- async function telegramCheck(send){
-  const btn=$('[data-'+(send?'tgsend':'tgtest')+']');if(btn.disabled)return;btn.disabled=true;
-  try{const key=$('[data-key]').value.trim();
-   if(!/^[a-f0-9]{64}$/i.test(key)){tg.textContent='Telegram BOT09: cần Relay Key 09 riêng';return}
-   tg.textContent=send?'BOT09: đang gửi tin kiểm tra…':'BOT09: đang kiểm tra cấu hình…';
-   const r=await fetch('/relay09/'+(send?'test':'status'),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Relay-Key':key},body:'{}'}),j=await r.json();
-   tg.textContent=r.ok&&j.ok?(send?'Telegram BOT09: đã gửi tin thử':'Telegram BOT09: cấu hình hợp lệ (chưa gửi tin thử)'):String(j.error||'HTTP '+r.status);
-  }catch{tg.textContent='Telegram BOT09: lỗi kết nối / chưa xác định kết quả'}finally{btn.disabled=false}
+ async function telegramCheck(send,manual=true){
+  const key=E.relayKey09(keyInput.value);
+  if(!key){tg.textContent='Telegram BOT09: cần Relay Key 09 riêng';return false}
+  const ticket=relayGate.begin(key,manual);if(!ticket){if(manual&&relayGate.delay())tg.textContent='Telegram BOT09: tạm nghỉ '+relayGate.delay()+' giây do giới hạn gửi';return false}
+  const btn=$('[data-'+(send?'tgsend':'tgtest')+']');if(manual)btn.disabled=true;
+  try{
+   tg.textContent=send?'BOT09: đang gửi tin kiểm tra…':'BOT09: đang xác minh Key 09…';
+   const r=await fetch('/relay09/'+(send?'test':'status'),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Relay-Key':key},body:'{}',signal:AbortSignal.timeout(15000)}),j=await r.json();
+   if(!r.ok||!j.ok){relayGate.fail(ticket,r.status);tg.textContent='Telegram BOT09: '+String(j.error||'HTTP '+r.status)+([401,403,503].includes(r.status)?' · dừng tự gửi, kiểm tra Secret 09 và bấm kiểm tra lại':r.status===429?' · tạm nghỉ 60 giây':'');return false}
+   if(E.relayKey09(keyInput.value)!==key)return false;
+   relayGate.success(ticket);tg.textContent=send?'Telegram BOT09: đã gửi tin thử':'Telegram BOT09: cấu hình hợp lệ · sẵn sàng';return true;
+  }catch{relayGate.fail(ticket,0);tg.textContent='Telegram BOT09: lỗi kết nối · tạm nghỉ 15 giây';return false}finally{relayGate.finish();if(manual)btn.disabled=false}
  }
- $('[data-tgtest]').onclick=()=>telegramCheck(false);$('[data-tgsend]').onclick=()=>telegramCheck(true);
+ $('[data-tgtest]').onclick=()=>telegramCheck(false,true);$('[data-tgsend]').onclick=()=>telegramCheck(true,true);
 
  async function notify(r,token,signal){
   if(!cfg.telegram||r.rangeMode!==cfg.scope||r.b?.provisional||(cfg.scope==='history'&&!r.b?.verified)||!E.nativeHit(r,contracts,selected))return;
   // Futures and index prices are different instruments: index reference is displayed but not alerted.
   if(r.b.source!=='Binance Futures'&&!r.liveRef)return;
   if(!E.quoteFresh(r.quoteAt)||r.liveRef&&!cfg.liveRef)return;
-  const key=$('[data-key]').value.trim();if(!/^[a-f0-9]{64}$/i.test(key)){tg.textContent='Telegram BOT09: cần Relay Key 09 riêng';return}
+  const key=E.relayKey09(keyInput.value);if(!key){tg.textContent='Telegram BOT09: cần Relay Key 09 riêng';return}
+  if(!relayGate.ready(key)&&!await telegramCheck(false,false))return;
+  if(!relayGate.ready(key)||E.relayKey09(keyInput.value)!==key)return;
   const baseEvents=(effectiveBase(r).events||[]).filter(selected),reactionEvents=cfg.reject&&r.analysisReady?(r.reactions||[]).filter(e=>/^(FALSE|REJECT|RECOVER)/.test(e)&&baseEvents.some(x=>x.endsWith(e.split(' ').at(-1)))&&r.zones?.some(z=>e.endsWith(z.side)&&z.fresh&&(z.sweep||z.reclaimed)&& (z.side==='LOW'?r.price>=z.level:r.price<=z.level))):[];
   const enabled=e=>selected(e)||cfg.reject&&reactionEvents.includes(e);
   for(const event of [...baseEvents,...reactionEvents]){
@@ -577,7 +604,9 @@ export function bot09Browser(engine){
    const cached=mtfCache.get(r.sym),freshMtf=cfg.mtf&&cached&&now-cached.at<300000?cached:null,frames=freshMtf?.frames||null;
    const scenario=E.scenario09(r,event,frames,freshMtf?.structures,cfg.tf,now),id=E.alertId09(baseId,scenario,seen,now);if(!id)continue;
    const message=E.telegramText09(r,event,scenario,cfg.tf,frames,now);
-   try{const res=await fetch('/relay09/alert',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Relay-Key':key},body:JSON.stringify({id,text:message}),signal});const j=await res.json();if(!res.ok||!j.ok)throw Error(j.error||'HTTP '+res.status);seen[id]=now;for(const k of Object.keys(seen))if(now-seen[k]>86400000)delete seen[k];save();tg.textContent='Telegram BOT09: '+(j.duplicate?'đã gửi trước':'đã gửi '+r.sym)}catch(e){tg.textContent='Telegram BOT09: '+String(e.message||e)}
+   if(!relayGate.ready(key)||E.relayKey09(keyInput.value)!==key)return;
+   const ticket=relayGate.begin(key);if(!ticket)return;
+   try{const res=await fetch('/relay09/alert',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Relay-Key':key},body:JSON.stringify({id,text:message}),signal});const j=await res.json();if(!res.ok||!j.ok){relayGate.fail(ticket,res.status);tg.textContent='Telegram BOT09: '+String(j.error||'HTTP '+res.status)+([401,403,503].includes(res.status)?' · dừng tự gửi, kiểm tra lại cấu hình':res.status===429?' · tạm nghỉ 60 giây':' · tạm nghỉ 15 giây');return}relayGate.success(ticket);seen[id]=now;for(const k of Object.keys(seen))if(now-seen[k]>86400000)delete seen[k];save();tg.textContent='Telegram BOT09: '+(j.duplicate?'đã gửi trước':'đã gửi '+r.sym)}catch(e){if(!signal.aborted){relayGate.fail(ticket,0);tg.textContent='Telegram BOT09: '+String(e.message||e)+' · tạm nghỉ 15 giây'}return}finally{relayGate.finish()}
   }
  }
  async function scan(token){
