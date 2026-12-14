@@ -5,6 +5,19 @@ const env={APP_PASSWORD:password,APP_SESSION_KEY:'a'.repeat(64),AUTH_LIMIT:{limi
 const call=(path,opts={},e=env)=>worker.fetch(new Request(origin+path,opts),e);
 let r=await call('/');assert.equal(r.status,200);assert.match(await r.text(),/ĐĂNG NHẬP/);
 r=await call('/index.html',{},{});assert.equal(r.status,503);
+assert.match(await r.text(),/APP_PASSWORD: chưa có/);
+for(const [patch,expected,notExpected] of [
+ [{APP_PASSWORD:'short'},'APP_PASSWORD: cần tối thiểu 12 ký tự','APP_SESSION_KEY:'],
+ [{APP_SESSION_KEY:'not-a-valid-secret-value'},'APP_SESSION_KEY: cần đúng 64 ký tự HEX','APP_PASSWORD:'],
+ [{APP_SESSION_KEY:'a'.repeat(64)+'\n'},'APP_SESSION_KEY: cần đúng 64 ký tự HEX','APP_PASSWORD:'],
+ [{AUTH_LIMIT:undefined},'AUTH_LIMIT: thiếu binding','APP_PASSWORD:'],
+ [{ASSETS:undefined},'ASSETS: thiếu binding','APP_PASSWORD:']
+]){
+ const d=await call('/',{}, {...env,...patch});assert.equal(d.status,503);const text=await d.text();assert.ok(text.includes(expected));assert.ok(!text.includes(notExpected));assert.ok(!text.includes('not-a-valid-secret-value'));assert.ok(!text.includes(password));
+}
+const hidden=await call('/top10-v2.0.29-price-cursor.js',{},{});assert.equal(hidden.status,503);assert.ok(!(await hidden.text()).includes('APP_SESSION_KEY'));
+console.log('BOT09 auth diagnostic regression passed; no secret values exposed.');
+
 r=await call('/top10-v2.0.29-price-cursor.js');assert.equal(r.status,401);
 r=await call('/login',{method:'POST',headers:{Origin:origin},body:'password=incorrect'});assert.equal(r.status,401);
 r=await call('/login',{method:'POST',headers:{Origin:origin},body:new URLSearchParams({password})});assert.equal(r.status,303);
