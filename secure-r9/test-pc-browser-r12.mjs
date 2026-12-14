@@ -25,7 +25,8 @@ try{
  await page.locator('#vrPcToolbarR112').waitFor({state:'visible'});
  await page.locator('#vr249controls').waitFor({state:'visible'});
  await page.locator('#autoTradeR1').waitFor({state:'visible'});
- await page.waitForTimeout(1200);
+ await page.waitForTimeout(1500);
+ const samples=[];for(let i=0;i<8;i++){samples.push(await page.evaluate(()=>{const e=document.querySelector('#vrPcToolbarR112 [data-pc-action=left]'),r=e.getBoundingClientRect(),top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {rect:[r.x,r.y,r.width,r.height],root:getComputedStyle(document.getElementById('vr1')).display,legacy:!!document.querySelector('#radarChartHost20 .mc36'),hit:top?.closest('button')?.textContent,scrollY:window.scrollY}}));await page.waitForTimeout(180)}console.log('PC input geometry',JSON.stringify(samples));assert(samples.every(x=>x.rect[2]>0&&x.rect[3]>0&&!x.legacy));
  console.log('PC visible: toolbar, seven bots, trade. Browser errors so far:',JSON.stringify(errors));
  const click=async id=>{const el=page.locator('#vrPcToolbarR112 [data-pc-action="'+id+'"]');await el.click({timeout:10000});console.log('real click:',id)};
  const root=page.locator('#vr1');
@@ -52,6 +53,6 @@ try{
  console.log('PASS: actual desktop pointer clicks, width select, original controls, lock/unlock, V190 view, BOT07 results; external network blocked; no live orders or Telegram.');
 }catch(e){
  console.error('PC browser smoke failure',e.message,JSON.stringify(errors));
- try{console.error('DOM diagnostics',await page.evaluate(()=>({modal:[...document.querySelectorAll('dialog[open]')].map(x=>({id:x.id,display:getComputedStyle(x).display})),root:document.getElementById('vr1')?.dataset.pcView,hit:document.elementFromPoint(150,110)?.outerHTML.slice(0,300)})))}catch{}
+ try{console.error('DOM diagnostics',await page.evaluate(()=>({bodyClass:document.body.className,ancestors:[...document.querySelectorAll('#vr1,#vrPcToolbarR112,#radarStandalone20')].map(x=>({id:x.id,rect:x.getBoundingClientRect().toJSON(),display:getComputedStyle(x).display,visible:getComputedStyle(x).visibility,attrs:[...x.attributes].map(a=>[a.name,a.value])})),modal:[...document.querySelectorAll('dialog[open]')].map(x=>({id:x.id,display:getComputedStyle(x).display})),root:document.getElementById('vr1')?.dataset.pcView,hit:document.elementFromPoint(150,110)?.outerHTML.slice(0,300)})))}catch{}
  throw e;
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
