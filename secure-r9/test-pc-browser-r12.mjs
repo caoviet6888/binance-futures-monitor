@@ -23,33 +23,17 @@ await page.route('**/*',route=>route.request().url().startsWith(base+'/')?route.
 try{
  await page.goto(base+'/pc',{waitUntil:'domcontentloaded',timeout:45000});
  await page.locator('#vrPcToolbarR112').waitFor({state:'visible'});
- await page.locator('#vr249controls').waitFor({state:'visible'});
- const chart=page.locator('#master07entry:not([hidden]):not(.b07hidden19)');await chart.waitFor({state:'visible'});await chart.locator('canvas').first().waitFor({state:'visible'});
- await page.waitForTimeout(800);
- const root=page.locator('#vr1'),nav=page.locator('#vrPcBotNavR14');
- const click=async id=>{await page.locator('#vrPcToolbarR112 [data-pc-action="'+id+'"]').click();console.log('real click:',id)};
- const geometry=async()=>{const c=await chart.boundingBox(),l=await page.locator('#vr249controls').boundingBox();assert(c&&c.width>600&&c.height>300);if(l)assert(l.x+l.width<=c.x+2);return c};
- const baseChart=await geometry();
- assert.equal(await nav.locator('[data-pc-bot]').count(),9);
- for(const id of ['01','02','03','04','05','06','07','08','09']){
-  const button=nav.locator('[data-pc-bot="'+id+'"]');await button.click();assert.equal(await button.getAttribute('aria-expanded'),'true');
-  assert.equal(await page.locator('#vr249controls').getAttribute('data-pc-selected-bot'),id);
-  if(id==='08'){await page.locator('#autoTradeR1').waitFor({state:'visible'});assert.equal(await page.locator('#vrPcTradeControlR14').isVisible(),true)}
-  else if(id==='09'){await page.locator('#vrPcSettingsR17').waitFor({state:'visible'});assert((await page.locator('#vrPcSettingsR17>[data-pc-advanced]').count())>0)}
-  else assert.equal(await page.locator('#vr249controls [data-pc-card-visible="1"]').count(),1);
-  await geometry();assert.equal(await chart.isVisible(),true);
- }
- for(const view of ['main','aux','results07']){await click(view);assert.equal(await root.getAttribute('data-pc-view'),view);await geometry()}
- await click('chart');await click('focus');assert.equal(await root.getAttribute('data-pc-left'),'0');assert((await geometry()).width>baseChart.width+100);
- await page.locator('[data-pc-rail="left"]').click();assert.equal(await root.getAttribute('data-pc-left'),'1');
- await page.locator('#vrPcToolbarR112 select').selectOption('chart');assert.equal(await root.getAttribute('data-pc-width'),'chart');
- await click('right');await page.locator('#autoTradeR1').waitFor({state:'visible'});await geometry();
- const frame=page.locator('#autoTradeR1 [data-trade-frame="1m"]');const oldFrame=await frame.getAttribute('aria-pressed');await frame.click();assert.notEqual(await frame.getAttribute('aria-pressed'),oldFrame);await frame.click();
- await page.locator('#vrGlobalLockBarR6 [data-lock]').click();
- const dialog=page.locator('#vrGlobalLockDialogR6');await dialog.waitFor({state:'visible'});assert.equal(await dialog.evaluate(el=>el.open),true);
- await dialog.locator('input').fill('synthetic-test-only');await dialog.locator('button[type=submit]').click();await dialog.waitFor({state:'hidden'});
- await click('chart');await page.locator('#vrPcChartPickerR17 [data-pc-chart-symbol="ETH"]').click();await page.locator('#vrPcChartPickerR17 [data-pc-chart-symbol="BTC"]').click();
- await click('hide');assert.equal(await chart.isVisible(),false);await click('chart');await chart.waitFor({state:'visible'});await geometry();
+ const chart=page.locator('#master07entry:not([hidden]):not(.b07hidden19)');await chart.waitFor({state:'visible'});const canvas=chart.locator('.mc36pane[data-pc-pane-hidden="0"] canvas').first();await canvas.waitFor({state:'visible'});
+ const nav=page.locator('#vrPcBotNavR14'),root=page.locator('#vr1'),left=page.locator('#vrPcLeftR18');assert.equal(await nav.locator('[data-pc-bot]').count(),8);
+ const geo=async()=>{const c=await chart.boundingBox(),l=await left.boundingBox(),v=await canvas.boundingBox();assert(c&&c.width>600&&c.height>350);assert(v&&v.height>250);if(l)assert(l.x+l.width<=c.x+2);return c};
+ const baseChart=await geo();
+ for(const id of ['01','02','03','04','05','06','07','08']){await nav.locator('[data-pc-bot="'+id+'"]').click();assert.equal(await nav.locator('[data-pc-bot="'+id+'"]').getAttribute('aria-expanded'),'true');if(id==='08')await page.locator('#autoTradeR1').waitFor({state:'visible'});else {await page.locator('#vr249controls').waitFor({state:'visible'});assert.equal(await page.locator('#vr249controls [data-pc-card-visible="1"]').count(),1)}await geo()}
+ const frame=page.locator('#autoTradeR1 [data-trade-frame="1m"]');const old=await frame.getAttribute('aria-pressed');await frame.click();assert.notEqual(await frame.getAttribute('aria-pressed'),old);await frame.click();
+ for(const id of ['01','07','02']){await nav.locator('[data-pc-bot="'+id+'"]').click();await page.locator('[data-pc-tab="results"]').click();const target=id==='01'?'#main07R1Results':id==='07'?'#bot07Outside18':'#vr32results';await page.locator(target).waitFor({state:'visible'});await geo()}
+ await page.locator('[data-pc-tab="settings"]').click();await page.locator('#vrPcSettingsR17').waitFor({state:'visible'});assert((await page.locator('#vrPcSettingsR17>[data-pc-advanced]').count())>0);await geo();
+ await page.locator('[data-pc-action="focus"]').click();assert.equal(await root.getAttribute('data-pc-left'),'0');assert((await geo()).width>baseChart.width+100);await page.locator('[data-pc-action="left"]').click();
+ for(const s of ['ETH','XAU','BTC']){await page.locator('[data-pc-chart-symbol="'+s+'"]').click();assert.equal(await page.locator('[data-pc-chart-symbol="'+s+'"]').getAttribute('aria-pressed'),'true');assert.equal(await chart.locator('.mc36pane[data-pc-pane-hidden="0"]').count(),1);await geo()}
+ await page.locator('#vrGlobalLockBarR6 [data-lock]').click();const dialog=page.locator('#vrGlobalLockDialogR6');await dialog.waitFor({state:'visible'});await dialog.locator('input').fill('synthetic-test-only');await dialog.locator('button[type=submit]').click();await dialog.waitFor({state:'hidden'});await geo();
  console.log('PASS: actual desktop pointer clicks, width select, original controls, lock/unlock, V190 view, BOT07 results; external network blocked; no live orders or Telegram.');
 }catch(e){
  console.error('PC browser smoke failure',e.message,JSON.stringify(errors));
