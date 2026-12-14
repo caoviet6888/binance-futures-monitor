@@ -148,7 +148,7 @@ export function bot09Browser(engine){
  function queueRender(){if(renderPending)return;renderPending=setTimeout(()=>{renderPending=0;render()},500)}
  function selected(e){return (['NEAR HIGH','TOUCH HIGH'].includes(e)&&cfg.nearHigh)||(['NEAR LOW','TOUCH LOW'].includes(e)&&cfg.nearLow)||(e.startsWith('BREAK')&&cfg.breakout)||((e.startsWith('FALSE')||e.startsWith('REJECT')||e.startsWith('RECOVER'))&&cfg.reject)}
  function effectiveBase(r){
-  if(r.b?.ok&&!r.error&&E.quoteFresh(r.quoteAt)&&(!r.liveRef||cfg.liveRef)){const q=E.classify(r.price,r.b,Number(cfg.threshold));if(!q)return r;const events=E.liveClassify(r.price,r.b,Number(cfg.threshold))?.events||q.events;return {...r,dh:q.dh,dl:q.dl,events:[...new Set([...events,...(r.events||[]).filter(e=>(e.startsWith('FALSE')||e.startsWith('REJECT')||e.startsWith('RECOVER'))&&Math.abs(e.endsWith('HIGH')?q.dh:q.dl)<=Number(cfg.threshold))])]}}
+  if(r.b?.ok&&!r.error&&E.quoteFresh(r.quoteAt)&&(!r.liveRef||cfg.liveRef)){const q=E.classify(r.price,r.b,Number(cfg.threshold));if(!q)return r;const events=r.b.source==='Binance Futures'||r.liveRef?(E.liveClassify(r.price,r.b,Number(cfg.threshold))?.events||q.events):q.events;return {...r,dh:q.dh,dl:q.dl,events:[...new Set([...events,...(r.events||[]).filter(e=>(e.startsWith('FALSE')||e.startsWith('REJECT')||e.startsWith('RECOVER'))&&Math.abs(e.endsWith('HIGH')?q.dh:q.dl)<=Number(cfg.threshold))])]}}
   const x=external.get(r.sym);
   if(!x?.ok||Date.now()-(x.at||0)>24*3600000)return {...r,error:r.error||(!E.quoteFresh(r.quoteAt)&&r.b?.ok?'Giá cũ / thiếu LIVE':null),externalReason:x?.reason||''};
   const q=E.classify(x.price,x,Number(cfg.threshold));
@@ -193,7 +193,7 @@ export function bot09Browser(engine){
   }
   if(split){fill($('[data-low]'),lows,'LOW');fill($('[data-high]'),highs,'HIGH')}
   else fill(body,(cfg.view==='all'?all:cfg.view==='valid'?valid:all.filter(r=>r.stock)).sort(rank),'ALL');
-  for(const [k,tr] of rowNodes)if(!keep.has(k)){if(tr.open&&tr.isConnected&&((split&&k.startsWith('LOW:'))||(split&&k.startsWith('HIGH:'))||(!split&&k.startsWith('ALL:')))){tr.children[0].textContent=k.split(':')[1]+' · Không còn trong bộ lọc';continue}tr.remove();rowNodes.delete(k)}
+  for(const [k,tr] of rowNodes)if(!keep.has(k)){if(tr.open&&tr.isConnected&&((split&&k.startsWith('LOW:'))||(split&&k.startsWith('HIGH:'))||(!split&&k.startsWith('ALL:')))){tr.children[0].textContent=k.split(':')[1]+' · Không còn trong bộ lọc';tr.children[1].textContent='Tín hiệu đã rời bộ lọc hoặc giá không còn đủ mới. Đóng để xem danh sách cập nhật.';continue}tr.remove();rowNodes.delete(k)}
   const matched=all.filter(r=>r.stock),stockFresh=matched.filter(r=>E.quoteFresh(r.stock.t)&&Date.now()-r.stock.received<=15000&&r.stock.phase!=='C').length;stockStatus.textContent='Binance Stocks: '+stockState+' · '+stockQuotes.size+' mã nguồn · '+matched.length+' trùng TradFi · '+stockFresh+' giá mới · '+all.filter(r=>r.stockHit).length+' đủ đối chiếu CP · '+all.filter(r=>r.stockHit?.events?.some(selected)).length+' tín hiệu CP. Lịch sử 52W: Twelve Data (chưa có REST lịch sử Stocks).';
   source.textContent=(externalReady?'Nguồn ngoài: '+[...external.values()].filter(x=>x.ok).length+'/'+univ.filter(s=>mapped.has(s.symbol)).length+' mã ánh xạ có dữ liệu':'Nguồn ngoài: cần TWELVE_DATA_API_KEY trong Cloudflare')+(externalBusy?' · đang nạp':'')+' · đã thử '+attempted+' · có phản hồi '+external.size+' · Tín hiệu '+hits.length+' · đủ 52W '+valid.length+' · LIVE/TC '+all.filter(r=>r.liveRef&&!r.error).length+' · TC = đóng cửa'+(externalDiag?'\nAPI: '+externalDiag:'');
  }
@@ -227,8 +227,8 @@ export function bot09Browser(engine){
   if(r.b.source!=='Binance Futures'&&!r.liveRef)return;
   if(!E.quoteFresh(r.quoteAt)||r.liveRef&&!cfg.liveRef)return;
   const key=$('[data-key]').value.trim();if(!/^[a-f0-9]{64}$/i.test(key)){tg.textContent='Telegram: cần Relay Key 07';return}
-  for(const event of r.events.filter(selected)){
-   if(token!==generation||signal.aborted||!cfg.telegram)return;
+  for(const event of (effectiveBase(r).events||[]).filter(selected)){
+   if(token!==generation||signal.aborted||!cfg.telegram||!E.quoteFresh(r.quoteAt))return;
    const kind=event.replaceAll(' ','_'),level=event.endsWith('HIGH')?r.b.high:r.b.low,id='bot09:'+r.sym+':'+kind+':'+String(level);
    const now=Date.now();if(now-(seen[id]||0)<86400000)continue;
    const message=r.sym+' · BOT 09 · TRADFI 52W\n'+event+'\nFutures LIVE: '+fmt(r.price)+'\nĐỉnh: '+fmt(r.b.high)+' ('+pct(r.dh)+')\nĐáy: '+fmt(r.b.low)+' ('+pct(r.dl)+')\nCVD proxy '+cfg.tf+': '+pct(r.cvd)+' · Vol x'+fmt(r.volRatio)+'\nOI '+(r.oiPeriod||'')+': '+pct(r.oi)+'\nNguồn: '+(r.liveRef?r.b.source+' · mốc gốc '+r.b.asOf+' · basis '+pct(r.basis)+' · cảnh báo Futures so tham chiếu, không phải phá mức cổ phiếu':'Binance Futures')+'\nRadar, không phải lệnh';
@@ -299,7 +299,7 @@ export function bot09Browser(engine){
    if(token!==generation||!running||!cfg.stockTelegram||sent>=3)break;
    const r=effective(raw),h=r.stockHit,ref=external.get(r.sym);if(!h||!ref?.ok)continue;
    for(const event of h.events.filter(selected)){
-    if(sent>=3||!running||token!==generation||!cfg.stockTelegram||!E.quoteFresh(h.time))break;
+    if(sent>=3||!running||token!==generation||!cfg.stockTelegram||!E.quoteFresh(h.time)||Date.now()-(r.stock?.received||0)>15000)break;
     const id='bot09stock:'+r.sym+':'+event.replaceAll(' ','_')+':'+String(event.endsWith('HIGH')?ref.high:ref.low),now=Date.now();
     if(now-(seen[id]||0)<86400000)continue;
     const msg=r.sym+' · BOT 09 · TRADFI 52W\n'+event+'\nCỔ PHIẾU Binance: '+fmt(h.price)+' USD · '+phaseName(h.phase)+'\nĐỉnh: '+fmt(ref.high)+' ('+pct(h.dh)+')\nĐáy: '+fmt(ref.low)+' ('+pct(h.dl)+')\nLịch sử Twelve Data đến '+ref.asOf+'\nCảnh báo cổ phiếu, không phải tín hiệu Futures hoặc lệnh.';

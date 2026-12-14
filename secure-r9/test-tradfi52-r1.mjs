@@ -97,3 +97,9 @@ assert.equal(mapping09('XLEUSDT').exchange,'NYSE');assert.equal(mapping09('CRMUS
 assert.ok(radarIdentity09({id:'bot09stock:AAPLUSDT:NEAR_LOW:80',text:'AAPLUSDT · BOT 09 · TRADFI 52W\nNEAR LOW\nCỔ PHIẾU Binance: 81'}));
 assert.equal(radarIdentity09({id:'bot09stock:AAPLUSDT:NEAR_LOW:80',text:'AAPLUSDT · BOT 09 · TRADFI 52W\nNEAR LOW\nLIVE: 81'}),null);
 console.log('BOT09 R2.5 snapshot merge, side ranking, MTF and stock Telegram identity passed.');
+
+const cachedMap=new Map([['hist:r5:CRMUSDT',{until:now+10000,data:{ok:true,official:false,underlying:'CRM'}}]]);
+const cachedStore={get:async k=>cachedMap.get(k)};
+const promoted=await history09(new Request('https://internal/bot09-history?symbol=CRMUSDT'),{TWELVE_DATA_API_KEY:'mock'},cachedStore,async()=>{throw Error('must use cache')},now);
+assert.equal((await promoted.json()).official,true);
+console.log('BOT09 R2.5 retained cache mapping upgrade passed.');

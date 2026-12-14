@@ -39,7 +39,7 @@ export async function history09(request,env,storage,fetcher=(url,opts)=>globalTh
  if(!apiKey)return out({ok:false,code:'NO_KEY',reason:'Thiếu TWELVE_DATA_API_KEY'},503);
  if(!/^[\x21-\x7e]+$/.test(apiKey))return out({ok:false,code:'KEY_FORMAT',reason:'API Key có khoảng trắng hoặc ký tự không hợp lệ'},401);
  const cacheKey=(symbol==='XLEUSDT'?'hist:r5-xle-nyse:':'hist:r5:')+symbol,cached=await storage.get(cacheKey);
- if(cached&&now<cached.until)return out(cached.data);
+ if(cached&&now<cached.until)return out(cached.data?.ok?{...cached.data,official:m.official===true}:cached.data);
  const minute=Math.floor(now/60000),day=Math.floor(now/DAY);
  const permit=await storage.transaction(async tx=>{const p=await tx.get('historyBudget')||{};const mc=p.minute===minute?p.mc:0,dc=p.day===day?p.dc:0;if(mc>=6||dc>=300)return false;await tx.put('historyBudget',{minute,day,mc:mc+1,dc:dc+1});return true});
  if(!permit)return out({ok:false,code:'LOCAL_LIMIT',reason:'Giới hạn lượt của BOT09'},429);
