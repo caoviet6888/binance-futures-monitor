@@ -1,0 +1,61 @@
+name: Repair BOT09 session key securely
+on:
+  push:
+    branches: [r112-tradfi52-bot09]
+    paths: ['.github/workflows/repair-bot09-session.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: viet-robot-r112-tradfi52
+  cancel-in-progress: false
+jobs:
+  repair:
+    if: github.ref == 'refs/heads/r112-tradfi52-bot09'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Repair only if current BOT09 session configuration is invalid
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e 'const c=JSON.parse(require("fs").readFileSync("secure-r9/wrangler.jsonc","utf8"));if(c.name!=="viet-robot-r112-tradfi52")throw Error("Wrong Worker")'
+          url='https://viet-robot-r112-tradfi52.trump6888.workers.dev/'
+          code=$(curl -sS --max-time 20 -o /tmp/bot09-before -w '%{http_code}' "$url?repair=pre-$GITHUB_RUN_ID")
+          if [[ "$code" == 200 ]] && grep -q 'ĐĂNG NHẬP' /tmp/bot09-before; then
+            echo 'Login already available. No key changed.'
+            exit 0
+          fi
+          if [[ "$code" != 503 ]] || ! grep -Fq 'APP_SESSION_KEY: cần đúng 64 ký tự HEX' /tmp/bot09-before; then
+            echo 'Unexpected configuration state. Refusing rotation.'
+            exit 1
+          fi
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || ! "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ ]]; then
+            echo 'Cloudflare credentials unavailable.'
+            exit 1
+          fi
+          # Generate locally inside runner; never print, persist or pass as CLI argument.
+          key=$(openssl rand -hex 32)
+          [[ "$key" =~ ^[a-f0-9]{64}$ ]]
+          printf '%s' "$key" | npx --yes wrangler@4.162.0 secret put APP_SESSION_KEY --name viet-robot-r112-tradfi52 --config secure-r9/wrangler.jsonc
+          unset key
+          echo 'Only BOT09 APP_SESSION_KEY updated.'
+          for attempt in {1..8}; do
+            code=$(curl -sS --max-time 15 -o /tmp/bot09-after -w '%{http_code}' "$url?repair=post-$GITHUB_RUN_ID-$attempt")
+            if [[ "$code" == 200 ]] && grep -q 'ĐĂNG NHẬP' /tmp/bot09-after; then
+              echo 'Protected login verified.'
+              exit 0
+            fi
+            sleep 3
+          done
+          echo 'Key uploaded but protected login not verified.'
+          exit 1
