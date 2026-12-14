@@ -51,3 +51,23 @@ const defaultPayload={...payload,meta:{...payload.meta,symbol:'NVDA'}};
 const previousFetch=globalThis.fetch;
 try{globalThis.fetch=function(url,opts){assert.equal(this,globalThis);assert.equal(typeof url,'string');assert.equal(opts.redirect,'manual');return Promise.resolve(new Response(JSON.stringify(defaultPayload)))};const response=await history09(defaultReq,{TWELVE_DATA_API_KEY:'mock'},store,undefined,now+60000);assert.equal((await response.json()).ok,true)}finally{globalThis.fetch=previousFetch}
 console.log('BOT09 R2.2 fetch binding, redirect guard and stage diagnostics passed.');
+
+const verified={...ref,official:true,underlying:'AAPL',asOf:'2026-12-11',recent:[{date:'2026-12-09',close:100},{date:'2026-12-10',close:100},{date:'2026-12-11',close:100}]};
+const idxRows=verified.recent.map(r=>[Date.parse(r.date),0,0,0,100]);
+const comp=E.referenceCheck(verified,idxRows);assert.equal(comp.ok,true);
+assert.equal(E.referenceCheck({...verified,official:false},idxRows).ok,false);
+assert.equal(E.referenceCheck(verified,idxRows.map(r=>[...r.slice(0,4),150])).ok,false);
+const stock={symbol:'AAPLUSDT',baseAsset:'AAPL',quoteAsset:'USDT'};
+assert.equal(E.crossGate(verified,stock,comp,100,now,{indexPrice:100,time:now},now).ok,true);
+assert.equal(E.crossGate(verified,stock,comp,103,now,{indexPrice:100,time:now},now).ok,false);
+assert.equal(E.crossGate(verified,stock,comp,100,now-180000,{indexPrice:100,time:now},now).ok,false);
+assert.equal(E.crossGate(verified,{...stock,baseAsset:'OTHER'},comp,100,now,{indexPrice:100,time:now},now).ok,false);
+assert.deepEqual(E.liveClassify(80.01,b,3).events,['TOUCH LOW']);
+assert.deepEqual(E.liveClassify(79.9,b,3).events,['BREAK LOW']);
+assert.deepEqual(E.liveClassify(80.2,b,3,[],79.9).events,['RECOVER LOW']);
+assert.deepEqual(E.liveClassify(120,b,3).events,['TOUCH HIGH']);
+assert.equal(E.oiChange([{timestamp:now-300000,sumOpenInterest:'100'},{timestamp:now,sumOpenInterest:'110'}],now),10.000000000000009);
+assert.equal(E.oiChange([{timestamp:now-900000,sumOpenInterest:'100'},{timestamp:now,sumOpenInterest:'110'}],now),null);
+assert.ok(radarIdentity09({id:'bot09:AAPLUSDT:RECOVER_LOW:80',text:'AAPLUSDT · BOT 09 · TRADFI 52W\nRECOVER LOW\nLIVE: 80.2'}));
+assert.equal(mapping09('IBITUSDT').official,true);assert.equal(mapping09('NVDLUSDT').official,true);assert.equal(mapping09('CRCLUSDT').official,true);
+console.log('BOT09 R2.3 compatibility gate, LIVE states, OI, mapping, Telegram identity passed.');

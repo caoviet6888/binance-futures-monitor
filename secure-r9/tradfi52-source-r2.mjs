@@ -1,11 +1,15 @@
 // R2: conservative US-listed mapping. Do not infer unknown symbols.
-const NASDAQ='AAPL MSFT NVDA TSLA AMZN GOOG GOOGL META AMD AVGO INTC QCOM MU AMAT LRCX ASML ADI KLAC ARM PLTR COIN MSTR HOOD APP NFLX ADBE CRWD PANW SNPS CDNS AMGN GILD REGN VRTX MRNA PEP COST SBUX MDLZ PYPL ABNB ROKU SOFI RIVN LCID SMCI MAR BKNG MELI JD BIDU PDD TCOM NTES BILI IQ ZS DDOG TEAM OKTA MDB DOCU AFRM UPST ALAB AAOI AKAM CRDO MRVL ON WDC STX SNDK BNTX'.split(' ');
-const NYSE='ABBV ACN BABA BA BAC C CAT CVX DIS DELL EBAY EQT F GM GS HD IBM JNJ JPM KO LLY MA MCD MRK NKE ORCL PFE PG RTX T TM UBER UNH V VZ WMT XOM AMC CRM NOW SPOT TSM SAP NVO NIO SHOP NET RBLX'.split(' ');
-const ETF='SPY IWM DIA VOO VTI EFA EEM EWJ EWT EWY EWZ GLD SLV USO UNG XLE XLF XLK XLU XLY XLP XLV XLI XLB XLC XLRE'.split(' ');
+const NASDAQ='AAPL MSFT NVDA TSLA AMZN GOOG GOOGL META AMD AVGO INTC QCOM MU AMAT LRCX ASML ADI KLAC ARM PLTR COIN MSTR HOOD APP NFLX ADBE CRWD PANW SNPS CDNS AMGN GILD REGN VRTX MRNA PEP COST SBUX MDLZ PYPL ABNB ROKU SOFI RIVN LCID SMCI MAR BKNG MELI JD BIDU PDD TCOM NTES BILI IQ ZS DDOG TEAM OKTA MDB DOCU AFRM UPST ALAB AAOI AKAM CRDO MRVL ON WDC STX SNDK BNTX GTLB NVDL IBIT'.split(' ');
+const NYSE='ABBV ACN BABA BA BAC C CAT CVX DIS DELL EBAY EQT F GM GS HD IBM JNJ JPM KO LLY MA MCD MRK NKE ORCL PFE PG RTX T TM UBER UNH V VZ WMT XOM AMC CRM NOW SPOT TSM SAP NVO NIO SHOP NET RBLX CRCL CCJ ETN'.split(' ');
+const ETF='SPY IWM DIA VOO VTI EFA EEM EWJ EWT EWY EWZ GLD SLV USO UNG XLE XLF XLK XLU XLY XLP XLV XLI XLB XLC XLRE ARTY TSLL'.split(' ');
 const NASDAQ_ETF='QQQ QQQM TQQQ SQQQ SOXX'.split(' ');
 const MAP=new Map();
 for(const [list,exchange,type] of [[NASDAQ,'NASDAQ','stock'],[NYSE,'NYSE','stock'],[ETF,'NYSE Arca','etf'],[NASDAQ_ETF,'NASDAQ','etf']])for(const s of list)MAP.set(s.replace('.','')+'USDT',{symbol:s,exchange,type});
-export function mapping09(symbol){return MAP.get(symbol)||null}
+// Official Binance announcements/academy: Feb 9, Mar 26, Apr 6/20, Sep 2, Nov 18 2026.
+// Candidate symbol mapping alone never authorizes LIVE cross-source alerts.
+const VERIFIED=new Set('MSTR AMZN CRCL COIN PLTR META NVDA GOOGL QQQ SPY AAPL TSM MSFT AVGO BABA TSLA DDOG TEAM MDB ZS GTLB NVDL TSLL SOXX IBIT ARTY CCJ ETN'.split(' '));
+export function mapping09(symbol){const m=MAP.get(symbol);return m?{...m,official:VERIFIED.has(m.symbol)}:null}
+export function verified09(){return [...MAP.keys()].filter(s=>mapping09(s).official)}
 const DAY=86400000;
 export function summarizeUnderlying09(payload,expected,now=Date.now()){
  const meta=payload?.meta||{}, sym=String(meta.symbol||'').toUpperCase(),exchange=String(meta.exchange||'').toUpperCase().replace(/[^A-Z0-9]/g,''),wanted=expected.exchange.toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -23,7 +27,7 @@ export function summarizeUnderlying09(payload,expected,now=Date.now()){
  // Require an older observation to prove listing history spans the boundary; tolerate exchange holidays.
  if(!all.some(([at])=>at<=start)||inWindow.length<220||!first||first[0]-start>7*DAY||!last||t-last[0]>5*DAY)return {ok:false,code:'COVERAGE',reason:'Chưa đủ độ phủ 52 tuần giao dịch',count:inWindow.length};
  for(let i=1;i<inWindow.length;i++)if(inWindow[i][0]-inWindow[i-1][0]>7*DAY)return {ok:false,code:'GAP',reason:'Lịch sử gián đoạn',count:inWindow.length};
- return {ok:true,high:Math.max(...inWindow.map(x=>x[1].h)),low:Math.min(...inWindow.map(x=>x[1].l)),price:last[1].c,asOf:last[1].date,count:inWindow.length,source:'Twelve Data · '+expected.symbol+' / '+expected.exchange,reference:true};
+ return {ok:true,high:Math.max(...inWindow.map(x=>x[1].h)),low:Math.min(...inWindow.map(x=>x[1].l)),price:last[1].c,asOf:last[1].date,count:inWindow.length,source:'Twelve Data · '+expected.symbol+' / '+expected.exchange,reference:true,underlying:expected.symbol,official:expected.official===true,recent:inWindow.slice(-5).map(x=>({date:x[1].date,close:x[1].c}))};
 }
 export async function history09(request,env,storage,fetcher=(url,opts)=>globalThis.fetch(String(url),opts),now=Date.now()){
  const symbol=new URL(request.url).searchParams.get('symbol')||'',m=mapping09(symbol);
@@ -32,7 +36,7 @@ export async function history09(request,env,storage,fetcher=(url,opts)=>globalTh
  const apiKey=typeof env.TWELVE_DATA_API_KEY==='string'?env.TWELVE_DATA_API_KEY.trim():'';
  if(!apiKey)return out({ok:false,code:'NO_KEY',reason:'Thiếu TWELVE_DATA_API_KEY'},503);
  if(!/^[\x21-\x7e]+$/.test(apiKey))return out({ok:false,code:'KEY_FORMAT',reason:'API Key có khoảng trắng hoặc ký tự không hợp lệ'},401);
- const cacheKey='hist:r4:'+symbol,cached=await storage.get(cacheKey);
+ const cacheKey='hist:r5:'+symbol,cached=await storage.get(cacheKey);
  if(cached&&now<cached.until)return out(cached.data);
  const minute=Math.floor(now/60000),day=Math.floor(now/DAY);
  const permit=await storage.transaction(async tx=>{const p=await tx.get('historyBudget')||{};const mc=p.minute===minute?p.mc:0,dc=p.day===day?p.dc:0;if(mc>=6||dc>=300)return false;await tx.put('historyBudget',{minute,day,mc:mc+1,dc:dc+1});return true});

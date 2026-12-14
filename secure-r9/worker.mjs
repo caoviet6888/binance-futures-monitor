@@ -34,7 +34,7 @@ export function tradeIdentityR14(data){
  return {kind:'entry',key:String(data.id)};
 }
 export function radarIdentity09(data){
- const id=String(data?.id||''),m=/^bot09:([A-Z0-9_]{2,30}USDT):((?:NEAR|BREAK|REJECT|FALSE_BREAK)_(?:HIGH|LOW)):([0-9][0-9.eE+-]*)$/.exec(id),text=String(data?.text||'');
+ const id=String(data?.id||''),m=/^bot09:([A-Z0-9_]{2,30}USDT):((?:NEAR|TOUCH|BREAK|REJECT|FALSE_BREAK|RECOVER)_(?:HIGH|LOW)):([0-9][0-9.eE+-]*)$/.exec(id),text=String(data?.text||'');
  if(!m||!Number.isFinite(Number(m[3]))||Number(m[3])<=0||!text.startsWith(m[1]+' · BOT 09 · TRADFI 52W\n'+m[2].replaceAll('_',' ')+'\n')||text.length>1500)return null;
  return {kind:'entry',key:id};
 }
