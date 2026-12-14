@@ -40,3 +40,14 @@ assert.equal(bad.status,401);const badText=await bad.text();assert.ok(badText.in
 const throttled=await history09(badReq,{TWELVE_DATA_API_KEY:'mock'},store,async()=>new Response(JSON.stringify({code:429}),{status:429}),now);assert.equal(throttled.status,429);
 const malformed=await history09(badReq,{TWELVE_DATA_API_KEY:'mock'},store,async()=>new Response('oops',{status:502}),now);assert.equal(malformed.status,502);assert.equal((await malformed.json()).code,'NON_JSON');
 console.log('BOT09 R2.1 provider diagnostic tests passed.');
+
+const network=await history09(badReq,{TWELVE_DATA_API_KEY:'mock'},store,async()=>{throw new TypeError('Illegal invocation: secret must not appear')},now);
+const net=await network.json();assert.equal(net.code,'FETCH_INVOCATION');assert.ok(!JSON.stringify(net).includes('secret must not appear'));
+const redirect=await history09(badReq,{TWELVE_DATA_API_KEY:'mock'},store,async()=>new Response(null,{status:302,headers:{Location:'https://example.com'}}),now);
+assert.equal((await redirect.json()).code,'REDIRECT');
+const invalid=await history09(badReq,{TWELVE_DATA_API_KEY:'abc def'},store,getMock,now);assert.equal(invalid.status,401);assert.equal((await invalid.json()).code,'KEY_FORMAT');
+const defaultReq=new Request('https://internal/bot09-history?symbol=NVDAUSDT');
+const defaultPayload={...payload,meta:{...payload.meta,symbol:'NVDA'}};
+const previousFetch=globalThis.fetch;
+try{globalThis.fetch=function(url,opts){assert.equal(this,globalThis);assert.equal(typeof url,'string');assert.equal(opts.redirect,'manual');return Promise.resolve(new Response(JSON.stringify(defaultPayload)))};const response=await history09(defaultReq,{TWELVE_DATA_API_KEY:'mock'},store,undefined,now+60000);assert.equal((await response.json()).ok,true)}finally{globalThis.fetch=previousFetch}
+console.log('BOT09 R2.2 fetch binding, redirect guard and stage diagnostics passed.');

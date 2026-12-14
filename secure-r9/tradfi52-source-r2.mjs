@@ -25,20 +25,24 @@ export function summarizeUnderlying09(payload,expected,now=Date.now()){
  for(let i=1;i<inWindow.length;i++)if(inWindow[i][0]-inWindow[i-1][0]>7*DAY)return {ok:false,code:'GAP',reason:'Lịch sử gián đoạn',count:inWindow.length};
  return {ok:true,high:Math.max(...inWindow.map(x=>x[1].h)),low:Math.min(...inWindow.map(x=>x[1].l)),price:last[1].c,asOf:last[1].date,count:inWindow.length,source:'Twelve Data · '+expected.symbol+' / '+expected.exchange,reference:true};
 }
-export async function history09(request,env,storage,fetcher=fetch,now=Date.now()){
+export async function history09(request,env,storage,fetcher=(url,opts)=>globalThis.fetch(String(url),opts),now=Date.now()){
  const symbol=new URL(request.url).searchParams.get('symbol')||'',m=mapping09(symbol);
  const out=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
  if(!m)return out({ok:false,reason:'Chưa ánh xạ tài sản gốc'},404);
  const apiKey=typeof env.TWELVE_DATA_API_KEY==='string'?env.TWELVE_DATA_API_KEY.trim():'';
  if(!apiKey)return out({ok:false,code:'NO_KEY',reason:'Thiếu TWELVE_DATA_API_KEY'},503);
- const cacheKey='hist:r3:'+symbol,cached=await storage.get(cacheKey);
+ if(!/^[\x21-\x7e]+$/.test(apiKey))return out({ok:false,code:'KEY_FORMAT',reason:'API Key có khoảng trắng hoặc ký tự không hợp lệ'},401);
+ const cacheKey='hist:r4:'+symbol,cached=await storage.get(cacheKey);
  if(cached&&now<cached.until)return out(cached.data);
  const minute=Math.floor(now/60000),day=Math.floor(now/DAY);
  const permit=await storage.transaction(async tx=>{const p=await tx.get('historyBudget')||{};const mc=p.minute===minute?p.mc:0,dc=p.day===day?p.dc:0;if(mc>=6||dc>=300)return false;await tx.put('historyBudget',{minute,day,mc:mc+1,dc:dc+1});return true});
  if(!permit)return out({ok:false,code:'LOCAL_LIMIT',reason:'Giới hạn lượt của BOT09'},429);
+ let stage='URL',timer;const controller=new AbortController();
  try{
   const url=new URL('https://api.twelvedata.com/time_series');for(const [k,v] of Object.entries({symbol:m.symbol,exchange:m.exchange,interval:'1day',outputsize:'300',adjust:'splits'}))url.searchParams.set(k,v);
-  const r=await fetcher(url,{headers:{Authorization:'apikey '+apiKey,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(12000)});
+  stage='FETCH';timer=setTimeout(()=>controller.abort(),15000);
+  const r=await fetcher(url,{headers:{Authorization:'apikey '+apiKey,Accept:'application/json'},redirect:'manual',signal:controller.signal});
+  stage='RESPONSE';if(r.status>=300&&r.status<400)return out({ok:false,code:'REDIRECT',reason:'Twelve Data trả chuyển hướng HTTP '+r.status+'; đã chặn để bảo vệ API Key'},502);
   let payload;try{payload=await r.json()}catch{return out({ok:false,code:'NON_JSON',reason:'Nguồn ngoài trả dữ liệu không phải JSON (HTTP '+r.status+')'},502)}
   const code=Number(payload?.code)||r.status;
   if(code===429||r.status===429)return out({ok:false,code:'PROVIDER_429',reason:'Twelve Data: hết hạn mức API'},429);
@@ -46,7 +50,7 @@ export async function history09(request,env,storage,fetcher=fetch,now=Date.now()
   if(code===403||r.status===403){const data={ok:false,code:'PROVIDER_403',reason:'Twelve Data: chưa có quyền truy cập mã (403)'};await storage.put(cacheKey,{data,until:now+15*60000});return out(data)}
   if(code>=500||r.status>=500)return out({ok:false,code:'PROVIDER_5XX',reason:'Twelve Data: lỗi máy chủ ('+r.status+')'},502);
   if(!r.ok||payload?.status==='error'){const data={ok:false,code:'PROVIDER_'+(Number.isInteger(code)&&code>=400&&code<500?code:'ERROR'),reason:'Twelve Data: yêu cầu bị từ chối ('+(Number.isInteger(code)&&code>=400&&code<500?code:'không rõ')+')'};await storage.put(cacheKey,{data,until:now+15*60000});return out(data)}
-  const data=summarizeUnderlying09(payload,m,now);await storage.put(cacheKey,{data,until:now+(data.ok?12*3600000:15*60000)});return out(data);
- }catch(e){return out({ok:false,code:e?.name==='TimeoutError'?'TIMEOUT':'NETWORK',reason:'Nguồn ngoài tạm thời không kết nối'},502)}
+  stage='VALIDATION';const data=summarizeUnderlying09(payload,m,now);stage='CACHE';await storage.put(cacheKey,{data,until:now+(data.ok?12*3600000:15*60000)});return out(data);
+ }catch(e){const msg=String(e?.message||'');const kind=controller.signal.aborted||e?.name==='TimeoutError'?'TIMEOUT':/illegal invocation/i.test(msg)?'INVOCATION':/invalid header|header value/i.test(msg)?'HEADER':/dns|resolve|enotfound/i.test(msg)?'DNS':/tls|ssl|certificate/i.test(msg)?'TLS':/network|fetch failed|connection|internal error/i.test(msg)?'CONNECTION':e?.name==='TypeError'?'TYPE_ERROR':'RUNTIME';return out({ok:false,code:stage+'_'+kind,reason:'Twelve Data: lỗi bước '+stage+' / '+kind},502)}finally{if(timer)clearTimeout(timer)}
 }
 export function mapped09(){return [...MAP.keys()]}
