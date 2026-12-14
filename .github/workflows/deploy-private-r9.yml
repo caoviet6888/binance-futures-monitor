@@ -34,6 +34,14 @@ jobs:
           node secure-r9/test-auto-trade-r1.mjs
           node secure-r9/test-pc-desktop-r1.mjs
           node -e 'const c=JSON.parse(require("fs").readFileSync("secure-r9/wrangler.jsonc","utf8"));if(c.name!=="viet-robot-v4911-lab")throw Error("Pilot Worker name mismatch")'
+      - name: PC Chromium real input regression
+        timeout-minutes: 5
+        run: |
+          mkdir -p /tmp/vr-pc-smoke
+          npm install --prefix /tmp/vr-pc-smoke --no-audit --no-fund playwright@1.51.1
+          export PC_CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
+          if [ -z "$PC_CHROME" ]; then /tmp/vr-pc-smoke/node_modules/.bin/playwright install chromium; fi
+          timeout 150s node secure-r9/test-pc-browser-r12.mjs
       - name: Deploy LAB preserving existing production secrets
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
