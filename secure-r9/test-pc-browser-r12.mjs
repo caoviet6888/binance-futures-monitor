@@ -39,6 +39,11 @@ await page.route('**/*',route=>{
 try{
  await page.goto(base+'/pc',{waitUntil:'domcontentloaded',timeout:45000});
  await page.locator('#vrPcToolbarR112').waitFor({state:'visible'});
+ const heading=page.locator('#vrPcToolbarR112 > h1');
+ assert(await heading.isVisible());
+ assert.equal(await heading.textContent(),'VIET MONITOR PRO');
+ assert.equal(await heading.evaluate(h=>getComputedStyle(h,'::after').content),'none');
+ assert.equal(await page.title(),'VIET MONITOR PRO · PC R1.9 · V190');
  const chart=page.locator('#vrPcV190');await chart.waitFor({state:'visible'});const canvas=chart.locator('.mc36pane[data-pc-pane-hidden="0"] canvas').first();await canvas.waitFor({state:'visible'});
  const nav=page.locator('#vrPcBotNavR14'),root=page.locator('#vr1'),left=page.locator('#vrPcLeftR18');assert.equal(await nav.locator('[data-pc-bot]').count(),8);
  const geo=async()=>{const c=await chart.boundingBox(),l=await left.boundingBox(),v=await canvas.boundingBox();assert(c&&c.width>600&&c.height>350);assert(v&&v.height>250);if(l)assert(l.x+l.width<=c.x+2);return c};
@@ -105,6 +110,7 @@ try{
   await page.locator('[data-pc-bot="03"]').click();
   await single();
  }
+ assert.equal(await page.title(),'VIET MONITOR PRO · PC R1.9 · V190');
  assert.deepEqual(errors,[]);
  console.log('PASS PC R1.9: 8 bot controls, chart and Flow bounds, real canvas drawing, original independent Bot 07, FX, lock, layout switch and viewport changes.');
 }catch(e){

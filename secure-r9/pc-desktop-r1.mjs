@@ -38,7 +38,9 @@ html[data-vr-pc] body #vr1 #vrPcToolbarR112{
   display:flex!important;grid-area:1/1/2/3!important;gap:5px;align-items:center;
   min-width:0;overflow:auto hidden;white-space:nowrap;scrollbar-width:thin;color:var(--gold)
 }
-#vrPcToolbarR112>strong{font:bold 12px Arial;color:var(--gold);margin-right:3px}
+html[data-vr-pc] body #vr1 #vrPcToolbarR112>h1{display:block!important;flex:none;margin:0!important;font:bold 14px/1.2 Arial,sans-serif!important;letter-spacing:.3px;color:var(--gold)}
+html[data-vr-pc] body #vr1 #vrPcToolbarR112>h1::after{content:none!important}
+#vrPcToolbarR112>.pcVersion{font:11px Arial;color:#aebdcc;margin-right:4px}
 #vrPcToolbarR112>label{display:flex;align-items:center;gap:5px;font-size:11px}
 #vrPcToolbarR112 input[type="range"]{max-width:82px;width:6vw;height:15px;margin:0;padding:0;accent-color:#ffcf72}
 #vrPcToolbarR112 output{min-width:24px;font-variant-numeric:tabular-nums}
@@ -294,7 +296,6 @@ function pcMount(){
  if(!root||!by('vr249controls')||!by('vr295botStatus'))return false;
  if(by('vrPcToolbarR112'))return true;
  document.documentElement.dataset.vrPc='1';
- document.title='VIET ROBOT · PC R1.9 · V190';
  root.dataset.pcView='chart';root.dataset.pcLeft=matchMedia('(max-width:720px)').matches?'0':'1';
  const make=(type,id,parent)=>{
   const el=document.createElement(type);if(id)el.id=id;parent?.append(el);return el;
@@ -317,7 +318,8 @@ function pcMount(){
   paint();
  };
  const toggleLeft=()=>{root.dataset.pcLeft=root.dataset.pcLeft==='1'?'0':'1';paint()};
- make('strong','',bar).textContent='VIET ROBOT · PC R1.9 · V190';
+ make('h1','',bar).textContent='VIET MONITOR PRO';
+ const version=make('span','',bar);version.className='pcVersion';version.textContent='PC R1.9 · V190';
  const leftButton=btn(bar,'8 BOT',toggleLeft,'action','left');
  const width=make('label','',bar);width.append('Bảng trái');
  const slider=make('input','',width);slider.type='range';slider.min='12';slider.max='38';slider.step='1';slider.value='12';
@@ -483,6 +485,9 @@ export function isolateLegacyPcRadar(html){
 }
 
 export function isolatePcControls(html){
+ // Set the PC title before the initial paint and prevent the 2.5s radar update from replacing it.
+ html=html.replace(/<title>[^<]*<\/title>/i,'<title>VIET MONITOR PRO · PC R1.9 · V190</title>');
+ html=once(html,"document.title='BINANCE FUTURES MONITOR V2.0.109 | Radar + Candle Scanner';",'');
  // These two original mount routines used to move their nodes back out of the
  // drawer on every refresh. Retain the same controllers and event listeners.
  html=once(html,"const root=document.getElementById('vr1');if(host){if(root&&host.parentNode!==root)",
