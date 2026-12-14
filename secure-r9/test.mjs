@@ -113,3 +113,13 @@ assert.equal((await tradeCall(close)).status,200);assert.equal(tgs,2);
 assert.equal((await req07('alert',tradePayload)).status,400);
 }finally{globalThis.fetch=originalFetch}
 console.log('Trade private route independent identity, authentication and server dedupe passed (mocked)');
+
+// PC authentication is identical to mobile; return to the requested layout after login.
+r=await call('/pc');assert.equal(r.status,200);assert.match(await r.text(),/action="\/login\?view=pc"/);
+r=await call('/pc.html');assert.match(await r.text(),/ĐĂNG NHẬP/);
+r=await call('/pc',{method:'HEAD'});assert.equal(r.status,401);
+r=await call('/login?view=pc',{method:'POST',headers:{Origin:origin},body:new URLSearchParams({password:'wrong'})});assert.equal(r.status,401);assert.match(await r.text(),/view=pc/);
+r=await call('/login?view=pc',{method:'POST',headers:{Origin:origin},body:new URLSearchParams({password})});assert.equal(r.status,303);assert.equal(r.headers.get('location'),'/pc');
+r=await call('/login?view=https://evil.example',{method:'POST',headers:{Origin:origin},body:new URLSearchParams({password})});assert.equal(r.headers.get('location'),'/');
+for(const p of ['/pc','/pc/','/pc.html']){r=await call(p,{headers:{Cookie:cookie}});assert.equal(await r.text(),'TEST PROTECTED ASSET');assert.match(r.headers.get('cache-control'),/no-store/)}
+console.log('PC route authentication and fixed return destination passed');
