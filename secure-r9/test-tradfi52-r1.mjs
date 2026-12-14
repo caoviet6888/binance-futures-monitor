@@ -19,3 +19,17 @@ assert.deepEqual(radarIdentity09({id,text}),{kind:'entry',key:id});
 assert.equal(radarIdentity09({id,text:'fake'}),null);
 assert.ok(applyTradfi52R1('<div id="vr249controls"></div>').includes('bot09Tradfi52R1'));
 console.log('BOT09 tests passed');
+
+import {mapping09,summarizeUnderlying09,history09} from './tradfi52-source-r2.mjs';
+assert.equal(mapping09('AAPLUSDT').exchange,'NASDAQ');assert.equal(mapping09('DELLUSDT').exchange,'NYSE');assert.equal(mapping09('UNKNOWNSYMBOLUSDT'),null);
+const stockValues=[];for(let d=0;d<430;d++){const t=now-d*86400000,dt=new Date(t);if(dt.getUTCDay()!==0&&dt.getUTCDay()!==6)stockValues.push({datetime:dt.toISOString().slice(0,10),high:'120',low:'80',close:'100'});}
+const payload={meta:{symbol:'AAPL',exchange:'NASDAQ',currency:'USD'},values:stockValues};
+const ref=summarizeUnderlying09(payload,mapping09('AAPLUSDT'),now);assert.equal(ref.ok,true);assert.equal(ref.high,120);assert.equal(ref.price,100);assert.ok(ref.count>=220&&ref.count<364);
+assert.equal(summarizeUnderlying09({...payload,values:stockValues.slice(0,100)},mapping09('AAPLUSDT'),now).ok,false);
+assert.equal(summarizeUnderlying09({...payload,meta:{...payload.meta,currency:'EUR'}},mapping09('AAPLUSDT'),now).ok,false);
+const mem=new Map(),store={get:async k=>mem.get(k),put:async(k,v)=>mem.set(k,v),transaction:async cb=>cb(store)};
+let calls=0;const getMock=async url=>{calls++;assert.equal(url.hostname,'api.twelvedata.com');assert.equal(url.searchParams.get('adjust'),'splits');return new Response(JSON.stringify(payload))};
+const req=new Request('https://internal/bot09-history?symbol=AAPLUSDT');assert.equal((await history09(req,{},store,getMock,now)).status,503);
+assert.equal((await (await history09(req,{TWELVE_DATA_API_KEY:'mock'},store,getMock,now)).json()).ok,true);
+assert.equal((await (await history09(req,{TWELVE_DATA_API_KEY:'mock'},store,getMock,now)).json()).ok,true);assert.equal(calls,1);
+console.log('BOT09 R2 mapping, coverage, key guard and cache tests passed.');

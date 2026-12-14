@@ -19,6 +19,8 @@ const hidden=await call('/top10-v2.0.29-price-cursor.js',{},{});assert.equal(hid
 console.log('BOT09 auth diagnostic regression passed; no secret values exposed.');
 
 r=await call('/top10-v2.0.29-price-cursor.js');assert.equal(r.status,401);
+r=await call('/bot09/history/status');assert.equal(r.status,401);
+r=await call('/bot09/history?symbol=AAPLUSDT');assert.equal(r.status,401);
 r=await call('/login',{method:'POST',headers:{Origin:origin},body:'password=incorrect'});assert.equal(r.status,401);
 r=await call('/login',{method:'POST',headers:{Origin:origin},body:new URLSearchParams({password})});assert.equal(r.status,303);
 const cookie=r.headers.get('set-cookie').split(';')[0];assert.match(r.headers.get('set-cookie'),/HttpOnly; Secure; SameSite=Strict/);

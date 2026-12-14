@@ -1,3 +1,4 @@
+import {history09,mapped09} from './tradfi52-source-r2.mjs';
 // R9 protected application host. No production secrets are in this file.
 const enc=new TextEncoder(), COOKIE='__Host-vr9', TTL=7*86400;
 const base={'Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'};
@@ -82,6 +83,7 @@ async function privateRelay07(env,key,body){
 export class SignalGuardR121{
  constructor(ctx,env){this.ctx=ctx;this.env=env}
  async fetch(req){
+  if(new URL(req.url).pathname==='/bot09-history')return history09(req,this.env,this.ctx.storage);
   const body=await req.text(),data=JSON.parse(body),route=req.headers.get('X-Route-07'),sig=route==='3'?radarIdentity09(data):route==='2'?tradeIdentityR14(data):signalIdentity(data),key=req.headers.get('X-Relay-Key')||'';
   if(!sig||sig.error)return json({ok:false,error:'Invalid signal guard request'},400);
   const separate=route==='1'||route==='2'||route==='3';if(separate&&((route==='1'&&!String(data.id).startsWith('bot07:'))||!configured07(this.env)||!await eq(key,this.env.BOT07_RELAY_KEY)))return json({ok:false,error:'Invalid Telegram 07 guard request'},403);
@@ -142,6 +144,17 @@ export default {async fetch(req,env){
  if(!await session(req,env)){
   if(req.method==='GET'&&(path==='/'||path==='/index.html'))return login();
   return json({ok:false,code:'APP_SESSION_REQUIRED',error:'Yêu cầu đăng nhập lại VIET ROBOT'},401);
+ }
+ if(path==='/bot09/history/status'){
+  if(req.method!=='GET')return json({ok:false},405);
+  return json({ok:true,configured:typeof env.TWELVE_DATA_API_KEY==='string'&&!!env.TWELVE_DATA_API_KEY,mapped:mapped09()});
+ }
+ if(path==='/bot09/history'){
+  if(req.method!=='GET')return json({ok:false},405);
+  const sym=url.searchParams.get('symbol')||'';
+  if(!mapped09().includes(sym))return json({ok:false,reason:'Chưa ánh xạ tài sản gốc'},404);
+  if(!env.SIGNAL_GUARD)return json({ok:false,reason:'Thiếu kho lịch sử'},503);
+  return env.SIGNAL_GUARD.get(env.SIGNAL_GUARD.idFromName('bot09-history-r2')).fetch(new Request('https://signal-guard.internal/bot09-history?symbol='+encodeURIComponent(sym)));
  }
  if(path==='/verify'){
   if(!postOK(req,url))return json({ok:false,error:'Forbidden'},403);
