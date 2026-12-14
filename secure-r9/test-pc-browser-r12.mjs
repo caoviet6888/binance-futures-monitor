@@ -34,6 +34,11 @@ try{
  await click('left');assert.equal(await root.getAttribute('data-pc-left'),'1');
  await click('right');assert.equal(await page.locator('#autoTradeR1').isVisible(),false);
  await click('right');assert.equal(await page.locator('#autoTradeR1').isVisible(),true);
+ const rail=page.locator('[data-pc-rail="right"]');const center=page.locator('#main07R1Results');const before=(await center.boundingBox()).width;
+ await rail.click();assert.equal(await page.locator('#autoTradeR1').isVisible(),false);assert.equal(await rail.getAttribute('aria-expanded'),'false');assert((await center.boundingBox()).width>before+100);
+ await rail.click();assert.equal(await page.locator('#autoTradeR1').isVisible(),true);
+ await click('focus');assert.equal(await root.getAttribute('data-pc-left'),'0');assert.equal(await root.getAttribute('data-pc-right'),'0');
+ await page.locator('[data-pc-rail="left"]').click();await rail.click();assert.equal(await root.getAttribute('data-pc-left'),'1');assert.equal(await root.getAttribute('data-pc-right'),'1');
  await click('main');assert.equal(await root.getAttribute('data-pc-view'),'main');
  await click('aux');assert.equal(await root.getAttribute('data-pc-view'),'aux');
  await page.locator('#vrPcToolbarR112 select').selectOption('chart');assert.equal(await root.getAttribute('data-pc-width'),'chart');
