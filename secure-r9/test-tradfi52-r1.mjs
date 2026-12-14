@@ -103,3 +103,9 @@ const cachedStore={get:async k=>cachedMap.get(k)};
 const promoted=await history09(new Request('https://internal/bot09-history?symbol=CRMUSDT'),{TWELVE_DATA_API_KEY:'mock'},cachedStore,async()=>{throw Error('must use cache')},now);
 assert.equal((await promoted.json()).official,true);
 console.log('BOT09 R2.5 retained cache mapping upgrade passed.');
+
+assert.equal(mapping09('WMTUSDT').exchange,'NASDAQ');
+const wmtCache=new Map([['hist:r5:WMTUSDT',{until:now+3600000,data:{ok:false,code:'PROVIDER_404'}}],['hist:r5-wmt-nasdaq:WMTUSDT',{until:now+3600000,data:{ok:true,underlying:'WMT'}}]]);
+const wmtResponse=await history09(new Request('https://internal/bot09-history?symbol=WMTUSDT'),{TWELVE_DATA_API_KEY:'mock'},{get:async k=>wmtCache.get(k)},async()=>{throw Error('must use corrected cache')},now);
+assert.equal((await wmtResponse.json()).ok,true);
+console.log('BOT09 R2.5.1 WMT NASDAQ migration and cache isolation passed.');

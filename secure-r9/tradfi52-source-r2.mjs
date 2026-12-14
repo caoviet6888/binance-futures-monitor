@@ -1,6 +1,6 @@
 // R2: conservative US-listed mapping. Do not infer unknown symbols.
-const NASDAQ='AAPL MSFT NVDA TSLA AMZN GOOG GOOGL META AMD AVGO INTC QCOM MU AMAT LRCX ASML ADI KLAC ARM PLTR COIN MSTR HOOD APP NFLX ADBE CRWD PANW SNPS CDNS AMGN GILD REGN VRTX MRNA PEP COST SBUX MDLZ PYPL ABNB ROKU SOFI RIVN LCID SMCI MAR BKNG MELI JD BIDU PDD TCOM NTES BILI IQ ZS DDOG TEAM OKTA MDB DOCU AFRM UPST ALAB AAOI AKAM CRDO MRVL ON WDC STX SNDK BNTX GTLB NVDL IBIT IBKR ASTS AXTI DJT IREN ONDS AMDL DUOL INTU ISRG TXN'.split(' ');
-const NYSE='ABBV ACN BABA BA BAC C CAT CVX DIS DELL EBAY EQT F GM GS HD IBM JNJ JPM KO LLY MA MCD MRK NKE ORCL PFE PG RTX T TM UBER UNH V VZ WMT XOM AMC CRM NOW SPOT TSM SAP NVO NIO SHOP NET RBLX CRCL CCJ ETN RDDT HIMS GLW MDT ABT BLK BX DHR MS SCHW SNOW WFC'.split(' ');
+const NASDAQ='AAPL MSFT NVDA TSLA AMZN GOOG GOOGL META AMD AVGO INTC QCOM MU AMAT LRCX ASML ADI KLAC ARM PLTR COIN MSTR HOOD APP NFLX ADBE CRWD PANW SNPS CDNS AMGN GILD REGN VRTX MRNA PEP COST SBUX MDLZ PYPL ABNB ROKU SOFI RIVN LCID SMCI MAR BKNG MELI JD BIDU PDD TCOM NTES BILI IQ ZS DDOG TEAM OKTA MDB DOCU AFRM UPST ALAB AAOI AKAM CRDO MRVL ON WDC STX SNDK BNTX GTLB NVDL IBIT IBKR ASTS AXTI DJT IREN ONDS AMDL DUOL INTU ISRG TXN WMT'.split(' ');
+const NYSE='ABBV ACN BABA BA BAC C CAT CVX DIS DELL EBAY EQT F GM GS HD IBM JNJ JPM KO LLY MA MCD MRK NKE ORCL PFE PG RTX T TM UBER UNH V VZ XOM AMC CRM NOW SPOT TSM SAP NVO NIO SHOP NET RBLX CRCL CCJ ETN RDDT HIMS GLW MDT ABT BLK BX DHR MS SCHW SNOW WFC'.split(' ');
 const ETF='SPY IWM DIA VOO VTI EFA EEM EWJ EWT EWY EWZ GLD SLV USO UNG XLE XLF XLK XLU XLY XLP XLV XLI XLB XLC XLRE ARTY TSLL ARKK IEFA JEPI SCHD TLT VEA VUG VWO'.split(' ');
 const NASDAQ_ETF='QQQ QQQM TQQQ SQQQ SOXX JEPQ SMH'.split(' ');
 const MAP=new Map();
@@ -38,7 +38,7 @@ export async function history09(request,env,storage,fetcher=(url,opts)=>globalTh
  const apiKey=typeof env.TWELVE_DATA_API_KEY==='string'?env.TWELVE_DATA_API_KEY.trim():'';
  if(!apiKey)return out({ok:false,code:'NO_KEY',reason:'Thiếu TWELVE_DATA_API_KEY'},503);
  if(!/^[\x21-\x7e]+$/.test(apiKey))return out({ok:false,code:'KEY_FORMAT',reason:'API Key có khoảng trắng hoặc ký tự không hợp lệ'},401);
- const cacheKey=(symbol==='XLEUSDT'?'hist:r5-xle-nyse:':'hist:r5:')+symbol,cached=await storage.get(cacheKey);
+ const cacheKey=(symbol==='XLEUSDT'?'hist:r5-xle-nyse:':symbol==='WMTUSDT'?'hist:r5-wmt-nasdaq:':'hist:r5:')+symbol,cached=await storage.get(cacheKey);
  if(cached&&now<cached.until)return out(cached.data?.ok?{...cached.data,official:m.official===true}:cached.data);
  const minute=Math.floor(now/60000),day=Math.floor(now/DAY);
  const permit=await storage.transaction(async tx=>{const p=await tx.get('historyBudget')||{};const mc=p.minute===minute?p.mc:0,dc=p.day===day?p.dc:0;if(mc>=6||dc>=300)return false;await tx.put('historyBudget',{minute,day,mc:mc+1,dc:dc+1});return true});
