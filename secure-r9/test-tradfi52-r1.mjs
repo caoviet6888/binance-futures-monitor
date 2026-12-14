@@ -269,3 +269,34 @@ console.log('BOT09 R3.3 ATH/ATL Telegram format passed');
  assert.equal(configIssues09({...env09,BOT09_RELAY_KEY:undefined}).length,1);
  assert.equal(configIssues09({...env09,BOT09_TELEGRAM_TOKEN:' '+env09.BOT09_TELEGRAM_TOKEN}).length,1);
 }
+
+
+{
+ const now=Date.UTC(2026,11,14,12),b={ok:true,verified:true,scope:'history',source:'Binance Futures',high:243,low:123};
+ const frames=Object.fromEntries(['1m','5m','15m','1h','4h'].map(tf=>[tf,{change:1,cvd:10,vol:2,at:now-1000}]));
+ const down=Object.fromEntries(Object.entries(frames).map(([tf,f])=>[tf,{...f,change:-1,cvd:-10}]));
+ const upStruct={'1h':{trend:'HH/HL · TĂNG',at:now-1000}},downStruct={'1h':{trend:'LH/LL · GIẢM',at:now-1000}};
+ const r={sym:'NVDAUSDT',b,price:125,quoteAt:now,analysisReady:true,reactionAt:now-1000,reactionTf:'15m',cvd:12.5,volRatio:1.3,oi:3.2,oiPeriod:'15m',zones:[{side:'LOW',tf:'15m',level:123,fresh:true,at:now-1000,sweep:true}]};
+ const sc=E.scenario09(r,'NEAR LOW',frames,upStruct,'15m',now);
+ assert.equal(sc.side,'LONG');
+ assert.equal(E.scenario09({...r,zones:[]},'NEAR LOW',frames,upStruct,'15m',now).side,'WAIT');
+ assert.equal(E.scenario09(r,'NEAR LOW',down,upStruct,'15m',now).side,'WAIT');
+ assert.equal(E.scenario09(r,'NEAR LOW',frames,downStruct,'15m',now).side,'WAIT');
+ assert.equal(E.scenario09({...r,price:121,cvd:-10,zones:[{...r.zones[0],continuation:true}]},'BREAK LOW',down,downStruct,'15m',now).side,'SHORT');
+ assert.equal(E.scenario09({...r,price:121,cvd:-10},'BREAK LOW',down,downStruct,'15m',now).side,'WAIT');
+ assert.equal(E.scenario09({...r,price:245,zones:[{...r.zones[0],side:'HIGH',level:243,continuation:true}]},'BREAK HIGH',frames,upStruct,'15m',now).side,'LONG');
+ assert.equal(E.scenario09({...r,price:241,cvd:-12,zones:[{...r.zones[0],side:'HIGH',level:243}]},'NEAR HIGH',down,downStruct,'15m',now).side,'SHORT');
+ assert.equal(E.scenario09({...r,reactionAt:now-91000},'NEAR LOW',frames,upStruct,'15m',now).side,'WAIT');
+ const msg=E.telegramText09(r,'NEAR LOW',sc,'15m',frames,now);
+ assert.ok(msg.includes('Cách đáy: 1.63%'));assert.ok(msg.includes('Cách đỉnh: 48.56%'));assert.ok(msg.includes('KỊCH BẢN: 🟢 LONG'));
+ const base='bot09:NVDAUSDT:NEAR_LOW:123';
+ assert.equal(E.alertId09(base,sc,{[base]:now-1000},now),base+':LONG');
+ assert.equal(E.alertId09(base,sc,{[base+':LONG']:now-1000},now),null);
+ assert.equal(E.alertId09(base,{side:'WAIT'},{[base+':LONG']:now-1000},now),null);
+ assert.ok(radarIdentity09({id:base+':LONG',text:msg}));
+ assert.equal(radarIdentity09({id:base+':SHORT',text:msg}),null);
+ assert.equal(E.relayKey09(' '+'a'.repeat(64)+'\n'),'a'.repeat(64));
+ assert.equal(E.relayKey09('a'.repeat(63)),'');
+}
+
+console.log('BOT09 R3.4 scenarios, alerts and remembered key validation passed');
