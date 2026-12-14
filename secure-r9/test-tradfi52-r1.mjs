@@ -193,7 +193,7 @@ const e30=E.extremeRange(native,null,'30');
 assert.equal(e30.ok,true);assert.equal(e30.scope,'30');assert.equal(e30.high,120);
 assert.equal(E.extremeRange(native,null,'180').ok,false);
 assert.equal(E.extremeRange(native,null,'history').provisional,true);
-assert.equal(E.extremeRange(native,{ok:true,high:150,low:70},'history').high,150);
+assert.equal(E.extremeRange(native,{ok:true,verified:true,high:150,low:70,days:175},'history').high,150);
 assert.equal(E.extremeRange({...native,source:'Twelve Data'},null,'30').ok,false);
 assert.deepEqual(E.extremeEvents(150,e30,2),['BREAK HIGH']);
 assert.deepEqual(E.extremeEvents(60,e30,2),['BREAK LOW']);
@@ -228,3 +228,27 @@ assert.equal(E.zoneStage({...zl,level:79},81,e30,now),'CHƯA ĐỦ XÁC NHẬN')
 assert.equal(E.zoneStage({...zl,side:'HIGH',level:120,continuation:true},121,e30,now),'TIẾP DIỄN QUA MỐC');
 
 console.log('BOT09 R3.1 priority and reaction checks passed.');
+
+
+{
+ const day=86400000,start=Date.UTC(2026,5,1),asof=Date.UTC(2026,11,14,15),end=Math.floor(asof/day)*day;
+ const candle=(t,z,h,l)=>[t,100,h,l,100,0,z];
+ const daily=[];for(let t=start;t<=end;t+=day)daily.push(candle(t,t+day-1,t===start+14*day?169.85:t===end?180:129.8,t===start+150*day?73.9:90));
+ const month=t=>{const x=new Date(t);return Date.UTC(x.getUTCFullYear(),x.getUTCMonth(),1)};
+ const next=t=>{const x=new Date(t);return Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+1,1)};
+ const week=t=>Math.floor((t-4*day)/(7*day))*7*day+4*day;
+ const aggregate=(bucket,next)=>{const m=new Map();for(const x of daily){const t=bucket(x[0]),old=m.get(t);m.set(t,candle(t,next(t)-1,Math.max(old?.[2]??0,x[2]),Math.min(old?.[3]??Infinity,x[3])))}return [...m.values()]};
+ const m=aggregate(month,next),w=aggregate(week,t=>t+7*day),v=E.fullHistoryRange(m,w,daily,asof);
+ assert.equal(v.ok,true);assert.equal(v.high,169.85);assert.equal(v.low,73.9);assert.equal(v.first,start);assert.equal(v.chartHigh,180);
+ const b=E.extremeRange({ok:true,source:'Binance Futures',count:196},v,'history');
+ assert.deepEqual(E.extremeEvents(127.29,b,2),[]);assert.deepEqual(E.extremeEvents(180,b,2),['BREAK HIGH']);
+ assert.deepEqual(E.extremeEvents(70,b,2),['BREAK LOW']);
+ assert.equal(E.fullHistoryRange(m.slice(1),w,daily,asof).ok,false);
+ assert.equal(E.fullHistoryRange(m,w,daily.slice(15),asof).ok,false);
+ assert.equal(E.fullHistoryRange(m,w,daily.filter((_,i)=>i!==5),asof).ok,false);
+ const wrong=w.map(x=>x.slice());wrong[2][2]=130;assert.equal(E.fullHistoryRange(m,wrong,daily,asof).ok,false);
+ assert.equal(E.extremeRange({ok:true,source:'Binance Futures'},null,'history').ok,false);
+ assert.equal(E.fullHistoryRange(m,w,daily.concat(daily[0]),asof).ok,false);
+}
+
+console.log('BOT09 R3.2 full history checks passed');
