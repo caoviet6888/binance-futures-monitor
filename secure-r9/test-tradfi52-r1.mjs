@@ -170,3 +170,20 @@ const partialText='AAPLUSDT · BOT 09 · TRADFI 52W\nNEAR HIGH\nMốc: Futures 1
 assert.ok(radarIdentity09({id,text:partialText}));
 
 console.log('BOT09 R2.8 adaptive history passed.');
+
+const monthStart=Date.UTC(2026,11,1),onboard=Date.UTC(2026,9,10);
+const moRow=(a,z,h,l)=>[a,100,h,l,100,10,z,0,0,5];
+const moRows=[moRow(Date.UTC(2026,9,1),Date.UTC(2026,10,1)-1,160,70),moRow(Date.UTC(2026,10,1),monthStart-1,140,75),moRow(monthStart,Date.UTC(2027,0,1)-1,999,1)];
+const mo=E.monthlyRange(moRows,E.adaptiveBounds(rows.slice(-65),now),onboard,now);
+assert.equal(mo.ok,true);assert.equal(mo.high,160);assert.equal(mo.low,70);assert.equal(mo.open.high,999);
+assert.equal(E.monthlyRange(moRows.slice(1),E.adaptiveBounds(rows,now),onboard,now).ok,false);
+assert.equal(E.monthlyRange(moRows,E.adaptiveBounds(rows.slice(-3),now),onboard,now).ok,false);
+assert.equal(E.eventEnabled('BREAK HIGH',{breakHigh:true,breakLow:false}),true);
+assert.equal(E.eventEnabled('BREAK LOW',{breakHigh:true,breakLow:false}),false);
+assert.equal(E.eventEnabled('FALSE BREAK HIGH',{breakHigh:true,reject:false}),false);
+assert.equal(E.eventEnabled('BREAK LOW',{breakHigh:false,breakLow:true}),true);
+assert.equal(E.listingAge({onboardDate:0},now),null);
+assert.ok(E.ageOrder({symbol:'A',onboardDate:onboard},{symbol:'B',onboardDate:monthStart},now)<0);
+assert.equal(E.chartStructure([],now),null);
+
+console.log('BOT09 R2.9 monthly range, age and independent breakout controls passed.');
