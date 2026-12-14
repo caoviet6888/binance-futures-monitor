@@ -109,3 +109,24 @@ const wmtCache=new Map([['hist:r5:WMTUSDT',{until:now+3600000,data:{ok:false,cod
 const wmtResponse=await history09(new Request('https://internal/bot09-history?symbol=WMTUSDT'),{TWELVE_DATA_API_KEY:'mock'},{get:async k=>wmtCache.get(k)},async()=>{throw Error('must use corrected cache')},now);
 assert.equal((await wmtResponse.json()).ok,true);
 console.log('BOT09 R2.5.1 WMT NASDAQ migration and cache isolation passed.');
+
+const focusContract={symbol:'FOCUSUSDT',baseAsset:'FOCUS',status:'TRADING',quoteAsset:'USDT',contractType:'TRADIFI_PERPETUAL'};
+const focusMap=new Map([[focusContract.symbol,focusContract]]);
+const focusRow={sym:'FOCUSUSDT',b:{...b,source:'Binance Futures'},price:81,quoteAt:now,events:['NEAR LOW'],dl:1.25};
+assert.ok(E.futuresHit(focusRow,focusMap,()=>true,now));
+assert.equal(E.futuresHit({...focusRow,sym:'OTHERUSDT'},focusMap,()=>true,now),false);
+assert.equal(E.futuresHit({...focusRow,events:[],stockHit:{events:['NEAR LOW'],dl:0.1}},focusMap,()=>true,now),false);
+assert.equal(E.futuresHit({...focusRow,reference:true},focusMap,()=>true,now),false);
+assert.equal(E.futuresHit({...focusRow,b:{...b,source:'Binance Index (tham chiếu)'}},focusMap,()=>true,now),false);
+assert.equal(E.futuresHit({...focusRow,quoteAt:now-121000},focusMap,()=>true,now),false);
+assert.ok(E.futuresHit({...focusRow,b:{...b,source:'Twelve Data'},liveRef:true},focusMap,()=>true,now));
+assert.equal(E.futuresRank({...focusRow,stockHit:{events:['NEAR LOW'],dl:0.1}},'LOW',focusMap,()=>true,now),1.25);
+assert.deepEqual([...E.focusStocks(new Map([['FOCUS',{}],['OTHER',{}]]),focusMap).keys()],['FOCUS']);
+const frame={change:0.1,cvd:10,vol:1.5,at:now-1000};
+const frames=Object.fromEntries(['1m','5m','15m','1h','4h'].map(tf=>[tf,frame]));
+assert.equal(E.smartReaction(frames,now).score,100);
+assert.equal(E.smartReaction(frames,now).bias,'ÁP LỰC MUA');
+assert.equal(E.smartReaction({'1m':frame},now).ok,false);
+assert.equal(E.smartReaction(Object.fromEntries(Object.keys(frames).map(tf=>[tf,{...frame,at:now-86400000}])),now).ok,false);
+assert.equal(E.smartReaction(Object.fromEntries(Object.keys(frames).map(tf=>[tf,{...frame,vol:0}])),now).ok,false);
+console.log('BOT09 R2.6 futures-only universe, ranking, stale data and convergence passed.');
