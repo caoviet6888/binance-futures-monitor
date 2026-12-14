@@ -11,7 +11,7 @@ function authConfigIssues(env){
  else if(env.APP_PASSWORD.length<12)issues.push('APP_PASSWORD: cần tối thiểu 12 ký tự');
  else if(env.APP_PASSWORD.length>256)issues.push('APP_PASSWORD: tối đa 256 ký tự');
  if(typeof env.APP_SESSION_KEY!=='string'||!env.APP_SESSION_KEY)issues.push('APP_SESSION_KEY: chưa có hoặc sai tên');
- else if(!/^[a-f0-9]{64}$/i.test(env.APP_SESSION_KEY))issues.push('APP_SESSION_KEY: cần đúng 64 ký tự HEX (0-9, a-f), không khoảng trắng');
+ else if(env.APP_SESSION_KEY.length!==64||!/^[a-f0-9]{64}$/i.test(env.APP_SESSION_KEY))issues.push('APP_SESSION_KEY: cần đúng 64 ký tự HEX (0-9, a-f), không khoảng trắng');
  if(!env.AUTH_LIMIT)issues.push('AUTH_LIMIT: thiếu binding');
  if(!env.ASSETS)issues.push('ASSETS: thiếu binding');
  return issues;
