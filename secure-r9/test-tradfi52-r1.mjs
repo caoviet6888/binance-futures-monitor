@@ -150,3 +150,23 @@ assert.ok(E.zoneOpinion({...focusRow,reference:true},null,'1m',now).startsWith('
 for(const symbol of ['AMD','QCOM','USAR','LITE','ORCL','DIS','UBER','CSCO','HD','INTC','HOOD'])assert.ok(mapping09(symbol+'USDT').official);
 
 console.log('BOT09 R2.7 reaction and mappings passed.');
+
+const a175=E.adaptiveBounds(rows.slice(-175),now);
+assert.equal(a175.ok,true);assert.equal(a175.count,175);assert.equal(a175.partial,true);assert.equal(a175.high,120);assert.equal(a175.low,80);
+assert.deepEqual(Object.keys(a175.windows),['7','30','90']);
+assert.equal(E.adaptiveBounds(rows,now).full52,true);
+assert.equal(E.adaptiveBounds(rows.slice(-6),now).watchOnly,true);
+assert.equal(E.adaptiveBounds(rows.slice(0,-1),now).ok,false);
+assert.equal(E.adaptiveBounds([...rows.slice(0,-8),...rows.slice(-7)],now).count,7);
+assert.equal(E.adaptiveBounds([...rows,[end,100,999,1,100]],now).high,120);
+assert.equal(E.adaptiveBounds([...rows,[end-E.DAY,100,999,1,100]],now).ok,false);
+const partialRow={...focusRow,b:{...a175,source:'Binance Futures'}};
+assert.ok(E.futuresHit(partialRow,focusMap,()=>true,now));
+assert.equal(E.futuresHit({...partialRow,b:{...E.adaptiveBounds(rows.slice(-6),now),source:'Binance Futures'}},focusMap,()=>true,now),false);
+assert.ok(E.rangeLabel(partialRow.b).includes('175 ngày'));
+assert.ok(E.zoneOpinion({...partialRow,b:{ok:false}},null,'1m',now).includes('Chưa có lịch sử'));
+assert.ok(E.zoneOpinion({...partialRow,b:{...partialRow.b,watchOnly:true}},null,'1m',now).includes('không phát tín hiệu'));
+const partialText='AAPLUSDT · BOT 09 · TRADFI 52W\nNEAR HIGH\nMốc: Futures 175 ngày (không phải 52W)\nFutures LIVE: 118';
+assert.ok(radarIdentity09({id,text:partialText}));
+
+console.log('BOT09 R2.8 adaptive history passed.');
