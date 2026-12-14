@@ -64,27 +64,45 @@ export function tradfi52Engine(){
   const last=a.at(-1),prev=a.at(-2);if(!last||!prev||last.t-prev.t!==period||now-last.t>2*period)return null;
   return 100*(last.v/prev.v-1);
  }
- return {DAY,WINDOW,universe,bounds,classify,flow,quoteFresh,referenceCheck,crossGate,liveClassify,oiChange};
+ function stockSnapshot(message,now=Date.now()){
+  const msg=message?.data??message;if(msg?.e!=='price'||!Array.isArray(msg.rates))return null;
+  const map=new Map();
+  for(const r of msg.rates){
+   const sym=String(r.s||''),price=Number(r.p),t=r.t==null?null:Number(r.t),phase=String(r.mp||'');
+   if(!/^[A-Z][A-Z0-9.]{0,14}$/.test(sym)||r.ac&&r.ac!=='EQ_'+sym||!valid(price)||!['C','ON','PRE','O','POST'].includes(phase)||t!==null&&(!Number.isFinite(t)||t>now+10000||t<=0))continue;
+   map.set(sym,{symbol:sym,price,t,phase,lrc:valid(Number(r.lrc))?Number(r.lrc):null,received:now});
+  }return map;
+ }
+ function stockRadar(ref,contract,stock,threshold,now=Date.now()){
+  if(!ref?.ok||!stock||!contract||ref.underlying!==stock.symbol||contract.baseAsset!==stock.symbol||contract.symbol!==stock.symbol+'USDT'||contract.quoteAsset!=='USDT')return null;
+  const d=Date.parse(ref.asOf+'T00:00:00Z');
+  if(!Number.isFinite(d)||d>now||now-d>6*DAY||!quoteFresh(stock.t,now)||now-stock.received>15000||stock.phase==='C')return null;
+  // Recent completed RTH close cross-check where available, otherwise do not classify.
+  // During POST the provider may have advanced lrc to today's close, so conservatively withhold if inconsistent.
+  if(!valid(stock.lrc)||!valid(ref.price)||Math.abs(stock.lrc/ref.price-1)>0.015)return null;
+  const q=liveClassify(stock.price,ref,threshold);return q?{...q,price:stock.price,phase:stock.phase,time:stock.t,source:'Binance Stocks / Twelve Data'}:null;
+ }
+ return {DAY,WINDOW,universe,bounds,classify,flow,quoteFresh,referenceCheck,crossGate,liveClassify,oiChange,stockSnapshot,stockRadar};
 }
 export function bot09Browser(engine){
  'use strict';
  const E=engine(), STORE='vrBot09TradFi52R1', SEEN=STORE+'Seen', API='https://fapi.binance.com';
- const defaults={threshold:3,nearHigh:true,nearLow:true,breakout:true,reject:true,tf:'1h',telegram:false,view:'hits',liveRef:true};
+ const defaults={threshold:3,nearHigh:true,nearLow:true,breakout:true,reject:true,tf:'1h',telegram:false,view:'hits',liveRef:true,stockFeed:true};
  let cfg={...defaults},seen={};try{cfg={...cfg,...JSON.parse(localStorage.getItem(STORE)||'{}')};seen=JSON.parse(localStorage.getItem(SEEN)||'{}')||{}}catch{}
  if(![0.5,1,2,3,5,10].includes(Number(cfg.threshold)))cfg.threshold=3;
  if(!['1m','5m','15m','1h','4h','1d'].includes(cfg.tf))cfg.tf='1h';
  const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(cfg));localStorage.setItem(SEEN,JSON.stringify(seen))}catch{}};
  const root=document.createElement('details');root.id='vrBot09TradFi52';
- root.innerHTML='<summary>BOT 09 · TRADFI 52W R2.3 LIVE <span data-status>OFF</span></summary><div class="b09controls"><button type="button" data-run>BẬT QUÉT</button><button type="button" data-once>QUÉT 1 LƯỢT</button><label>Ngưỡng <select data-th><option>0.5</option><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select>%</label><label>Phản ứng <select data-tf><option>1m</option><option>5m</option><option>15m</option><option>1h</option><option>4h</option><option>1d</option></select></label><label><input type="checkbox" data-nearhigh> Gần đỉnh</label><label><input type="checkbox" data-nearlow> Gần đáy</label><label><input type="checkbox" data-breakout> Phá vỡ</label><label><input type="checkbox" data-reject> Từ chối/phá giả</label><label><input type="checkbox" data-liveref> LIVE so mốc gốc</label><label><input type="checkbox" data-telegram> Telegram riêng</label><button type="button" data-tgtest>KIỂM TRA TELEGRAM</button><label>Relay Key 07 (chỉ dùng RAM)<input data-key type="password" autocomplete="off" maxlength="64" placeholder="64 ký tự"></label></div><p data-info>52 tuần: Futures 364 ngày đã đóng; cổ phiếu theo phiên giao dịch. Không đặt lệnh.</p><p data-tg></p><div class="b09controls"><label>Kết quả <select data-view><option value="hits">Có tín hiệu</option><option value="valid">Đủ 52W</option><option value="all">Tất cả</option></select></label><button type="button" data-ext>NẠP LỊCH SỬ GỐC</button></div><p data-source>Đang kiểm tra nguồn ngoài</p><div class="b09scroll" data-body></div>';
+ root.innerHTML='<summary>BOT 09 · TRADFI 52W R2.4 STOCKS <span data-status>OFF</span></summary><div class="b09controls"><button type="button" data-run>BẬT QUÉT</button><button type="button" data-once>QUÉT 1 LƯỢT</button><label>Ngưỡng <select data-th><option>0.5</option><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select>%</label><label>Phản ứng <select data-tf><option>1m</option><option>5m</option><option>15m</option><option>1h</option><option>4h</option><option>1d</option></select></label><label><input type="checkbox" data-nearhigh> Gần đỉnh</label><label><input type="checkbox" data-nearlow> Gần đáy</label><label><input type="checkbox" data-breakout> Phá vỡ</label><label><input type="checkbox" data-reject> Từ chối/phá giả</label><label><input type="checkbox" data-liveref> LIVE so mốc gốc</label><label><input type="checkbox" data-stockfeed> Binance Stocks</label><label><input type="checkbox" data-telegram> Telegram riêng</label><button type="button" data-tgtest>KIỂM TRA TELEGRAM</button><label>Relay Key 07 (chỉ dùng RAM)<input data-key type="password" autocomplete="off" maxlength="64" placeholder="64 ký tự"></label></div><p data-info>52 tuần: Futures 364 ngày đã đóng; cổ phiếu theo phiên giao dịch. Không đặt lệnh.</p><p data-tg></p><div class="b09controls"><label>Kết quả <select data-view><option value="hits">Có tín hiệu</option><option value="valid">Đủ 52W</option><option value="stock">Stocks LIVE</option><option value="all">Tất cả</option></select></label><button type="button" data-ext>NẠP LỊCH SỬ GỐC</button></div><p data-stockstatus>Binance Stocks: chưa chạy</p><p data-source>Đang kiểm tra nguồn ngoài</p><div class="b09scroll" data-body></div>';
  const $=s=>root.querySelector(s),status=$('[data-status]'),body=$('[data-body]'),info=$('[data-info]'),tg=$('[data-tg]'),run=$('[data-run]');
  const style=document.createElement('style');style.textContent='#vrBot09TradFi52{box-sizing:border-box;width:100%;grid-column:1/-1;background:#13202b;color:#dce9f5;border:1px solid #46758b;border-radius:8px;padding:8px;font:13px system-ui}#vrBot09TradFi52 summary{cursor:pointer;font-weight:800;color:#9ee5ff;padding:5px}#vrBot09TradFi52 [data-status]{float:right;color:#ffb4a9}#vrBot09TradFi52[data-running="1"] [data-status]{color:#70e9a4}#vrBot09TradFi52 .b09controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#vrBot09TradFi52 button,#vrBot09TradFi52 select,#vrBot09TradFi52 input:not([type=checkbox]){background:#203746;color:#e8f4ff;border:1px solid #597587;border-radius:5px;min-height:32px;max-width:100%}#vrBot09TradFi52[data-running="1"] [data-run]{background:#176347}#vrBot09TradFi52 .b09scroll{overflow:auto;max-height:360px;min-height:140px}#vrBot09TradFi52 table{width:100%;border-collapse:collapse;white-space:nowrap;font:12px system-ui}#vrBot09TradFi52 td,#vrBot09TradFi52 th{padding:5px;border-bottom:1px solid #314650;text-align:left}#vrBot09TradFi52 th{position:sticky;top:0;background:#203746}#vrBot09TradFi52 tr[data-kind=high] td:nth-child(7){color:#ffb0a7}#vrBot09TradFi52 tr[data-kind=low] td:nth-child(7){color:#78e4ae}';
  style.textContent+=' #vrBot09TradFi52 [data-source]{white-space:pre-wrap;overflow-wrap:anywhere}#vrBot09TradFi52 .b09scroll{overflow-y:auto;overflow-x:hidden;max-height:360px;min-height:100px}#vrBot09TradFi52 .b09row{border-bottom:1px solid #314650;padding:6px 3px;min-width:0}#vrBot09TradFi52 .b09row summary{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12px}#vrBot09TradFi52 .b09row p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0;color:#b9cbd9;font-size:12px}#vrBot09TradFi52 .b09row[data-kind=high] summary{color:#ffb0a7}#vrBot09TradFi52 .b09row[data-kind=low] summary{color:#78e4ae}';document.head.append(style);
- $('[data-view]').value=['hits','valid','all'].includes(cfg.view)?cfg.view:'hits';$('[data-view]').onchange=()=>{cfg.view=$('[data-view]').value;save();render()};$('[data-th]').value=String(cfg.threshold);$('[data-tf]').value=cfg.tf;
- for(const k of ['nearHigh','nearLow','breakout','reject','liveRef','telegram'])$('[data-'+k.toLowerCase()+']').checked=!!cfg[k];
+ $('[data-view]').value=['hits','valid','stock','all'].includes(cfg.view)?cfg.view:'hits';$('[data-view]').onchange=()=>{cfg.view=$('[data-view]').value;save();render()};$('[data-th]').value=String(cfg.threshold);$('[data-tf]').value=cfg.tf;
+ for(const k of ['nearHigh','nearLow','breakout','reject','liveRef','stockFeed','telegram'])$('[data-'+k.toLowerCase()+']').checked=!!cfg[k];
  let running=false,busy=false,timer=0,generation=0,univ=[],univAt=0,abort=null;
- const history=new Map(),lastRows=new Map(),rowNodes=new Map(),external=new Map(),compat=new Map(),previousPrices=new Map();let externalBusy=false,externalTimer=0,mapped=new Set(),externalReady=false,manualExternal=false,externalDiag='',externalPaused=false,attempted=0;const source=$('[data-source]');
+ const history=new Map(),lastRows=new Map(),rowNodes=new Map(),external=new Map(),compat=new Map(),previousPrices=new Map();let externalBusy=false,externalTimer=0,mapped=new Set(),externalReady=false,manualExternal=false,externalDiag='',externalPaused=false,attempted=0;const source=$('[data-source]'),stockStatus=$('[data-stockstatus]');let stockQuotes=new Map(),contracts=new Map(),stockSocket=null,stockRetry=0,stockWatch=0,stockOnce=0,stockState='OFF',stockLast=0,stockDelay=3000;
  const fmt=n=>Number.isFinite(n)?Number(n.toPrecision(8)).toString():'—',pct=n=>Number.isFinite(n)?n.toFixed(2)+'%':'—';
- for(const k of ['nearHigh','nearLow','breakout','reject','liveRef','telegram','th','tf'])$('[data-'+k.toLowerCase()+']').addEventListener('change',()=>{cfg[k==='th'?'threshold':k]=k==='th'?Number($('[data-th]').value):k==='tf'?$('[data-tf]').value:$('[data-'+k.toLowerCase()+']').checked;save();render()});
+ for(const k of ['nearHigh','nearLow','breakout','reject','liveRef','stockFeed','telegram','th','tf'])$('[data-'+k.toLowerCase()+']').addEventListener('change',()=>{cfg[k==='th'?'threshold':k]=k==='th'?Number($('[data-th]').value):k==='tf'?$('[data-tf]').value:$('[data-'+k.toLowerCase()+']').checked;save();if(k==='stockFeed'){if(cfg.stockFeed&&(running||stockOnce))startStocks();else stopStocks()}render()});
  function mount(){const host=document.querySelector('#vr249controls .vr249grid')||document.getElementById('vr249controls')||document.getElementById('vr295botStatus');if(host&&!root.isConnected)host.append(root)}
  mount();let tries=0;const wait=setInterval(()=>{mount();if(root.isConnected||++tries>30)clearInterval(wait)},500);
  async function get(path,params,signal){const u=new URL(path,API);for(const [k,v] of Object.entries(params||{}))u.searchParams.set(k,String(v));const r=await fetch(u,{signal,cache:'no-store'});if(!r.ok)throw Error('Binance HTTP '+r.status);const j=await r.json();if(j?.code<0)throw Error('Binance '+j.code);return j}
@@ -96,30 +114,52 @@ export function bot09Browser(engine){
   if(!b.ok){try{const idx=E.bounds(await get('/fapi/v1/indexPriceKlines',{...params,pair:s.pair||s.symbol},signal),now);if(idx.ok){b={...idx,source:'Binance Index (tham chiếu)'}}else b.indexCount=idx.count}catch(e){if(signal.aborted)throw e;b.indexError=String(e.message||e)}}
   history.set(s.symbol,{day,at:now,b});return b;
  }
+ const phaseName=x=>({C:'Đóng cửa',ON:'Qua đêm',PRE:'Trước phiên',O:'Chính phiên',POST:'Sau phiên'}[x]||'—');
+ function stockActive(){return cfg.stockFeed&&(running||stockOnce>0)}
+ function stopStocks(){clearTimeout(stockRetry);clearTimeout(stockOnce);clearInterval(stockWatch);stockRetry=stockOnce=stockWatch=0;const ws=stockSocket;stockSocket=null;if(ws){try{ws.close()}catch{}}stockQuotes.clear();stockLast=0;stockState='OFF';render()}
+ function reconnectStocks(){if(!stockActive()||stockRetry)return;stockRetry=setTimeout(()=>{stockRetry=0;startStocks()},stockDelay);stockDelay=Math.min(60000,stockDelay*2)}
+ function startStocks(){
+  if(!stockActive()||stockSocket)return;
+  stockState='Đang kết nối';render();
+  try{const ws=new WebSocket('wss://nbstream.binance.com/equity/ws/price');stockSocket=ws;let started=Date.now();
+   ws.onopen=()=>{if(stockSocket!==ws)return;stockState='Chờ dữ liệu';render()};
+   ws.onmessage=ev=>{if(stockSocket!==ws||!stockActive())return;try{const snapshot=E.stockSnapshot(JSON.parse(ev.data));if(!snapshot||!snapshot.size)return;stockQuotes=snapshot;stockLast=Date.now();stockDelay=3000;stockState='ON';render()}catch{}};
+   ws.onerror=()=>{if(stockSocket===ws){stockState='Lỗi kết nối';render();try{ws.close()}catch{}}};
+   ws.onclose=()=>{if(stockSocket!==ws)return;stockSocket=null;clearInterval(stockWatch);stockWatch=0;stockQuotes.clear();stockLast=0;stockState='Mất kết nối · tự nối lại';render();reconnectStocks()};
+   clearInterval(stockWatch);stockWatch=setInterval(()=>{if(stockSocket!==ws)return;if(Date.now()-(stockLast||started)>20000){stockState='Quá hạn dữ liệu';try{ws.close()}catch{};render()}},5000);
+  }catch{stockState='Không mở được WebSocket';render();reconnectStocks()}
+ }
  function selected(e){return (['NEAR HIGH','TOUCH HIGH'].includes(e)&&cfg.nearHigh)||(['NEAR LOW','TOUCH LOW'].includes(e)&&cfg.nearLow)||(e.startsWith('BREAK')&&cfg.breakout)||((e.startsWith('FALSE')||e.startsWith('REJECT')||e.startsWith('RECOVER'))&&cfg.reject)}
- function effective(r){
+ function effectiveBase(r){
   if(r.liveRef&&cfg.liveRef&&E.quoteFresh(r.quoteAt))return r;
-  if(r.b?.ok&&!r.error&&!r.liveRef)return r;
+  if(r.b?.ok&&!r.error&&!r.liveRef&&E.quoteFresh(r.quoteAt))return r;
   const x=external.get(r.sym);
-  if(!x?.ok||Date.now()-(x.at||0)>24*3600000)return {...r,externalReason:x?.reason||''};
+  if(!x?.ok||Date.now()-(x.at||0)>24*3600000)return {...r,error:r.error||(!E.quoteFresh(r.quoteAt)&&r.b?.ok?'Giá cũ / thiếu LIVE':null),externalReason:x?.reason||''};
   const q=E.classify(x.price,x,Number(cfg.threshold));
   return {...r,b:x,price:x.price,error:null,events:q?.events||[],dh:q?.dh,dl:q?.dl,reference:true,liveRef:false,externalReason:r.gateReason||'TC: chưa có xác minh LIVE'};
  }
+ function effective(r){
+  const base=effectiveBase(r),s=contracts.get(r.sym),stock=cfg.stockFeed&&s?.symbol===s?.baseAsset+'USDT'?stockQuotes.get(s.baseAsset):null;
+  const ref=external.get(r.sym),freshRef=ref?.ok&&Date.now()-(ref.at||0)<24*3600000?ref:null;
+  const stockHit=E.stockRadar(freshRef,s,stock,Number(cfg.threshold));
+  return {...base,stock,stockHit};
+ }
  function render(){
   if(!root.open)return;
-  const all=[...lastRows.values()].map(effective),hits=all.filter(r=>!r.error&&r.events?.some(selected)),valid=all.filter(r=>r.b?.ok&&!r.error);
-  const rows=(cfg.view==='all'?all:cfg.view==='valid'?valid:hits).sort((a,b)=>(a.error?3:a.events?.some(selected)?0:a.b?.ok?1:2)-(b.error?3:b.events?.some(selected)?0:b.b?.ok?1:2)||(Math.min(Math.abs(a.dh??Infinity),Math.abs(a.dl??Infinity))-Math.min(Math.abs(b.dh??Infinity),Math.abs(b.dl??Infinity)))||a.sym.localeCompare(b.sym));
+  const all=[...lastRows.values()].map(effective),hasHit=r=>(!r.error&&r.events?.some(selected))||r.stockHit?.events?.some(selected),hits=all.filter(hasHit),valid=all.filter(r=>r.b?.ok&&!r.error||r.stockHit);
+  const rows=(cfg.view==='all'?all:cfg.view==='valid'?valid:cfg.view==='stock'?all.filter(r=>r.stock):hits).sort((a,b)=>(a.error?3:hasHit(a)?0:a.b?.ok?1:2)-(b.error?3:hasHit(b)?0:b.b?.ok?1:2)||(Math.min(Math.abs(a.dh??Infinity),Math.abs(a.dl??Infinity))-Math.min(Math.abs(b.dh??Infinity),Math.abs(b.dl??Infinity)))||a.sym.localeCompare(b.sym));
   const keep=new Set();let prev=null;const oldEmpty=body.querySelector('[data-empty]');if(oldEmpty&&rows.length)oldEmpty.remove();
   for(const r of rows){keep.add(r.sym);let tr=rowNodes.get(r.sym);if(!tr){tr=document.createElement('details');tr.className='b09row';tr.append(document.createElement('summary'),document.createElement('p'));rowNodes.set(r.sym,tr)}
    const ev=(r.events||[]).filter(selected),sig=r.error||(!r.b?.ok?'THIẾU 52W '+(r.b?.count??0)+'/364':ev.join(' · ')||'Giữa biên');
-   const label=r.sym+'  ·  '+(r.liveRef?'LIVE/TC · ':r.reference?'TC · ':'')+sig+(r.b?.ok?' · '+pct(Math.min(Math.abs(r.dh??Infinity),Math.abs(r.dl??Infinity))):'');
-   const detail='Futures (giá lúc quét): '+fmt(r.futuresPrice)+'\n'+(r.liveRef?'Futures LIVE so mốc gốc':r.reference?'Đóng cửa tài sản gốc '+r.b.asOf:'Giá so sánh')+': '+fmt(r.price)+'\nĐỉnh: '+fmt(r.b?.high)+' ('+pct(r.dh)+')\nĐáy: '+fmt(r.b?.low)+' ('+pct(r.dl)+')\nNguồn: '+(r.b?.source||'—')+(r.externalReason?' · '+r.externalReason:'')+'\nCVD: '+pct(r.cvd)+(Number.isFinite(r.volRatio)?' · Vol x'+r.volRatio.toFixed(2):'')+'\nOI '+(r.oiPeriod||'')+': '+pct(r.oi)+(r.liveRef?'\nMốc gốc đến '+r.b.asOf+' · basis Futures/index '+pct(r.basis)+' · '+r.matches+' phiên đối chiếu. Không phải xác nhận phá đỉnh/đáy cổ phiếu.':r.reference?'\nTC: tham chiếu theo đóng cửa; không phải tín hiệu LIVE.':'');
-   tr.dataset.kind=ev.some(e=>e.endsWith('LOW'))?'low':ev.some(e=>e.endsWith('HIGH'))?'high':'';
+   const stockEvents=r.stockHit?.events?.filter(selected)||[];const label=r.sym+'  ·  '+(r.liveRef?'LIVE/TC · ':r.reference?'TC · ':'')+sig+(r.b?.ok?' · '+pct(Math.min(Math.abs(r.dh??Infinity),Math.abs(r.dl??Infinity))):'')+(stockEvents.length?' | CP '+stockEvents.join(' / '):'');
+   const stockDetail=r.stock?'\nCổ phiếu Binance: '+fmt(r.stock.price)+' USD · '+phaseName(r.stock.phase)+' · '+(E.quoteFresh(r.stock.t)&&Date.now()-r.stock.received<=15000?'giá mới':'giá cũ/không rõ giờ')+(r.stockHit?'\nCP so mốc gốc: đỉnh '+pct(r.stockHit.dh)+' / đáy '+pct(r.stockHit.dl)+' · '+(stockEvents.join(' / ')||'Giữa biên'):'\nCP: chưa đủ lịch sử hoặc chưa khớp giá đóng cửa để phân loại') :'';const detail='Futures (giá lúc quét): '+fmt(r.futuresPrice)+'\n'+(r.liveRef?'Futures LIVE so mốc gốc':r.reference?'Đóng cửa tài sản gốc '+r.b.asOf:'Giá so sánh')+': '+fmt(r.price)+'\nĐỉnh: '+fmt(r.b?.high)+' ('+pct(r.dh)+')\nĐáy: '+fmt(r.b?.low)+' ('+pct(r.dl)+')\nNguồn: '+(r.b?.source||'—')+(r.externalReason?' · '+r.externalReason:'')+'\nCVD: '+pct(r.cvd)+(Number.isFinite(r.volRatio)?' · Vol x'+r.volRatio.toFixed(2):'')+'\nOI '+(r.oiPeriod||'')+': '+pct(r.oi)+(r.liveRef?'\nMốc gốc đến '+r.b.asOf+' · basis Futures/index '+pct(r.basis)+' · '+r.matches+' phiên đối chiếu. Không phải xác nhận phá đỉnh/đáy cổ phiếu.':r.reference?'\nTC: tham chiếu theo đóng cửa; không phải tín hiệu LIVE.':'')+stockDetail;
+   tr.dataset.kind=[...ev,...stockEvents].some(e=>e.endsWith('LOW'))?'low':[...ev,...stockEvents].some(e=>e.endsWith('HIGH'))?'high':'';
    if(tr.children[0].textContent!==label)tr.children[0].textContent=label;if(tr.children[1].textContent!==detail)tr.children[1].textContent=detail;
    if(!prev){if(body.firstChild!==tr)body.prepend(tr)}else if(prev.nextSibling!==tr)prev.after(tr);prev=tr;
   }
   for(const [k,tr] of rowNodes)if(!keep.has(k)){tr.remove();rowNodes.delete(k)}
   if(!rows.length&&!oldEmpty){const empty=document.createElement('p');empty.dataset.empty='1';empty.textContent='Chưa có mã phù hợp. Chọn Tất cả để xem tình trạng dữ liệu.';body.append(empty)}
+  const matched=all.filter(r=>r.stock),stockFresh=matched.filter(r=>E.quoteFresh(r.stock.t)&&Date.now()-r.stock.received<=15000&&r.stock.phase!=='C').length;stockStatus.textContent='Binance Stocks: '+stockState+' · '+stockQuotes.size+' mã nguồn · '+matched.length+' trùng TradFi · '+stockFresh+' giá mới · '+all.filter(r=>r.stockHit).length+' đủ đối chiếu CP · '+all.filter(r=>r.stockHit?.events?.some(selected)).length+' tín hiệu CP. Lịch sử 52W: Twelve Data (chưa có REST lịch sử Stocks).';
   source.textContent=(externalReady?'Nguồn ngoài: '+[...external.values()].filter(x=>x.ok).length+'/'+univ.filter(s=>mapped.has(s.symbol)).length+' mã ánh xạ có dữ liệu':'Nguồn ngoài: cần TWELVE_DATA_API_KEY trong Cloudflare')+(externalBusy?' · đang nạp':'')+' · đã thử '+attempted+' · có phản hồi '+external.size+' · Tín hiệu '+hits.length+' · đủ 52W '+valid.length+' · LIVE/TC '+all.filter(r=>r.liveRef&&!r.error).length+' · TC = đóng cửa'+(externalDiag?'\nAPI: '+externalDiag:'');
  }
  async function externalStatus(){
@@ -128,7 +168,7 @@ export function bot09Browser(engine){
  async function loadExternal(){
   externalTimer=0;if(externalBusy||!externalReady||externalPaused||!univ.length)return;externalBusy=true;render();
   const retryAfter=x=>x?.ok?12*3600000:15*60000;
-  const needs=s=>mapped.has(s.symbol)&&!lastRows.get(s.symbol)?.b?.ok&&(!external.has(s.symbol)||Date.now()-(external.get(s.symbol).at||0)>retryAfter(external.get(s.symbol)));
+  const needs=s=>mapped.has(s.symbol)&&(!lastRows.get(s.symbol)?.b?.ok||lastRows.get(s.symbol)?.liveRef)&&(!external.has(s.symbol)||Date.now()-(external.get(s.symbol).at||0)>retryAfter(external.get(s.symbol)));
   try{const todo=univ.filter(needs).sort((a,b)=>Number(b.symbol==='AAPLUSDT')-Number(a.symbol==='AAPLUSDT')).slice(0,6);
    for(const s of todo){try{
     externalDiag='Đang lấy '+s.symbol;attempted++;render();
@@ -164,7 +204,7 @@ export function bot09Browser(engine){
   if(busy||token!==generation)return;busy=true;abort=new AbortController();const signal=abort.signal, timeout=setTimeout(()=>abort?.abort(),90000);
   status.textContent='ĐANG QUÉT';
   try{
-   const now=Date.now();if(!univAt||now-univAt>600000){univ=E.universe(await get('/fapi/v1/exchangeInfo',{},signal));univAt=now}
+   const now=Date.now();if(!univAt||now-univAt>600000){univ=E.universe(await get('/fapi/v1/exchangeInfo',{},signal));contracts=new Map(univ.map(s=>[s.symbol,s]));univAt=now}
    const quotes=await get('/fapi/v2/ticker/price',{},signal);if(!Array.isArray(quotes))throw Error('Ticker không hợp lệ');
    const q=new Map(quotes.map(x=>[x.symbol,x]));let idxPromise=null;async function indexQuote(symbol){if(!idxPromise)idxPromise=get('/fapi/v1/premiumIndex',{},signal).then(items=>{if(!Array.isArray(items))throw Error('Index ticker không hợp lệ');return new Map(items.map(x=>[x.symbol,x]))});return (await idxPromise).get(symbol)}const fresh=new Map();let cursor=0,fail=null;const tf=cfg.tf;
    async function work(){while(cursor<univ.length&&!signal.aborted&&!fail){const s=univ[cursor++];let row={sym:s.symbol};try{
@@ -209,8 +249,9 @@ export function bot09Browser(engine){
  }
  let backoff=0;
  function schedule(token){clearTimeout(timer);timer=setTimeout(()=>{backoff=0;void scan(token)},backoff||30000)}
- run.onclick=()=>{running=!running;generation++;clearTimeout(timer);if(!running){manualExternal=false;abort?.abort();clearTimeout(externalTimer);externalTimer=0;}root.dataset.running=running?'1':'0';run.textContent=running?'DỪNG QUÉT':'BẬT QUÉT';status.textContent=running?'ON':'OFF';if(running){const t=generation;if(busy)schedule(t);else void scan(t)}};
- $('[data-once]').onclick=()=>{if(!busy){clearTimeout(timer);void scan(generation)}};
+ run.onclick=()=>{running=!running;generation++;clearTimeout(timer);if(!running){stopStocks();manualExternal=false;abort?.abort();clearTimeout(externalTimer);externalTimer=0;}root.dataset.running=running?'1':'0';run.textContent=running?'DỪNG QUÉT':'BẬT QUÉT';status.textContent=running?'ON':'OFF';if(running){startStocks();const t=generation;if(busy)schedule(t);else void scan(t)}};
+ $('[data-once]').onclick=()=>{if(!busy){if(!running&&cfg.stockFeed){clearTimeout(stockOnce);stockOnce=setTimeout(()=>{stockOnce=0;if(!running)stopStocks()},90000);startStocks()}clearTimeout(timer);void scan(generation)}};
+ window.addEventListener('pagehide',stopStocks);
 }
 export function applyTradfi52R1(html){
  if(!html.includes('vr249controls'))throw Error('BOT09 dashboard anchor missing');

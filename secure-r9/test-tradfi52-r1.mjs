@@ -71,3 +71,16 @@ assert.equal(E.oiChange([{timestamp:now-900000,sumOpenInterest:'100'},{timestamp
 assert.ok(radarIdentity09({id:'bot09:AAPLUSDT:RECOVER_LOW:80',text:'AAPLUSDT · BOT 09 · TRADFI 52W\nRECOVER LOW\nLIVE: 80.2'}));
 assert.equal(mapping09('IBITUSDT').official,true);assert.equal(mapping09('NVDLUSDT').official,true);assert.equal(mapping09('CRCLUSDT').official,true);
 console.log('BOT09 R2.3 compatibility gate, LIVE states, OI, mapping, Telegram identity passed.');
+
+const stockData={e:'price',rates:[{s:'AAPL',ac:'EQ_AAPL',p:'101',t:now,mp:'PRE',lrc:'100'},{s:'BAD',ac:'EQ_OTHER',p:'1',t:now,mp:'O'},{s:'MSFT',p:'400',t:null,mp:'C'}]};
+const stocks=E.stockSnapshot(stockData,now);assert.equal(stocks.size,2);assert.equal(stocks.get('AAPL').price,101);assert.equal(stocks.get('MSFT').t,null);
+assert.equal(E.stockSnapshot({data:stockData},now).size,2);assert.equal(E.stockSnapshot({e:'foo'},now),null);
+const sr={...verified,price:100,high:120,low:80};
+assert.ok(E.stockRadar(sr,stock,stocks.get('AAPL'),3,now));
+assert.equal(E.stockRadar(sr,stock,{...stocks.get('AAPL'),phase:'C'},3,now),null);
+assert.equal(E.stockRadar(sr,stock,{...stocks.get('AAPL'),t:now-180000},3,now),null);
+assert.equal(E.stockRadar(sr,stock,{...stocks.get('AAPL'),lrc:50},3,now),null);
+assert.equal(E.stockRadar(sr,{...stock,baseAsset:'OTHER'},stocks.get('AAPL'),3,now),null);
+assert.deepEqual(E.stockRadar(sr,stock,{...stocks.get('AAPL'),price:79},3,now).events,['BREAK LOW']);
+assert.equal(mapping09('IBKRUSDT').exchange,'NASDAQ');
+console.log('BOT09 R2.4 public Stocks snapshot, stale/closed/identity gate and stock-level radar passed.');
