@@ -10,7 +10,7 @@ const c=mk();feed(c);feed(c,[],100.4,{active:true,invalid:[{tf:'1h',side:1}]},n+
 const d=mk();feed(d);feed(d,[],100.4,{active:true},n+1);d.tick('BTCUSDT',100,n+2,n+2);assert.equal(d.s.orders[0].state,'OPEN');
 const k=mk();feed(k,[{...e,sl:95}]);k.tick('BTCUSDT',100,n+1,n+1);k.tick('BTCUSDT',99,n+2,n+2);assert.equal(k.s.orders[0].reason,'LIQ EST');
 const reload=paperEngineR1(a.s);assert.equal(reload.s.enabled,false);
-const h=fs.readFileSync('secure-r9/dist/index.html','utf8');assert(h.includes('AUTO TRADE R1.9 · BOT07 x100 PAPER'));assert(h.includes('window.autoTradeR1?.feed("bot07"'));assert(!h.includes('window.autoTradeR1?.feed("main"'));assert(!h.includes('PAPER AUX'));assert(h.includes('autoTradeVisibleR11'));assert(h.includes('autoTradeLaunchR11'));assert(h.includes('Kết quả lọc BOT07 → TRADE'));
+const h=fs.readFileSync('secure-r9/dist/index.html','utf8');assert(h.includes('AUTO TRADE R1.10 · BOT07 x100 PAPER'));assert(h.includes('window.autoTradeR1?.feed("bot07"'));assert(!h.includes('window.autoTradeR1?.feed("main"'));assert(!h.includes('PAPER AUX'));assert(h.includes('autoTradeVisibleR11'));assert(h.includes('autoTradeLaunchR11'));assert(h.includes('Kết quả lọc BOT07 → TRADE'));
 for(const m of h.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi))if(m[1].includes('autoTradeR1'))new Function(m[1]);
 console.log('R1.2 BOT07-only, x100 sizing, limit/stop, invalidation, stale scan, TP and approximate liquidation passed');
 
@@ -24,7 +24,7 @@ console.log('R1.3 dashboard balances, realized gains/losses, partial margin, sta
 
 const tgEngine=mk();tgEngine.s.tradeTG.enabled=true;tgEngine.s.tradeTG.install='a'.repeat(32);feed(tgEngine);assert.equal(tgEngine.s.tradeTG.queue.length,0);tgEngine.tick('BTCUSDT',100,n+1,n+1);assert.equal(tgEngine.s.tradeTG.queue.length,1);tgEngine.tick('BTCUSDT',101,n+2,n+2);assert.equal(tgEngine.s.tradeTG.queue.length,1);tgEngine.stop(n+3);tgEngine.tick('BTCUSDT',103,n+4,n+4);assert.equal(tgEngine.s.tradeTG.queue.length,2);assert.match(tgEngine.s.tradeTG.queue[1].text,/PNL ròng: \+/);assert.equal(paperEngineR1(tgEngine.s).s.tradeTG.queue.length,2);assert.equal(a.s.tradeTG.queue.length,0);assert(h.includes('/relaytrade/'));assert(h.includes('TELEGRAM TRADE · độc lập'));console.log('R1.4 trade open and final close notifications, no plan or partial TP messages, independent switch and persistence passed');
 
-const ui15=h.match(/host\.innerHTML='<h3[^']*AUTO TRADE R1\.9[^']*';/)?.[0]||'';
+const ui15=h.match(/host\.innerHTML='<h3[^']*AUTO TRADE R1\.10[^']*';/)?.[0]||'';
 assert(ui15.includes('data-overview'));assert(ui15.indexOf('data-overview')<ui15.indexOf('data-wait-title'));assert(ui15.indexOf('data-wait-title')<ui15.indexOf('data-open-title'));assert(ui15.indexOf('data-open-title')<ui15.indexOf('data-account'));assert(h.includes('switchPaint'));assert(h.includes('data-atr-state=on'));assert(h.includes('data-atr-state=off'));assert(h.includes("['Entry',f(o.entry),'#e8bf67']"));
 console.log('R1.5 compact order priority and independent state colors passed');
 
@@ -106,3 +106,6 @@ const sh19={tf:'3m',side:-1,entry:100,sl:101,tp1:95,netRR:3,sourceR115:'KC XA',f
 let shLock19=api18.lock(null,sh19,{...xx19,at:n,price:98},98,true,n,'',api18.step);shLock19=api18.lock(shLock19,null,{...xx19,at:n+1},94,true,n+1,'',api18.step);assert.equal(shLock19.state,'HẾT HIỆU LỰC');
 shLock19=api18.lock(shLock19,{...sh19,entry:100.1,tp1:93,from:{low:99.6,high:100.6}},{...xx19,at:n+180000,closedAt:239999},98,true,n+180000,'',api18.step);assert.equal(shLock19.zoneHeldR19,true);
 console.log('R1.9 ETH M3 overlap, TP1-before-entry retirement, multi-candle reload, distinct zone confirmation, SHORT symmetry and no false PnL passed');
+
+assert(h.includes('stableScrollR110'));assert(h.includes('window.vrUiScrollingR110'));assert(h.includes('lastMainResultPaintR110'));assert(h.includes('dataset.orderR110'));assert(h.includes('dataset.gridR110'));assert(h.includes('window.autoTradeR1?.priceTick(code,p,t,n,id)'));assert(h.includes('dispatchR124()'));
+console.log('R1.10 UI-only scroll guard, keyed order cards, stable result containers and live execution hook passed');
