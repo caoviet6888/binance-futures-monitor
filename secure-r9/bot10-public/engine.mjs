@@ -157,9 +157,10 @@ export function stableDraft(previous,p,at){
  return {plan:ok?old:{...p,firstDetected:at,provisional:true},at,first:ok?previous.first:at};
 }
 export function fastProof(draft,current,series,at){
- const p=draft?.plan;if(!p||!current||!current.provisional||current.expired||at-draft.at>150000||span(p.tf)<300000||at-draft.first>Math.min(span(p.tf),1800000))return null;
+ const p=draft?.plan;if(!p||!current||!current.provisional||current.expired||at-draft.at>150000||span(p.tf)<300000||at-draft.first>Math.min(span(p.tf),1800000)||at>=p.pivot+span(p.tf))return null;
  const m1=series.get('1m'),slow=['3m','5m'].filter(tf=>span(tf)<span(p.tf));
  if(!m1||at-m1.at>45000||m1.at<draft.at-150000)return null;
+ if(m1.live&&m1.live.t>=draft.first&&(p.side*((p.side===1?m1.live.low:m1.live.high)-p.sl)<=0||p.side*((p.side===1?m1.live.high:m1.live.low)-p.tp1)>=0))return null;
  const price=m1.price;if(candidateChecks(p.side,price,p.entry,p.sl,p.tp1).issues.length||Math.abs(price-p.entry)>.5*p.atr)return null;
  const rows=m1.rows.filter(b=>b.t>=draft.first&&b.end<at);
  if(!rows.length||rows[0].t>draft.first+60000||rows.some(b=>p.side*((p.side===1?b.l:b.h)-p.sl)<=0||p.side*((p.side===1?b.h:b.l)-p.tp1)>=0))return null;
