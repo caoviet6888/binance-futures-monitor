@@ -40,7 +40,7 @@ sr[3].l=100;sr[9].l=101;sr[15].l=102;const tz=structureZone(sr,1,15,1,[3,9,15],[
 const z1=structureZone(sr,1,15,2,[3,9,15],[]);assert.equal(z1.kind,'VÙNG NGANG');
 const earlyRows=[{l:5,o:6,c:6},{l:4,o:5,c:5},{l:3,o:4,c:4},{l:2,o:3,c:3},{l:3,o:3,c:4}];assert.deepEqual(swingCandidates(earlyRows,1,1,[]),[{i:3,stage:'EARLY'}]);earlyRows[4].c=2.1;assert.deepEqual(swingCandidates(earlyRows,1,1,[]),[]);
 assert.match(expiredCandidate([{c:100,h:101,l:99},{c:103,h:105,l:100}],0,1,{low:98,high:101},104,102),/TP1/);assert.match(expiredCandidate([{c:100,h:101,l:99},{c:97,h:101,l:96}],0,1,{low:98,high:101},110,100),/phá vùng/);assert.equal(expiredCandidate([{c:100,h:101,l:99},{c:102,h:103,l:99}],0,1,{low:98,high:101},110,102),null);
-const br=structureBarriers(sr,1,99,1,[3,9,15],15);assert.ok(br.length>=2);assert.ok(br[0].value<=br[1].value);assert(ui148.includes('R1.6 SMART CONFIRMATION'));assert(app148.includes("p.expired?'ended':p.provisional?'early':'watch'"));console.log('R1.4 early swing, independent trendline, nearest barrier, expired opportunity PASS');
+const br=structureBarriers(sr,1,99,1,[3,9,15],15);assert.ok(br.length>=2);assert.ok(br[0].value<=br[1].value);assert(ui148.includes('R1.6.1 STABILITY'));assert(app148.includes("p.expired?'ended':stale?'watch':p.provisional?'early':'watch'"));console.log('R1.4 early swing, independent trendline, nearest barrier, expired opportunity PASS');
 
 // Fixed levels cannot be resurrected by a recalculated EMA or a different prior pivot.
 {const terminal=new Map(),p={side:1,pivot:123,previousPivot:100,id:'a',entry:100,sl:98,tp1:110},at=1700000000000;
@@ -62,3 +62,5 @@ let q=paperStart({...p,created:at},'FAST');q=paperStep(q,bar(at));assert.equal(q
 assert(ui148.includes('id="fastConfirm"'));assert(ui148.includes('id="paperStats"'));console.log('R1.6 prospective multi-frame confirmation and conservative separate paper outcomes PASS');
 
 {const at=1700000400000,p={id:'x',tf:'5m',side:1,pivot:at-300000,entry:100,sl:98,tp1:108,atr:2,zone:{low:99,high:101},provisional:true};assert.equal(fastProof({plan:p,at,first:at-240000},p,new Map(),at),null)}
+
+assert.deepEqual(countFn(new Map([['ETH|15m',{at:1000,watch:[{provisional:true}],plans:[{state:'WAIT'}]}]]),200000,true),{active:0,early:0,watch:2,ended:0,log:1});assert(ui148.includes('id="scanHealth"'));assert(app148.includes('VIET_BOT10_TRADE_R148'));assert(h.includes('pauseSource10'));console.log('R1.6.1 stale plans excluded from live counts and authenticated parent bridge PASS');
