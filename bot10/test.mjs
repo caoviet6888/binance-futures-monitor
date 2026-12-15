@@ -1,0 +1,9 @@
+import assert from 'node:assert/strict';import {normalizeSymbols,rsi,ema,pivots,divergence,mergePlans,parse,analyze} from './public/engine.mjs';
+assert.deepEqual(normalizeSymbols(['btcusdt','BTCUSDT','ETHUSDT','XAUUSDT','SOLUSDT','BNBUSDT','DOGEUSDT']),['BTCUSDT','ETHUSDT','XAUUSDT','SOLUSDT','BNBUSDT']);
+assert.deepEqual(normalizeSymbols(['BTCUSDT','BADUSDT'],new Set(['BTCUSDT'])),['BTCUSDT']);
+assert.equal(rsi(Array.from({length:30},(_,i)=>i+1)).at(-1),100);assert.equal(rsi(Array(30).fill(10)).at(-1),50);assert.equal(ema([10,10,10],7).at(-1),10);assert.deepEqual(pivots([5,4,1,4,5],1),[2]);
+assert.deepEqual(divergence(0,1,1,-2,[20,30],[-2,-1],[-3,-2],[0,20],10,100),{RSI:true,MACD:true,CVD:true});
+assert.deepEqual(divergence(0,1,-1,2,[80,70],[2,1],[3,2],[20,0],10,100),{RSI:true,MACD:true,CVD:true});
+const now=1700000000000,p={id:'1h:1:1:2',side:1,entry:100,sl:98,tp1:108,atr:2,zone:{low:99,high:101},created:now};let a=mergePlans([], [p],102,now,102);a=mergePlans(a,[{...p,entry:101}],102,now+1,102);assert.equal(a[0].entry,100);a=mergePlans(a,[{...p,id:'new',entry:103,sl:101,tp1:112,zone:{low:102,high:104},created:now+2}],105,now+2,105);assert.equal(a.length,2);a=mergePlans(a,[],109,now+3,109);assert.equal(a.find(x=>x.id===p.id).state,'END');assert.equal(a.find(x=>x.id==='new').state,'WAIT');
+assert.equal(parse([],'1h',now),null);assert.equal(analyze([],'1h',now).plans.length,0);
+console.log('BOT10 limit, RSI, EMA, LONG/SHORT divergence, fixed entry, independent new plan, lifecycle and stale data PASS');

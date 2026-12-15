@@ -1,0 +1,28 @@
+{
+  "name": "viet-robot-bot10-pilot",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-11",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "BOT10_GUARD",
+        "class_name": "Bot10Guard"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "bot10-r1",
+      "new_sqlite_classes": [
+        "Bot10Guard"
+      ]
+    }
+  ]
+}
