@@ -1,6 +1,9 @@
 // BOT10 R1: standalone USD-M divergence scanner. Confirmed pivots only; no orders.
 export const FRAMES=['1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d'];
 export const span=tf=>Number(tf.slice(0,-1))*({m:60000,h:3600000,d:86400000}[tf.slice(-1)]||0);
+// Accept only active Binance USDT perpetual contracts, including both TradFi classifications.
+export function eligibleContracts(info){return (Array.isArray(info?.symbols)?info.symbols:[]).filter(s=>s?.status==='TRADING'&&s.quoteAsset==='USDT'&&['PERPETUAL','TRADIFI_PERPETUAL','TRADFI_PERPETUAL'].includes(String(s.contractType||'').toUpperCase())&&/^[A-Z0-9_]{2,30}USDT$/.test(s.symbol))}
+export function symbolSuggestions(input,allowed,used=[],limit=12){const q=String(input||'').trim().toUpperCase(),skip=new Set(used);return [...allowed].filter(x=>!skip.has(x)&&(!q||x.includes(q))).sort((a,b)=>Number(!a.startsWith(q))-Number(!b.startsWith(q))||a.localeCompare(b)).slice(0,limit)}
 export function resolveSymbol(input,allowed){const v=String(input).trim().toUpperCase();if(!v)return '';const full=v.endsWith('USDT')?v:v+'USDT';return /^[A-Z0-9_]{2,30}USDT$/.test(full)&&(!allowed||allowed.has(full))?full:null}
 export function normalizeSymbols(input,allowed){return [...new Set(input.map(s=>resolveSymbol(s,allowed)).filter(Boolean))].slice(0,5)}
 export function ema(a,n){let v=a[0];return a.map(x=>v+=(x-v)*2/(n+1))}
