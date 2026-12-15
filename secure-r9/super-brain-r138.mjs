@@ -47,7 +47,7 @@ export function brainBrowser(make){
    if(!job)job=setTimeout(drain,0);
   }catch{}
  }
- function drain(){job=0;for(let n=0;n<8&&pending.size;n++){const [key,x]=pending.entries().next().value;pending.delete(key);try{const v=E.analyze(x.rows,x.tf,x.now);if(v)bounded(cache,key,{...v,sym:x.sym,source:x.source});}catch{}}
+ function drain(){job=0;for(let n=0;n<8&&pending.size;n++){const [key,x]=pending.entries().next().value;pending.delete(key);try{const v=E.analyze(x.rows,x.tf,x.now);if(v){bounded(cache,key,{...v,sym:x.sym,source:x.source});try{window.vietOutcomeR145?.bars(x.sym,x.tf,x.rows,x.now)}catch{}}}catch{}}
   if(pending.size)job=setTimeout(drain,16);schedulePaint();
  }
  function paperSeen(sym,plans,now,active){try{if(!active||!Array.isArray(plans)||!plans.length||!/^[A-Z0-9_]{2,40}USDT$/.test(sym))return;if(now-(paper.get(sym)||0)<3000)return;bounded(paper,sym,now);schedulePaint();}catch{}}

@@ -111,7 +111,7 @@ async function privateRelay09(env,key,body){
 
 
 function configuredBrain(env){return /^[a-f0-9]{64}$/i.test(env.BRAIN_RELAY_KEY||'')&&/^[0-9]{5,20}:[A-Za-z0-9_-]{20,100}$/.test(env.BRAIN_TELEGRAM_TOKEN||'')&&/^-?[0-9]{1,20}$/.test(env.BRAIN_TELEGRAM_CHAT_ID||'')}
-function brainIdentity(data){return /^brain:[a-f0-9]{64}$/.test(data?.id||'')&&typeof data.text==='string'&&/^VIET SUPER BRAIN R14[1234] · PHẢN BIỆN\n/.test(data.text)&&data.text.length<=3500?{kind:'entry',key:data.id}:null}
+function brainIdentity(data){return /^brain:[a-f0-9]{64}$/.test(data?.id||'')&&typeof data.text==='string'&&/^VIET SUPER BRAIN R14[12345] · PHẢN BIỆN\n/.test(data.text)&&data.text.length<=3500?{kind:'entry',key:data.id}:null}
 async function privateBrain(env,key,body){
  if(!configuredBrain(env)||!await eq(key.toLowerCase(),env.BRAIN_RELAY_KEY.toLowerCase()))return json({ok:false,error:'Telegram SUPER BRAIN chưa xác thực'},403);
  try{const r=await fetch('https://api.telegram.org/bot'+env.BRAIN_TELEGRAM_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:env.BRAIN_TELEGRAM_CHAT_ID,text:JSON.parse(body).text}),redirect:'manual',signal:AbortSignal.timeout(12000)});let x;try{x=await r.json()}catch{}if(r.ok&&x?.ok===true)return json({ok:true,message_id:x.result?.message_id??null});return json({ok:false,error:'Telegram SUPER BRAIN HTTP '+r.status},[400,401,403,429].includes(r.status)?r.status:502);}catch{return json({ok:false,error:'Telegram SUPER BRAIN lỗi kết nối; kết quả chưa xác định'},502);}
@@ -206,7 +206,7 @@ export default {async fetch(req,env){
   const key=req.headers.get('X-Relay-Key')||'';
   if(!/^[a-f0-9]{64}$/i.test(key)||!await eq(key.toLowerCase(),env.BRAIN_RELAY_KEY.toLowerCase())){if(await limited(req,env,'brain-auth'))return json({ok:false,error:'Quá nhiều lần thử'},429);return json({ok:false,error:'Relay Key SUPER BRAIN không đúng'},401);}
   if(path==='/relaybrain/status')return json({ok:true,route:'BRAIN_PRIVATE'});
-  if(path==='/relaybrain/test'){if(await limited(req,env,'brain-test'))return json({ok:false,error:'Quá nhiều tin thử'},429);return privateBrain(env,key,JSON.stringify({text:'✅ VIET SUPER BRAIN R144 · Telegram riêng đã kết nối. Tin thử, không phải tín hiệu.'}));}
+  if(path==='/relaybrain/test'){if(await limited(req,env,'brain-test'))return json({ok:false,error:'Quá nhiều tin thử'},429);return privateBrain(env,key,JSON.stringify({text:'✅ VIET SUPER BRAIN R145 · Telegram riêng đã kết nối. Tin thử, không phải tín hiệu.'}));}
   let body,data;try{body=await readBody(req);data=JSON.parse(body)}catch{return json({ok:false,error:'Dữ liệu không hợp lệ'},400);}
   const sig=brainIdentity(data);if(!sig)return json({ok:false,error:'Tin phản biện không hợp lệ'},400);
   if(!env.SIGNAL_GUARD)return json({ok:false,error:'Thiếu kho chống trùng SUPER BRAIN'},503);
