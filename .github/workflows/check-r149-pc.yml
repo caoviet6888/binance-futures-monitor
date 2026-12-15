@@ -1,0 +1,35 @@
+name: R149 PC isolated verification
+on:
+  push:
+    branches: [r149-pc-desktop]
+    paths: ['.github/workflows/check-r149-pc.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm public Worker status without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          for i in 1 2 3 4 5; do
+            code=$(curl -sS --max-time 15 -o /tmp/r149-entry -w '%{http_code}' https://viet-robot-r149-pc.trump6888.workers.dev/ || true)
+            echo "R149_HTTP=$code"
+            if [ "$code" = 503 ] && grep -q 'Truy cập bị khóa' /tmp/r149-entry; then echo 'R149_LOCKED_PENDING_AUTH=YES'; break; fi
+            if [ "$code" = 200 ] && grep -q 'Nhập mật khẩu' /tmp/r149-entry; then echo 'R149_LOGIN_READY=YES'; break; fi
+            sleep 5
+          done
+      - name: Verify desktop browser layout with synthetic data only
+        run: |
+          node secure-r9/build.mjs
+          npm install --prefix /tmp/vr-pc-smoke --no-audit --no-fund playwright@1.51.1
+          export PC_CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
+          if [ -z "$PC_CHROME" ]; then /tmp/vr-pc-smoke/node_modules/.bin/playwright install chromium; fi
+          timeout 120s node .github/test-pc-r149-browser.mjs
