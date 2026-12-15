@@ -10,8 +10,8 @@ try{
  await page.evaluate(()=>document.getElementById('bot07OpenDock').click());
  await page.waitForFunction(()=>document.querySelectorAll('#master07entry .mc36pane').length===3);
  const old=await page.locator('#master07entry .mc36pane').first().elementHandle();const initial=await page.locator('#master07entry .mc36bar input[aria-label="Mã hợp đồng"]').evaluateAll(e=>e.map(x=>x.value));
- await page.evaluate(()=>window.canvas85Main('SOLUSDT','15m'));
- const viewer=page.locator('#r148IndependentChart');await viewer.waitFor({state:'visible'});await viewer.locator('canvas').first().waitFor({state:'visible'});
+ await page.locator('#vr200symbol').fill('SOLUSDT');await page.locator('#r148ChartOpen').click();
+ const viewer=page.locator('#r148IndependentChart[open]');await viewer.waitFor({state:'visible'});await viewer.locator('canvas').first().waitFor({state:'visible'});
  await page.waitForFunction(()=>window.r148IndependentViewer.panes()[0]?.geom42?.a?.length>0);
  assert((await viewer.locator('canvas').first().boundingBox()).height>100);
  await viewer.locator('.mc36bar select').first().selectOption('5m');
@@ -22,4 +22,4 @@ try{
  await viewer.locator('[data-close]').click();await viewer.waitFor({state:'detached'});assert(await old.evaluate(e=>e.isConnected));assert.equal(await page.locator('#master07entry .mc36pane').count(),3);
  await page.evaluate(()=>window.canvas85Main('BTCUSDT','15m'));await viewer.waitFor({state:'visible'});await page.keyboard.press('Escape');await viewer.waitFor({state:'detached'});assert(await old.evaluate(e=>e.isConnected));
  console.log('PASS mobile V190 actual canvas, symbol/frame change, close and Escape keep original BOT07 chart nodes.');
-}catch(e){console.error('Browser failure:',e.message,JSON.stringify(errors));throw e}finally{await browser.close();await new Promise(r=>server.close(r))}
+}catch(e){console.error('Browser failure:',e.message,JSON.stringify(errors));try{console.error('Viewer diagnostics',await page.evaluate(()=>({body:document.body.className,html:document.documentElement.className,host:[...document.querySelectorAll('#r148IndependentChart,#r148IndependentChart .mc36,#r148IndependentChart canvas')].map(x=>({tag:x.tagName,id:x.id,open:x.open,display:getComputedStyle(x).display,visibility:getComputedStyle(x).visibility,rect:x.getBoundingClientRect().toJSON()})),panes:window.r148IndependentViewer?.panes().map(p=>({symbol:p.symbol.value,tf:p.tf.value,status:p.status.textContent,n:p.data.length}))}))) }catch{}throw e}finally{await browser.close();await new Promise(r=>server.close(r))}
