@@ -307,5 +307,5 @@ export default {async fetch(req,env){
  }
  if(req.method!=='GET'&&req.method!=='HEAD')return json({ok:false,error:'Method not allowed'},405);
  if(!['/','/index.html','/top10-v2.0.29-price-cursor.js'].includes(path))return json({ok:false,error:'Not found'},404);
- const asset=await env.ASSETS.fetch(req);const headers=new Headers(asset.headers);for(const [k,v] of Object.entries(base))headers.set(k,v);headers.set('Referrer-Policy','same-origin');return new Response(asset.body,{status:asset.status,headers});
+ const assetReq=['/','/index.html'].includes(path)?new Request(new URL('/pc.html',url),req):req;const asset=await env.ASSETS.fetch(assetReq);const headers=new Headers(asset.headers);for(const [k,v] of Object.entries(base))headers.set(k,v);headers.set('Referrer-Policy','same-origin');return new Response(asset.body,{status:asset.status,headers});
 }};

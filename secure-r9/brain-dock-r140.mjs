@@ -8,7 +8,7 @@ export function brainDockBrowser(){
  }
  function open(id,jump){mount();const el=document.getElementById(id);if(!el)return;el.open=!el.open||jump;const button=dock.querySelector('[data-open-brain="'+id+'"]');if(button)button.setAttribute('aria-expanded',String(el.open));if(jump)try{dock.scrollIntoView({block:'start',behavior:'auto'})}catch{}}
  function mount(){
-  const root=document.getElementById('vr1'),trade=document.getElementById('autoTradeR1'),host=root||trade?.parentElement||document.body;if(!host)return;
+  const root=document.getElementById('vrPcDrawerR18')||document.getElementById('vr1'),trade=document.getElementById('autoTradeR1'),host=root||trade?.parentElement||document.body;if(!host)return;
   if(!dock)dock=make();
   if(trade?.parentNode===host){if(dock.nextElementSibling!==trade)trade.before(dock);}else if(dock.parentNode!==host)host.prepend(dock);
   const panels=dock.querySelector('[data-brain-panels]');
