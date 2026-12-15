@@ -21,6 +21,20 @@ export function divergence(a,b,side,priceDiff,rs,macdFast,macdStd,cvd,atr,avgVol
  const c=side*(cvd[b]-cvd[a])>.1*avgVol;
  return side*priceDiff<-.05*atr?{RSI:r,MACD:m,CVD:c}:{RSI:false,MACD:false,CVD:false}
 }
+export function candidateChecks(side,price,entry,sl,tp1,minRR=1.5){
+ const risk=side*(entry-sl),reward=side*(tp1-entry),rr=risk>0?(reward-.0014*entry)/(risk+.0014*entry):null,issues=[];
+ if(side*(price-sl)<=0)issues.push('Giá đã chạm / vượt SL');
+ if(side*(tp1-price)<=0)issues.push('Giá đã chạm / vượt TP1');
+ if(!Number.isFinite(rr)||rr<minRR)issues.push('RR ròng không đạt 1:1,5');
+ return {rr,issues};
+}
+export function targetConfluence(side,entry,atr,barriers,targets){
+ const levels=[...barriers].sort((u,v)=>side*(u-v)),nearest=levels[0];
+ if(!Number.isFinite(nearest))return {nearest:null,em:null,next:null};
+ const em=targets.find(z=>Math.abs(z.v-nearest)<=.8*atr)||null;
+ let next=null;for(const level of levels){if(side*(level-nearest)<=.2*atr)continue;const z=targets.find(z=>Math.abs(z.v-level)<=.8*atr);if(z){next={barrier:level,ema:z.k,emaLevel:z.v};break}}
+ return {nearest,em,next};
+}
 export function analyze(raw,tf,now,settings={}){
  const d=parse(raw,tf,now);if(!d)return {error:'Nến thiếu / sai / cũ',plans:[],watch:[]};
  const {closed:c,live}=d,cl=c.map(r=>r.c),lo=c.map(r=>r.l),hi=c.map(r=>r.h),n=c.length,last=c.at(-1),price=live.c;
@@ -42,28 +56,28 @@ export function analyze(raw,tf,now,settings={}){
   const {a,types}=best,level=values[b],old=p.filter(i=>i<b-3&&Math.abs(values[i]-level)<=.65*atr),support=old.length?values[old.at(-1)]:null;
   const zone=support===null?null:{low:Math.min(support,level)-.1*atr,high:Math.max(support,level)+.1*atr,touches:old.length+1};
   const base={side,tf,types,pivot:c[b].t,previousPivot:c[a].t,price,atr,rsi:rs[b],cvdPct:avg>0?100*(cv[b]-cv[a])/(avg*(b-a)):null,volumeRatio:avg>0?last.q/avg:null,bbWidth:bbMean>0?400*bbStd/bbMean:null,zone};
-  const note=reason=>watch.push({...base,reason});
+  const note=(reason,extra={})=>watch.push({...base,...extra,reason});
   if(types.length<min){note('Chưa đủ loại phân kỳ');continue}if(!zone){note('Chưa có hỗ trợ/kháng cự cũ hợp lưu');continue}
   if(side===1?last.c<zone.low:last.c>zone.high){note('Nến đóng phá vùng');continue}
   const entry=(level+support)/2,sl=side===1?zone.low-.25*atr:zone.high+.25*atr;
   const barriers=other.map(i=>opposite[i]).filter(v=>side*(v-entry)>.2*atr).sort((u,v)=>side*(u-v));
   const targets=emas.filter(z=>side*(z.v-entry)>0).sort((u,v)=>side*(u.v-v.v));
-  if(!targets.length||!barriers.length){note('Chưa có EMA và cản đối diện');continue}
-  const nearest=barriers[0],em=targets.find(z=>Math.abs(z.v-nearest)<=.8*atr);
-  if(!em){note('EMA chưa hợp lưu cản gần nhất');continue}
-  const tp1=side===1?Math.min(em.v,nearest):Math.max(em.v,nearest),risk=side*(entry-sl),reward=side*(tp1-entry),rr=(reward-.0014*entry)/(risk+.0014*entry);
-  if(!(rr>=1.5)||side*(price-sl)<=0||side*(tp1-price)<=0){note('RR ròng thấp / giá đã vượt biên');continue}
+  if(!targets.length||!barriers.length){note('Chưa có EMA và cản đối diện',{entry,sl});continue}
+  const {nearest,em,next}=targetConfluence(side,entry,atr,barriers,targets);
+  if(!em){note('EMA chưa hợp lưu cản gần nhất',{entry,sl,barrier:nearest,next});continue}
+  const tp1=side===1?Math.min(em.v,nearest):Math.max(em.v,nearest),{rr,issues}=candidateChecks(side,price,entry,sl,tp1);
+  if(issues.length){note(issues.join(' · '),{entry,sl,tp1,rr,ema:em.k,barrier:nearest,next});continue}
   const later=[...targets.map(z=>z.v),...barriers].filter(v=>side*(v-tp1)>.3*atr).sort((u,v)=>side*(u-v)),tp2=later[0]??null,tp3=later.find(v=>tp2!==null&&side*(v-tp2)>.3*atr)??null;
   // Trendline slope from the same two confirmed price pivots, diagnostic, no invented levels.
   const slope=(level-values[a])/(b-a),trend=values[b]+slope*(n-1-b);
   const id=[tf,side,c[a].t,c[b].t].join(':');
   plans.push({...base,id,entry,sl,tp1,tp2,tp3,rr,ema:em.k,emaLevel:em.v,barrier:nearest,trend,created:now});
  }
- return {price,atr,plans,watch,live:{price:live.c,delta:2*live.buy-live.q,open:live.o,at:now},closedAt:last.end};
+ return {price,atr,plans,watch,live:{price:live.c,delta:2*live.buy-live.q,open:live.o,at:now},closedAt:last.end,candles:c.length};
 }
 // A setup is immutable for its pivot pair. Distinct pivot pairs are examined even while old ones remain valid.
 export function mergePlans(old,plans,price,now,closedPrice){
- const m=new Map(old.map(p=>[p.id,{...p}]));for(const p of m.values())if(p.state==='WAIT'&&((p.side*(price-p.sl)<=0)||(p.side*(p.tp1-price)<=0)||(Number.isFinite(closedPrice)&&(p.side===1?closedPrice<p.zone.low:closedPrice>p.zone.high)))){p.state='END';p.ended=now}
+ const m=new Map(old.map(p=>[p.id,{...p}]));for(const p of m.values())if(p.state==='WAIT'&&((p.side*(price-p.sl)<=0)||(p.side*(p.tp1-price)<=0)||(Number.isFinite(closedPrice)&&(p.side===1?closedPrice<p.zone.low:closedPrice>p.zone.high)))){p.state='END';p.ended=now;p.endReason=p.side*(price-p.sl)<=0?'Giá chạm / vượt SL':p.side*(p.tp1-price)<=0?'Giá chạm / vượt TP1':'Nến đóng phá vùng'}
  for(const p of plans){if(m.has(p.id))continue;const same=[...m.values()].some(z=>z.state==='WAIT'&&z.side===p.side&&Math.abs(z.entry-p.entry)<=.15*Math.max(z.atr,p.atr)&&Math.abs(z.tp1-p.tp1)<=.15*Math.max(z.atr,p.atr));if(!same)m.set(p.id,{...p,state:'WAIT'})}
  return [...m.values()].sort((a,b)=>b.created-a.created).slice(0,12)
 }
