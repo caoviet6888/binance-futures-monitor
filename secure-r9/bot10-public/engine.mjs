@@ -116,8 +116,23 @@ export function analyze(raw,tf,now,settings={}){
  return {price,atr,plans,watch,live:{price:live.c,delta:2*live.buy-live.q,open:live.o,at:now},closedAt:last.end,candles:c.length};
 }
 // A setup is immutable for its pivot pair. Distinct pivot pairs are examined even while old ones remain valid.
-export function mergePlans(old,plans,price,now,closedPrice){
- const m=new Map(old.map(p=>[p.id,{...p}]));for(const p of m.values())if(p.state==='WAIT'&&((p.side*(price-p.sl)<=0)||(p.side*(p.tp1-price)<=0)||(Number.isFinite(closedPrice)&&(p.side===1?closedPrice<p.zone.low:closedPrice>p.zone.high)))){p.state='END';p.ended=now;p.endReason=p.side*(price-p.sl)<=0?'Giá chạm / vượt SL':p.side*(p.tp1-price)<=0?'Giá chạm / vượt TP1':'Nến đóng phá vùng'}
+export function mergePlans(old,plans,price,now,closedPrice,bars=[]){
+ const m=new Map(old.map(p=>[p.id,{...p}]));for(const p of m.values())if(p.state==='WAIT'){
+  const after=bars.filter(r=>r.t>=p.created&&r.end<now),hitSL=after.some(r=>p.side*((p.side===1?r.l:r.h)-p.sl)<=0),hitTP=after.some(r=>p.side*((p.side===1?r.h:r.l)-p.tp1)>=0),broken=after.some(r=>p.side===1?r.c<p.zone.low:r.c>p.zone.high);
+  const reason=p.side*(price-p.sl)<=0||hitSL?'Giá chạm / vượt SL':p.side*(p.tp1-price)<=0||hitTP?'Giá chạm / vượt TP1':broken||(Number.isFinite(closedPrice)&&(p.side===1?closedPrice<p.zone.low:closedPrice>p.zone.high))?'Nến đóng phá vùng':null;
+  if(reason){p.state='END';p.ended=now;p.endReason=reason+' · không xác nhận khớp lệnh'}
+ }
  for(const p of plans){if(m.has(p.id))continue;const same=[...m.values()].some(z=>z.state==='WAIT'&&z.side===p.side&&Math.abs(z.entry-p.entry)<=.15*Math.max(z.atr,p.atr)&&Math.abs(z.tp1-p.tp1)<=.15*Math.max(z.atr,p.atr));if(!same)m.set(p.id,{...p,state:'WAIT'})}
  return [...m.values()].sort((a,b)=>Number(b.state==='WAIT')-Number(a.state==='WAIT')||b.created-a.created).slice(0,24)
+}
+
+// Freeze a missed opportunity within a scanner session. Only new swings may create new scenarios.
+export function filterLifecycle(old,analysis,terminal,now,tf){
+ const key=p=>p.side+'|'+p.pivot,known=new Set(old.map(key)),ttl=Math.max(48*3600000,span(tf)*8);
+ for(const [k,v] of terminal)if(now-v.at>ttl)terminal.delete(k);
+ for(const p of old)if(p.state!=='WAIT'&&Number.isFinite(p.pivot)&&!terminal.has(key(p)))terminal.set(key(p),{at:now,reason:p.endReason||'Kịch bản hết hiệu lực'});
+ for(const p of analysis.watch)if(p.expired&&!known.has(key(p))&&!terminal.has(key(p)))terminal.set(key(p),{at:now,reason:p.reason});
+ const plans=analysis.plans.filter(p=>!terminal.has(key(p))&&!known.has(key(p)));
+ const watch=analysis.watch.filter(p=>!known.has(key(p))).map(p=>terminal.has(key(p))?{...p,expired:true,reason:terminal.get(key(p)).reason}:p);
+ return {plans,watch};
 }

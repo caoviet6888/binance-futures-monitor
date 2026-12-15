@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';import {swingCandidates,structureZone,structureBarriers,expiredCandidate,candidateChecks,targetConfluence,eligibleContracts,symbolSuggestions,resolveSymbol,normalizeSymbols,rsi,ema,pivots,divergence,mergePlans,parse,analyze} from './bot10-public/engine.mjs';
+import assert from 'node:assert/strict';import {filterLifecycle,swingCandidates,structureZone,structureBarriers,expiredCandidate,candidateChecks,targetConfluence,eligibleContracts,symbolSuggestions,resolveSymbol,normalizeSymbols,rsi,ema,pivots,divergence,mergePlans,parse,analyze} from './bot10-public/engine.mjs';
 assert.deepEqual(normalizeSymbols(['btcusdt','BTCUSDT','ETHUSDT','XAUUSDT','SOLUSDT','BNBUSDT','DOGEUSDT']),['BTCUSDT','ETHUSDT','XAUUSDT','SOLUSDT','BNBUSDT']);
 assert.deepEqual(normalizeSymbols(['BTCUSDT','BADUSDT'],new Set(['BTCUSDT'])),['BTCUSDT']);
 assert.equal(rsi(Array.from({length:30},(_,i)=>i+1)).at(-1),100);assert.equal(rsi(Array(30).fill(10)).at(-1),50);assert.equal(ema([10,10,10],7).at(-1),10);assert.deepEqual(pivots([5,4,1,4,5],1),[2]);
@@ -41,3 +41,12 @@ const z1=structureZone(sr,1,15,2,[3,9,15],[]);assert.equal(z1.kind,'VÙNG NGANG'
 const earlyRows=[{l:5,o:6,c:6},{l:4,o:5,c:5},{l:3,o:4,c:4},{l:2,o:3,c:3},{l:3,o:3,c:4}];assert.deepEqual(swingCandidates(earlyRows,1,1,[]),[{i:3,stage:'EARLY'}]);earlyRows[4].c=2.1;assert.deepEqual(swingCandidates(earlyRows,1,1,[]),[]);
 assert.match(expiredCandidate([{c:100,h:101,l:99},{c:103,h:105,l:100}],0,1,{low:98,high:101},104,102),/TP1/);assert.match(expiredCandidate([{c:100,h:101,l:99},{c:97,h:101,l:96}],0,1,{low:98,high:101},110,100),/phá vùng/);assert.equal(expiredCandidate([{c:100,h:101,l:99},{c:102,h:103,l:99}],0,1,{low:98,high:101},110,102),null);
 const br=structureBarriers(sr,1,99,1,[3,9,15],15);assert.ok(br.length>=2);assert.ok(br[0].value<=br[1].value);assert(ui148.includes('R1.4 SMART'));assert(app148.includes("p.expired?'ended':'watch'"));console.log('R1.4 early swing, independent trendline, nearest barrier, expired opportunity PASS');
+
+// Fixed levels cannot be resurrected by a recalculated EMA or a different prior pivot.
+{const terminal=new Map(),p={side:1,pivot:123,previousPivot:100,id:'a',entry:100,sl:98,tp1:110},at=1700000000000;
+assert.equal(filterLifecycle([],{plans:[],watch:[{...p,expired:true,reason:'Bỏ lỡ'}]},terminal,at,'1h').watch[0].expired,true);
+assert.equal(filterLifecycle([],{plans:[{...p,id:'b',previousPivot:90}],watch:[]},terminal,at+1000,'1h').plans.length,0);
+assert.equal(filterLifecycle([],{plans:[{...p,pivot:124}],watch:[]},terminal,at+1000,'1h').plans.length,1);
+assert.equal(filterLifecycle([{...p,state:'WAIT'}],{plans:[],watch:[{...p,expired:true}]},new Map(),at,'1h').watch.length,0);
+const fixed={...p,state:'WAIT',zone:{low:98,high:102},created:at,atr:2};const end=mergePlans([fixed],[],104,at+60000,104,[{t:at,end:at+30000,c:104,h:111,l:99}]);assert.equal(end[0].state,'END');assert.match(end[0].endReason,/TP1/)}
+console.log('R1.4 terminal opportunity memory and fixed plan historical range PASS');
