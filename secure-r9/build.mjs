@@ -1,3 +1,4 @@
+import {applySuperBrainR138} from './super-brain-r138.mjs';
 import {applyRememberR135} from './remember-r135.mjs';
 import {applyBot07ControlsR134} from './bot07-controls-r134.mjs';
 import {applyTradfi52R1} from './tradfi52-r1.mjs';
@@ -266,6 +267,7 @@ html=applyAutoTradeR1(html);
 html=applyTradfi52R1(html);
 html=applyBot07ControlsR134(html);
 html=applyRememberR135(html);
+html=applySuperBrainR138(html);
 const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
 for(const m of scripts){if(m[0].includes('id="vrGlobalPasswordLockR6"')||m[1].includes('function relayURL(path)'))new Function(m[1])}
 fs.mkdirSync('secure-r9/dist',{recursive:true});fs.writeFileSync('secure-r9/dist/index.html',html);fs.copyFileSync('top10-v2.0.29-price-cursor.js','secure-r9/dist/top10-v2.0.29-price-cursor.js');
