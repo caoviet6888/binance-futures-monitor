@@ -1,3 +1,4 @@
+import {applyTelegramAutoR146} from './telegram-auto-r146.mjs';
 import {applyOutcomeR145} from './outcome-r145.mjs';
 import {applyMarketR143} from './market-r143.mjs';
 import {applyDecisionR141} from './decision-r141.mjs';
@@ -278,6 +279,7 @@ html=applyBrainDockR140(html);
 html=applyMarketR143(html);
 html=applyOutcomeR145(html);
 html=applyDecisionR141(html);
+html=applyTelegramAutoR146(html);
 const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
 for(const m of scripts){if(m[0].includes('id="vrGlobalPasswordLockR6"')||m[1].includes('function relayURL(path)'))new Function(m[1])}
 fs.mkdirSync('secure-r9/dist',{recursive:true});fs.writeFileSync('secure-r9/dist/index.html',html);fs.copyFileSync('top10-v2.0.29-price-cursor.js','secure-r9/dist/top10-v2.0.29-price-cursor.js');
