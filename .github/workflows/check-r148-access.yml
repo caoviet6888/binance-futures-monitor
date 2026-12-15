@@ -27,3 +27,15 @@ jobs:
           fi
           echo "R148_BOT10_UNAUTH_HTTP=$(curl --max-time 15 -sS -o /dev/null -w '%{http_code}' https://viet-robot-r148-bot10.trump6888.workers.dev/bot10/)"
           echo "MAIN_HTTP=$(curl --max-time 15 -sS -o /dev/null -w '%{http_code}' https://viet-robot-r112-tradfi52.trump6888.workers.dev/)"
+
+      - name: Compare Telegram secret names only, no deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for worker in viet-robot-r148-bot10 viet-robot-r112-tradfi52; do
+            echo "WORKER=$worker"
+            npx --yes wrangler@4.162.0 secret list --name "$worker" --format json | node -e 'const a=JSON.parse(require("fs").readFileSync(0,"utf8"));for(const bot of ["BOT07","BOT09","BRAIN","BOT10"]){const names=[bot+"_RELAY_KEY",bot+"_TELEGRAM_TOKEN",bot+"_TELEGRAM_CHAT_ID"];const missing=names.filter(n=>!a.some(x=>x.name===n&&x.type==="secret_text"));console.log(bot+" "+(missing.length?"MISSING "+missing.join(", "):"NAMES PRESENT"));}'
+          done
