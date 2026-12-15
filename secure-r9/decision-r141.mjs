@@ -1,0 +1,94 @@
+// R141: independent review of copied signals. Never writes to the original bot or paper order engine.
+export function decisionEngine(){
+ const positive=x=>typeof x==='number'&&Number.isFinite(x)&&x>0,finite=Number.isFinite;
+ const tfms={'1m':60000,'3m':180000,'5m':300000,'15m':900000,'30m':1800000,'1h':3600000,'2h':7200000,'4h':14400000,'6h':21600000,'8h':28800000,'12h':43200000,'1d':86400000,'1w':604800000};
+ function normalize(source,sym,p,price,now){
+  const side=p?.side===1||p?.side==='LONG'?1:p?.side===-1||p?.side==='SHORT'?-1:0,tf=p?.tf;
+  if(!/^BOT0[1-9]$/.test(source)||!/^[A-Z0-9_]{2,30}USDT$/.test(sym)||!side||!tfms[tf]||!finite(now))return null;
+  const entry=positive(p.entry)?p.entry:null,sl=positive(p.sl)?p.sl:null,targets=(Array.isArray(p.targets)?p.targets:[p.tp1,p.tp2,p.tp3]).filter(positive).slice(0,3);
+  const id=String(p.lifeR18||p.id||[tf,side,entry,sl,targets[0]].join('|')).slice(0,200);
+  return {source,sym,tf,side,entry,sl,targets,price:positive(price)?price:null,id,now};
+ }
+ function evaluate(p,b,flow,fee=.0005){
+  const notes=[],d=p.side,valid=p.entry!==null&&p.sl!==null&&p.targets.length&&d*(p.entry-p.sl)>0&&p.targets.every((x,i)=>d*(x-p.entry)>0&&(!i||d*(x-p.targets[i-1])>0));
+  const result={status:'WAIT',score:null,notes,original:p,revised:null};
+  const rr=(e,s,t)=>{const risk=d*(e-s)+fee*(e+s);return risk>0?(d*(t-e)-fee*(t+e))/risk:null;};
+  if(!valid){notes.push('Thiếu Entry/SL/TP hoặc thứ tự giá không hợp lệ; không tự bịa mốc.');return result;}
+  if(!p.price||d*(p.price-p.sl)<=0||d*(p.targets[0]-p.price)<=0){result.status='REJECT';notes.push('Giá live thiếu hoặc đã ra ngoài biên SL/TP1.');return result;}
+  const originalRR=rr(p.entry,p.sl,p.targets[0]);result.originalRR=originalRR;
+  if(!b||!finite(b.longScore)||!positive(b.atr)||!positive(b.price)||Math.abs(b.price-p.price)>Math.max(.5*b.atr,p.price*.002)){notes.push('Thiếu snapshot cùng mã/khung hoặc giá lệch; chưa phản biện.');return result;}
+  const score=d===1?b.longScore:100-b.longScore,mtf=finite(b.mtf)?(d===1?b.mtf:100-b.mtf):null;
+  const ofi=finite(flow?.ofi)&&flow.events>=3?d*flow.ofi:null,taker=flow?.flow?.complete&&finite(flow.flow.delta)?d*flow.flow.delta:null;
+  let weight=50,total=score*50;if(mtf!==null){weight+=25;total+=mtf*25;}if(ofi!==null){weight+=15;total+=(50+ofi/2)*15;}if(taker!==null){weight+=10;total+=(50+taker/2)*10;}
+  result.score=Math.round(total/weight);result.coverage=weight;
+  notes.push('Cấu trúc '+b.regime+' · điểm cùng chiều '+score+(mtf===null?' · MTF thiếu':' · MTF '+mtf+' ('+b.mtfCount+' khung)'));
+  notes.push('OFI '+(ofi===null?'thiếu':ofi.toFixed(1)+'% cùng chiều')+' · Taker 30s '+(taker===null?'mẫu thiếu':taker.toFixed(1)+'% cùng chiều'));
+  const contrary=d===1?b.sweep==='HIGH'||b.breakout==='DOWN':b.sweep==='LOW'||b.breakout==='UP';
+  if(contrary){notes.push('Cảnh báo cấu trúc/quét thanh khoản ngược chiều.');}
+  if(b.regime==='VOLATILE'){notes.push('Biến động cao; không tự đổi điểm giá.');return result;}
+  if(contrary||score<40||mtf!==null&&mtf<40||ofi!==null&&ofi<-35||taker!==null&&taker<-35){notes.push('Có mâu thuẫn; chờ xác nhận, không tự đảo chiều.');return result;}
+  if(result.score<60||mtf===null){notes.push('Hội tụ chưa đủ, không dùng điểm thay cho xác suất thắng.');return result;}
+  const anchors=d===1?[b.support,b.avwapLow]:[b.resistance,b.avwapHigh];
+  const candidates=anchors.filter(positive).filter(e=>d*(p.entry-e)>.1*b.atr&&d*(e-p.sl)>.35*b.atr&&d*(p.price-e)>=0&&Math.abs(p.entry-e)<=b.atr);
+  const next=candidates.map(e=>({e,r:rr(e,p.sl,p.targets[0])})).filter(x=>x.r>=1.5&&x.r>(originalRR??0)+.15).sort((a,b)=>b.r-a.r)[0];
+  if(next){result.status='ADJUST';result.revised={entry:next.e,sl:p.sl,targets:p.targets.slice(),rr:next.r};notes.push('Entry chờ tại hỗ trợ/kháng cự hoặc AVWAP; giữ SL/TP gốc, RR ròng cải thiện.');return result;}
+  if(!(originalRR>=1.5)){result.status='REJECT';notes.push('RR ròng TP1 dưới 1.5; không có Entry thay thế đạt điều kiện.');return result;}
+  result.status='KEEP';result.revised={entry:p.entry,sl:p.sl,targets:p.targets.slice(),rr:originalRR};notes.push('Giữ giá gốc, chưa có căn cứ điều chỉnh tốt hơn.');return result;
+ }
+ return {normalize,evaluate,tfms};
+}
+export function decisionBrowser(make){
+ const E=make(),rows=new Map(),recent=new Map(),queue=new Map(),sent=new Set();let panel=null,key='',enabled=false,busy=false,lastSend=0,status='Telegram riêng TẮT',timer=0;
+ const keyName='vietBrainRelayR141',cfgName='vietBrainConfigR141',sentName='vietBrainSentR141';
+ let sources=['BOT01','BOT02','BOT03','BOT04','BOT05','BOT06','BOT07','BOT08','BOT09'],frames=Object.keys(E.tfms),dirs=['LONG','SHORT'];
+ try{key=localStorage.getItem(keyName)||'';const c=JSON.parse(localStorage.getItem(cfgName)||'{}');if(Array.isArray(c.sources))sources=c.sources;if(Array.isArray(c.frames))frames=c.frames;if(Array.isArray(c.dirs))dirs=c.dirs;for(const x of JSON.parse(localStorage.getItem(sentName)||'[]'))if(typeof x==='string')sent.add(x);}catch{}
+ const save=()=>{try{localStorage.setItem(keyName,key);localStorage.setItem(cfgName,JSON.stringify({sources,frames,dirs}));localStorage.setItem(sentName,JSON.stringify([...sent].slice(-600)));}catch{}};
+ const labels={KEEP:'GIỮ NGUYÊN',ADJUST:'ĐIỀU CHỈNH ENTRY',WAIT:'CHỜ XÁC NHẬN',REJECT:'LOẠI BỎ'};
+ const fmt=x=>Number.isFinite(x)?Number(x.toPrecision(8)).toString():'—';
+ function text(r){const p=r.original,n=r.revised;return ['VIET SUPER BRAIN R141 · PHẢN BIỆN',p.sym+' · '+p.tf.toUpperCase()+' · '+p.source+' · '+(p.side===1?'LONG':'SHORT'),'KẾT LUẬN: '+labels[r.status]+' · Hội tụ '+(r.score??'—')+'/100','GỐC: Entry '+fmt(p.entry)+' | SL '+fmt(p.sl)+' | TP '+p.targets.map(fmt).join(' / '),'RR gốc ròng: '+fmt(r.originalRR),n?'BẢN RIÊNG: Entry '+fmt(n.entry)+' | SL '+fmt(n.sl)+' | TP '+n.targets.map(fmt).join(' / ')+' | RR '+fmt(n.rr):'BẢN RIÊNG: Chưa có kế hoạch hợp lệ.',...r.notes,'Không ghi đè bot gốc · phí ước tính 0,05% mỗi lượt, chưa gồm funding/trượt giá.'].join('\n');}
+ function ingest(source,sym,p,price,now=Date.now()){
+  try{const a=E.normalize(source,sym,p,price,now);if(!a)return;const lane=[source,sym,a.tf,a.side].join('|'),old=recent.get(lane);if(old&&now-old<2000)return;recent.set(lane,now);if(recent.size>500)recent.delete(recent.keys().next().value);
+   const b=window.vietSuperBrainR138?.snapshot(sym,a.tf,now),flow=window.vietOrderFlowR139?.snapshot(source==='BOT01'?'BOT01':'BOT07',sym,now)||window.vietOrderFlowR139?.snapshot('BOT01',sym,now);
+   const r=E.evaluate(a,b,flow);const prev=rows.get(lane);rows.delete(lane);rows.set(lane,r);if(rows.size>180)rows.delete(rows.keys().next().value);
+   // Only one send per original identity + conclusion; new price observations do not mint new IDs.
+   const sig=[source,sym,a.tf,a.side,a.id,r.status].join('|');
+   if(enabled&&sources.includes(source)&&frames.includes(a.tf)&&dirs.includes(a.side===1?'LONG':'SHORT')&&a.entry!==null&&a.sl!==null&&a.targets.length&&!sent.has(sig)&&!queue.has(sig)&&(!prev||prev.original.id!==a.id||prev.status!==r.status||prev.status==='WAIT')){
+    if(queue.size<80)queue.set(sig,{sig,r,at:now});
+   }
+  }catch{}
+ }
+ function batch(source,sym,plans,price,now){for(const p of (Array.isArray(plans)?plans:[]).slice(0,32))ingest(source,sym,p,price,now);}
+ async function request(path,data={}){const res=await fetch('/relaybrain/'+path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Relay-Key':key},body:JSON.stringify(data),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(16000)});const x=await res.json();if(!res.ok||!x.ok)throw Error(x.error||'HTTP '+res.status);return x;}
+ async function flush(){if(!enabled||busy||!queue.size||Date.now()-lastSend<2000)return;const [sig,z]=queue.entries().next().value;queue.delete(sig);if(Date.now()-z.at>120000)return;busy=true;lastSend=Date.now();
+  try{const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sig))),x=>x.toString(16).padStart(2,'0')).join('');if(!enabled)return;await request('alert',{id:'brain:'+hash,text:text(z.r)});sent.add(sig);if(sent.size>600)sent.delete(sent.values().next().value);save();status='Đã gửi Telegram riêng';}
+  catch(e){status='Gửi lỗi / chưa rõ: '+e.message;sent.add(sig);if(sent.size>600)sent.delete(sent.values().next().value);save();}finally{busy=false;}
+ }
+ function paint(){if(!panel?.open||document.hidden)return;const now=Date.now(),r=[...rows.values()].reverse().filter(x=>now-x.original.now<120000).slice(0,12);const stat=panel.querySelector('[data-state]'),out=panel.querySelector('pre');const s=(enabled?'BẬT':'TẮT')+' · '+status+' · chờ '+queue.size+' · '+r.length+' kịch bản mới';if(stat.textContent!==s)stat.textContent=s;const t=r.length?r.map(text).join('\n\n────────────\n\n'):'Chờ các bot tạo kịch bản Long/Short. Không cần bật Telegram gốc.';if(out.textContent!==t)out.textContent=t;}
+ function mount(){const host=document.getElementById('vietBrainDockR140')?.querySelector('[data-brain-panels]')||document.getElementById('vr1')||document.body;if(!host)return;if(panel){if(panel.parentNode!==host)host.append(panel);return;}
+  panel=document.createElement('details');panel.id='vietDecisionR141';panel.innerHTML='<summary>SUPER BRAIN V3 · PHẢN BIỆN & TELEGRAM RIÊNG</summary><small>Giữ nguyên kịch bản và Telegram gốc. Bản phản biện riêng, không tự đặt lệnh.</small><div><input data-key type="password" autocomplete="off" maxlength="64" placeholder="Relay Key SUPER BRAIN (64 hex)"><button type="button" data-save>LƯU KEY</button></div><div><button type="button" data-on>BẬT TELEGRAM</button><button type="button" data-off>TẮT</button><button type="button" data-test>GỬI THỬ</button></div><details><summary>Chọn nguồn / khung / chiều phản biện</summary><div data-filters></div></details><small data-state role="status"></small><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;font-size:11px"></pre>';
+  const q=s=>panel.querySelector(s);q('[data-key]').value=key;q('[data-key]').style.maxWidth='100%';q('[data-save]').onclick=()=>{const v=q('[data-key]').value.trim().toLowerCase();if(!/^[a-f0-9]{64}$/.test(v)){status='Key cần 64 ký tự hex';paint();return;}if(v!==key){enabled=false;queue.clear();}key=v;save();status='Đã lưu Key';paint();};
+  q('[data-on]').onclick=async()=>{try{await request('status');enabled=true;status='Đã xác thực';}catch(e){status=e.message;}paint();};q('[data-off]').onclick=()=>{enabled=false;queue.clear();status='Đã tắt';paint();};q('[data-test]').onclick=async()=>{try{await request('test');status='Đã gửi tin thử';}catch(e){status=e.message;}paint();};
+  for(const [items,get,set] of [[Array.from({length:9},(_,i)=>'BOT0'+(i+1)),()=>sources,x=>sources=x],[Object.keys(E.tfms),()=>frames,x=>frames=x],[['LONG','SHORT'],()=>dirs,x=>dirs=x]]){const div=document.createElement('div');for(const id of items){const label=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.checked=get().includes(id);cb.onchange=()=>{set(cb.checked?[...new Set([...get(),id])]:get().filter(x=>x!==id));queue.clear();save();};label.append(cb,document.createTextNode(id+' '));label.style.display='inline-block';label.style.margin='3px';div.append(label);}q('[data-filters]').append(div);}
+  panel.style.cssText='padding:6px;border:1px solid #4fb6a1;border-radius:6px;min-width:0';host.append(panel);panel.addEventListener('toggle',paint);
+ }
+ window.vietDecisionR141=Object.freeze({ingest,batch});function init(){mount();timer=setInterval(()=>{mount();paint();void flush()},1500);}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+}
+export function decisionSelfTest(){
+ const E=decisionEngine(),now=1000,p=E.normalize('BOT07','BTCUSDT',{side:1,tf:'1h',entry:100,sl:98,tp1:104},100,now);
+ const b={price:100,atr:2,longScore:80,mtf:75,mtfCount:2,support:99,avwapLow:99,regime:'TREND_UP'};
+ const a=E.evaluate(p,b,null);if(a.status!=='ADJUST'||a.revised.entry!==99||p.entry!==100)throw Error('R141 adjustment');
+ if(E.evaluate(p,null,null).status!=='WAIT'||E.evaluate(p,{...b,sweep:'HIGH'},null).status!=='WAIT'||E.evaluate({...p,price:105},b,null).status!=='REJECT')throw Error('R141 safety');
+ return true;
+}
+export function applyDecisionR141(html){
+ decisionSelfTest();const one=(a,b)=>{const n=html.split(a).length-1;if(n!==1)throw Error('R141 marker '+n+' '+a.slice(0,100));html=html.replace(a,()=>b);};
+ one('st.plansR4=entries.length;','try{if(ok)window.vietDecisionR141?.batch("BOT01",st.sym,entries,live.price,now)}catch{}st.plansR4=entries.length;');
+ one('function crossStatus248(z,quote,now,span){if(z.boll266)quote=bollQuote266(z,quote);','function crossStatus248(z,quote,now,span){if(z.boll266)quote=bollQuote266(z,quote);');
+ // Hook after existing cross-plan quote validation, before any Telegram routing; group ownership retained.
+ one("if(crossRetired248.has(crossIdentity248(z)))return {done:true,label:'Tín hiệu đã kết thúc'};","if(crossRetired248.has(crossIdentity248(z)))return {done:true,label:'Tín hiệu đã kết thúc'};try{if(active&&fresh&&owner251(z)&&Number.isFinite(z.entry)){const map={macd:'BOT02',ema:'BOT03',smartmacd:'BOT04',smartema:'BOT05',boll:'BOT06'};for(const owner of z.owners251||[z.kind.toLowerCase()])if(map[owner]&&botMask249.has(owner)&&dirAllowed267(owner,z.side)&&route274(owner,z.sym,z.tf))window.vietDecisionR141?.ingest(map[owner],z.sym,{...z,id:crossIdentity248(z),targets:z.targets239.map(t=>t.p)},quote.p,now)}}catch{}");
+ one('function feed(source,sym,plans,live,now,meta){','function feed(source,sym,plans,live,now,meta){\n try{if(meta?.active&&live&&now-live.at<=15000)window.vietDecisionR141?.batch("BOT07",sym,plans,live.price,now)}catch{}');
+ // BOT09 has directional scenarios but no Entry/SL/TP in its native contract; never invent them.
+ one("return {side:dir>0?'LONG':'SHORT',reason:outside?'Hai nến qua mốc, dòng tiền và cấu trúc đồng thuận':'Phản ứng lấy lại/từ chối mốc, dòng tiền và cấu trúc đồng thuận'};","try{if(typeof window!=='undefined')window.vietDecisionR141?.ingest('BOT09',r.sym,{side:dir,tf,id:event+'|'+level},r.price,now)}catch{}return {side:dir>0?'LONG':'SHORT',reason:outside?'Hai nến qua mốc, dòng tiền và cấu trúc đồng thuận':'Phản ứng lấy lại/từ chối mốc, dòng tiền và cấu trúc đồng thuận'};");
+ const js='('+decisionBrowser.toString()+')('+decisionEngine.toString()+');';new Function(js);return html+'<script id="vietDecisionR141Script">'+js+'</script>';
+}
