@@ -3,6 +3,7 @@ export function brainEngine(){
  const spans={'1m':60000,'3m':180000,'5m':300000,'15m':900000,'30m':1800000,'1h':3600000,'2h':7200000,'4h':14400000,'6h':21600000,'8h':28800000,'12h':43200000,'1d':86400000,'1w':604800000};
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
  const ema=(a,n)=>a.reduce((x,v)=>x+(v-x)*2/(n+1),a[0]);
+ function windowSafeProfileR143(rows){if(!Array.isArray(rows)||rows.length<20)return null;const low=Math.min(...rows.map(r=>r[3])),high=Math.max(...rows.map(r=>r[2])),width=(high-low)/32;if(!(width>0))return null;const bins=Array(32).fill(0);for(const r of rows){const l=r[3],h=r[2],v=r[6];if(![l,h,v].every(Number.isFinite)||h<l||v<0)return null;const idx=x=>Math.min(31,Math.max(0,Math.floor((x-low)/width)));if(h===l){bins[idx(l)]+=v;continue;}for(let j=idx(l);j<=idx(h);j++){const overlap=Math.max(0,Math.min(h,low+(j+1)*width)-Math.max(l,low+j*width));bins[j]+=v*overlap/(h-l);}}const total=bins.reduce((s,x)=>s+x,0);if(!(total>0))return null;const p=bins.indexOf(Math.max(...bins));let l=p,h=p,sum=bins[p];while(sum<.7*total&&(l>0||h<31)){if(h<31&&(l===0||bins[h+1]>bins[l-1]))sum+=bins[++h];else sum+=bins[--l];}return {poc:low+(p+.5)*width,val:low+l*width,vah:low+(h+1)*width,bars:rows.length};}
  function analyze(rows,tf,now){
   const span=spans[tf];if(!span||!Array.isArray(rows)||rows.length<21||!Number.isFinite(now))return null;
   const k=rows.slice(-100).map(r=>Array.isArray(r)?[0,1,2,3,4,6,7,10].map(i=>r[i]==null?NaN:Number(r[i])):[]);
@@ -30,7 +31,8 @@ export function brainEngine(){
   const sweep=up&&down?'BOTH':up?'LOW':down?'HIGH':null;
   const breakout=p>rh?'UP':p<rl?'DOWN':null;
   const rawScore=50+12*trend+(taker===null?0:clamp(taker/5,-12,12))+(sweep==='LOW'?12:sweep==='HIGH'?-12:0)+(breakout==='UP'?8:breakout==='DOWN'?-8:0)+(avwapLow!==null&&avwapHigh!==null?(p>Math.max(avwapLow,avwapHigh)?6:p<Math.min(avwapLow,avwapHigh)?-6:0):0);
-  return {tf,at:now,bar:last[0],live,price:p,atr,atrPercentile:percentile,regime:state,takerDeltaPct:taker,avwapLow,avwapHigh,support:low,resistance:high,sweep,breakout,longScore:Math.round(clamp(rawScore,0,100)),shortScore:100-Math.round(clamp(rawScore,0,100))};
+  const profile=windowSafeProfileR143(closed.slice(-80)),futures60=tf==='5m'?closed.slice(-12):null;let futuresCvd=null;if(futures60?.length===12){const q=futures60.reduce((s,r)=>s+r[6],0);if(q>0)futuresCvd={at:futures60.at(-1)[5],pct:100*futures60.reduce((s,r)=>s+2*r[7]-r[6],0)/q};}
+  return {profile,futuresCvd,tf,at:now,bar:last[0],live,price:p,atr,atrPercentile:percentile,regime:state,takerDeltaPct:taker,avwapLow,avwapHigh,support:low,resistance:high,sweep,breakout,longScore:Math.round(clamp(rawScore,0,100)),shortScore:100-Math.round(clamp(rawScore,0,100))};
  }
  return {analyze,spans};
 }

@@ -1,3 +1,4 @@
+import {applyMarketR143} from './market-r143.mjs';
 import {applyDecisionR141} from './decision-r141.mjs';
 import {applyBrainDockR140} from './brain-dock-r140.mjs';
 import {applyOrderFlowR139} from './order-flow-r139.mjs';
@@ -273,6 +274,7 @@ html=applyRememberR135(html);
 html=applySuperBrainR138(html);
 html=applyOrderFlowR139(html);
 html=applyBrainDockR140(html);
+html=applyMarketR143(html);
 html=applyDecisionR141(html);
 const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
 for(const m of scripts){if(m[0].includes('id="vrGlobalPasswordLockR6"')||m[1].includes('function relayURL(path)'))new Function(m[1])}
