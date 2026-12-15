@@ -1,4 +1,4 @@
-// BOT10 R1: standalone USD-M divergence scanner. Confirmed pivots only; no orders.
+// BOT10 R1.4: independent USD-M divergence; provisional live / early closed swing / confirmed. No orders.
 export const FRAMES=['1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d'];
 export const span=tf=>Number(tf.slice(0,-1))*({m:60000,h:3600000,d:86400000}[tf.slice(-1)]||0);
 // Accept only active Binance USDT perpetual contracts, including both TradFi classifications.
@@ -35,6 +35,35 @@ export function targetConfluence(side,entry,atr,barriers,targets){
  let next=null;for(const level of levels){if(side*(level-nearest)<=.2*atr)continue;const z=targets.find(z=>Math.abs(z.v-level)<=.8*atr);if(z){next={barrier:level,ema:z.k,emaLevel:z.v};break}}
  return {nearest,em,next};
 }
+// One right closed candle is an early swing only after a directional rejection.
+export function swingCandidates(rows,side,atr,confirmed){
+ const vals=rows.map(r=>side===1?r.l:r.h),n=rows.length,early=n-2,items=confirmed.slice(-3).map(i=>({i,stage:'CONFIRMED'}));
+ if(early>=2&&[early-2,early-1,early+1].every(j=>side*(vals[j]-vals[early])>0)&&side*(rows[early+1].c-vals[early])>=.35*atr&&side*(rows[early+1].c-rows[early+1].o)>0)items.push({i:early,stage:'EARLY'});
+ return items.sort((a,b)=>b.i-a.i);
+}
+export function structureZone(rows,side,b,atr,p,other){
+ const v=i=>side===1?rows[i].l:rows[i].h,opp=i=>side===1?rows[i].h:rows[i].l,level=v(b),prior=p.filter(i=>i<b-3&&b-i<=120),width=.65*atr;
+ const horizontal=prior.filter(i=>Math.abs(v(i)-level)<=width);
+ if(horizontal.length){const near=horizontal.reduce((x,i)=>Math.abs(v(i)-level)<Math.abs(v(x)-level)?i:x);return {low:Math.min(v(near),level)-.1*atr,high:Math.max(v(near),level)+.1*atr,touches:horizontal.length+1,anchor:v(near),kind:'VÙNG NGANG'}}
+ // Independently established trendline: two earlier pivots, no intervening closing break.
+ for(let j=prior.length-1;j>=1;j--){const y=prior[j];if(b-y>45)continue;for(let k=j-1;k>=0;k--){const x=prior[k],gap=y-x;if(gap<5||gap>70)continue;const slope=(v(y)-v(x))/gap;if(Math.abs(slope)>.3*atr)continue;const line=i=>v(x)+slope*(i-x),anchor=line(b);if(anchor<=0||Math.abs(anchor-level)>.5*atr)continue;if(rows.slice(x+1,b).some((r,i)=>side*(r.c-line(x+1+i))<-.25*atr))continue;return {low:Math.min(anchor,level)-.1*atr,high:Math.max(anchor,level)+.1*atr,touches:3,anchor,kind:'TRENDLINE',trend:anchor}}}
+ // Role reversal: opposing pivot already broken on two closed bars before current swing.
+ for(const i of other.filter(i=>i<b-4&&b-i<=100).reverse()){const anchor=opp(i);if(Math.abs(anchor-level)>.5*atr)continue;const seq=rows.slice(i+1,b);const cross=seq.findIndex((r,j)=>j>0&&side*(r.c-anchor)>.15*atr&&side*(seq[j-1].c-anchor)>.15*atr);if(cross<0||seq.slice(cross+1).some(r=>side*(r.c-anchor)<-.25*atr))continue;return {low:Math.min(anchor,level)-.1*atr,high:Math.max(anchor,level)+.1*atr,touches:2,anchor,kind:'RETEST CẤU TRÚC'}}
+ return null;
+}
+export function structureBarriers(rows,side,entry,atr,other,b){
+ const values=rows.map(r=>side===1?r.h:r.l),levels=[];
+ // Keep all opposing pivots including minor ones: nearest barrier remains binding.
+ for(const i of other){const v=values[i];if(side*(v-entry)<=.2*atr)continue;const major=i>=5&&i+5<rows.length&&values.slice(i-5,i+6).every((x,j)=>j===5||side*(v-x)>=0);
+ const existing=levels.find(z=>Math.abs(z.value-v)<=.25*atr);if(existing){existing.value=side===1?Math.min(existing.value,v):Math.max(existing.value,v);existing.touches++;existing.major||=major}else levels.push({value:v,touches:1,major})}
+ return levels.sort((x,y)=>side*(x.value-y.value)).map(z=>({...z,kind:z.major||z.touches>=2?'CẢN CẤU TRÚC':'CẢN GẦN',previouslyCrossed:rows.slice(0,b).some((r,i,arr)=>i>0&&side*(r.c-z.value)>.15*atr&&side*(arr[i-1].c-z.value)>.15*atr)}));
+}
+export function expiredCandidate(rows,b,side,zone,tp1,livePrice){
+ if(!zone)return null;
+ if(rows.slice(b+1).some(r=>side===1?r.c<zone.low:r.c>zone.high))return 'Nến đóng phá vùng sau swing';
+ if(Number.isFinite(tp1)&&(side*(livePrice-tp1)>=0||rows.slice(b+1).some(r=>side*( (side===1?r.h:r.l)-tp1)>=0)))return 'Giá đã đi qua TP1 sau swing · bỏ lỡ cơ hội';
+ return null;
+}
 export function analyze(raw,tf,now,settings={}){
  const d=parse(raw,tf,now);if(!d)return {error:'Nến thiếu / sai / cũ',plans:[],watch:[]};
  const {closed:c,live}=d,cl=c.map(r=>r.c),lo=c.map(r=>r.l),hi=c.map(r=>r.h),n=c.length,last=c.at(-1),price=live.c;
@@ -43,41 +72,52 @@ export function analyze(raw,tf,now,settings={}){
  const avg=c.slice(-20).reduce((a,r)=>a+r.q,0)/20,rs=rsi(cl),diff=(a,b)=>{const x=ema(cl,a),y=ema(cl,b);return x.map((v,i)=>v-y[i])},mf=diff(8,17),ms=diff(12,26);
  let running=0;const cv=c.map(r=>running+=2*r.buy-r.q),emas=[7,20,50,100,200].filter(k=>n>=k).map(k=>({k,v:ema(cl,k).at(-1)})),bbMean=cl.slice(-20).reduce((a,b)=>a+b,0)/20,bbStd=Math.sqrt(cl.slice(-20).reduce((a,b)=>a+(b-bbMean)**2,0)/20);
  const enabled=(settings.filters||['RSI','MACD','CVD']).filter(x=>['RSI','MACD','CVD'].includes(x)),min=Math.max(1,Math.min(3,Number(settings.min)||2)),plans=[],watch=[];
+ const maxAge=Math.min(6,Math.max(2,Math.floor(86400000/span(tf))));
+ const forming=live.end>=now&&live.t>last.t;
+ const lc=forming?[...c,live]:c,lcl=lc.map(r=>r.c),lrs=forming?rsi(lcl):rs,ldiff=(x,y)=>{const m=ema(lcl,x),n=ema(lcl,y);return m.map((v,i)=>v-n[i])},lmf=forming?ldiff(8,17):mf,lms=forming?ldiff(12,26):ms,lcv=forming?[...cv,cv.at(-1)+2*live.buy-live.q]:cv;
  for(const side of [1,-1]){
-  const values=side===1?lo:hi,opposite=side===1?hi:lo,p=pivots(values,side),other=pivots(opposite,-side),b=p.at(-1);
-  if(b==null||n-1-b>12)continue;
-  let best=null;for(const a of p.slice(0,-1).reverse()){
-   if(b-a<5||b-a>60)continue;
-   const flags=divergence(a,b,side,values[b]-values[a],rs,mf,ms,cv,atr,avg),types=enabled.filter(k=>flags[k]);
-   if(!types.length)continue;
-   if(!best||types.length>best.types.length)best={a,b,types,flags};
+  const values=side===1?lo:hi,opposite=side===1?hi:lo,p=pivots(values,side),other=pivots(opposite,-side);
+  const candidates=swingCandidates(c,side,atr,p).filter(z=>n-1-z.i<=maxAge);
+  if(forming&&live.q>0&&n>=2&&side*((side===1?c[n-1].l:c[n-1].h)-(side===1?live.l:live.h))>0&&side*((side===1?c[n-2].l:c[n-2].h)-(side===1?live.l:live.h))>0)candidates.unshift({i:n,stage:'LIVE'});
+  for(const {i:b,stage} of candidates){
+   const row=lc[b],level=side===1?row.l:row.h,isLive=stage==='LIVE';
+   let best=null;for(const a of p.filter(i=>i<b).reverse()){
+    if(b-a<5||b-a>60)continue;
+    const flags=divergence(a,b,side,level-values[a],isLive?lrs:rs,isLive?lmf:mf,isLive?lms:ms,isLive?lcv:cv,atr,avg),types=enabled.filter(k=>flags[k]);
+    if(!types.length)continue;if(!best||types.length>best.types.length)best={a,types};
+   }
+   if(!best)continue;
+   const {a,types}=best,zone=structureZone(lc,side,b,atr,p,other),id=[tf,side,c[a].t,row.t].join(':');
+   const base={id,side,tf,stage,types,pivot:row.t,previousPivot:c[a].t,price,atr,rsi:(isLive?lrs:rs)[b],cvdPct:avg>0?100*((isLive?lcv:cv)[b]-cv[a])/(avg*(b-a)):null,volumeRatio:avg>0?last.q/avg:null,bbWidth:bbMean>0?400*bbStd/bbMean:null,zone};
+   const note=(reason,extra={})=>watch.push({...base,...extra,reason});
+   if(isLive){note('Phân kỳ sớm · nến chưa đóng, có thể thay đổi');continue}
+   if(types.length<min){note('Chưa đủ loại phân kỳ');continue}
+   if(!zone){note('Chưa có vùng ngang / Trendline / retest hợp lưu');continue}
+   const entry=(level+zone.anchor)/2,sl=side===1?zone.low-.25*atr:zone.high+.25*atr;
+   const invalid=expiredCandidate(c,b,side,zone,null,price);if(invalid||side*(price-sl)<=0){note(invalid||'Giá đã chạm / vượt SL',{entry,sl,expired:true});continue}
+   const info=structureBarriers(c,side,entry,atr,other,b),barriers=info.map(z=>z.value);
+   const targets=emas.filter(z=>side*(z.v-entry)>0).sort((u,v)=>side*(u.v-v.v));
+   if(!targets.length||!barriers.length){note('Chưa có EMA và cản đối diện',{entry,sl});continue}
+   const {nearest,em,next}=targetConfluence(side,entry,atr,barriers,targets);
+   const barrierKind=info[0]?.kind,barrierCrossed=info[0]?.previouslyCrossed;
+   const tp1=em?(side===1?Math.min(em.v,nearest):Math.max(em.v,nearest)):nearest;
+   const missed=expiredCandidate(c,b,side,zone,tp1,price);
+   if(missed){note(missed,{entry,sl,tp1,expired:true,barrier:nearest,barrierKind,barrierCrossed,next,...(em?{rr:candidateChecks(side,price,entry,sl,tp1).rr,ema:em.k}:{})});continue}
+   if(!em){note('EMA chưa hợp lưu cản gần nhất',{entry,sl,barrier:nearest,barrierKind,barrierCrossed,next});continue}
+   const {rr,issues}=candidateChecks(side,price,entry,sl,tp1);
+   if(issues.length){note(issues.join(' · '),{entry,sl,tp1,rr,ema:em.k,barrier:nearest,barrierKind,barrierCrossed,next});continue}
+   const later=[...targets.map(z=>z.v),...barriers].filter(v=>side*(v-tp1)>.3*atr).sort((u,v)=>side*(u-v)),tp2=later[0]??null,tp3=later.find(v=>tp2!==null&&side*(v-tp2)>.3*atr)??null;
+   const trend=zone.trend??null;
+   plans.push({...base,id,entry,sl,tp1,tp2,tp3,rr,ema:em.k,emaLevel:em.v,barrier:nearest,barrierKind,barrierCrossed,trend,created:now});
+   // Multiple different recent pivots can coexist; mergePlans suppresses equivalent levels.
   }
-  if(!best)continue;
-  const {a,types}=best,level=values[b],old=p.filter(i=>i<b-3&&Math.abs(values[i]-level)<=.65*atr),support=old.length?values[old.at(-1)]:null;
-  const zone=support===null?null:{low:Math.min(support,level)-.1*atr,high:Math.max(support,level)+.1*atr,touches:old.length+1};
-  const base={side,tf,types,pivot:c[b].t,previousPivot:c[a].t,price,atr,rsi:rs[b],cvdPct:avg>0?100*(cv[b]-cv[a])/(avg*(b-a)):null,volumeRatio:avg>0?last.q/avg:null,bbWidth:bbMean>0?400*bbStd/bbMean:null,zone};
-  const note=(reason,extra={})=>watch.push({...base,...extra,reason});
-  if(types.length<min){note('Chưa đủ loại phân kỳ');continue}if(!zone){note('Chưa có hỗ trợ/kháng cự cũ hợp lưu');continue}
-  if(side===1?last.c<zone.low:last.c>zone.high){note('Nến đóng phá vùng');continue}
-  const entry=(level+support)/2,sl=side===1?zone.low-.25*atr:zone.high+.25*atr;
-  const barriers=other.map(i=>opposite[i]).filter(v=>side*(v-entry)>.2*atr).sort((u,v)=>side*(u-v));
-  const targets=emas.filter(z=>side*(z.v-entry)>0).sort((u,v)=>side*(u.v-v.v));
-  if(!targets.length||!barriers.length){note('Chưa có EMA và cản đối diện',{entry,sl});continue}
-  const {nearest,em,next}=targetConfluence(side,entry,atr,barriers,targets);
-  if(!em){note('EMA chưa hợp lưu cản gần nhất',{entry,sl,barrier:nearest,next});continue}
-  const tp1=side===1?Math.min(em.v,nearest):Math.max(em.v,nearest),{rr,issues}=candidateChecks(side,price,entry,sl,tp1);
-  if(issues.length){note(issues.join(' · '),{entry,sl,tp1,rr,ema:em.k,barrier:nearest,next});continue}
-  const later=[...targets.map(z=>z.v),...barriers].filter(v=>side*(v-tp1)>.3*atr).sort((u,v)=>side*(u-v)),tp2=later[0]??null,tp3=later.find(v=>tp2!==null&&side*(v-tp2)>.3*atr)??null;
-  // Trendline slope from the same two confirmed price pivots, diagnostic, no invented levels.
-  const slope=(level-values[a])/(b-a),trend=values[b]+slope*(n-1-b);
-  const id=[tf,side,c[a].t,c[b].t].join(':');
-  plans.push({...base,id,entry,sl,tp1,tp2,tp3,rr,ema:em.k,emaLevel:em.v,barrier:nearest,trend,created:now});
  }
+
  return {price,atr,plans,watch,live:{price:live.c,delta:2*live.buy-live.q,open:live.o,at:now},closedAt:last.end,candles:c.length};
 }
 // A setup is immutable for its pivot pair. Distinct pivot pairs are examined even while old ones remain valid.
 export function mergePlans(old,plans,price,now,closedPrice){
  const m=new Map(old.map(p=>[p.id,{...p}]));for(const p of m.values())if(p.state==='WAIT'&&((p.side*(price-p.sl)<=0)||(p.side*(p.tp1-price)<=0)||(Number.isFinite(closedPrice)&&(p.side===1?closedPrice<p.zone.low:closedPrice>p.zone.high)))){p.state='END';p.ended=now;p.endReason=p.side*(price-p.sl)<=0?'Giá chạm / vượt SL':p.side*(p.tp1-price)<=0?'Giá chạm / vượt TP1':'Nến đóng phá vùng'}
  for(const p of plans){if(m.has(p.id))continue;const same=[...m.values()].some(z=>z.state==='WAIT'&&z.side===p.side&&Math.abs(z.entry-p.entry)<=.15*Math.max(z.atr,p.atr)&&Math.abs(z.tp1-p.tp1)<=.15*Math.max(z.atr,p.atr));if(!same)m.set(p.id,{...p,state:'WAIT'})}
- return [...m.values()].sort((a,b)=>b.created-a.created).slice(0,12)
+ return [...m.values()].sort((a,b)=>Number(b.state==='WAIT')-Number(a.state==='WAIT')||b.created-a.created).slice(0,24)
 }

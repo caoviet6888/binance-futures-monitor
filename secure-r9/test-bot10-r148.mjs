@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';import {candidateChecks,targetConfluence,eligibleContracts,symbolSuggestions,resolveSymbol,normalizeSymbols,rsi,ema,pivots,divergence,mergePlans,parse,analyze} from './bot10-public/engine.mjs';
+import assert from 'node:assert/strict';import {swingCandidates,structureZone,structureBarriers,expiredCandidate,candidateChecks,targetConfluence,eligibleContracts,symbolSuggestions,resolveSymbol,normalizeSymbols,rsi,ema,pivots,divergence,mergePlans,parse,analyze} from './bot10-public/engine.mjs';
 assert.deepEqual(normalizeSymbols(['btcusdt','BTCUSDT','ETHUSDT','XAUUSDT','SOLUSDT','BNBUSDT','DOGEUSDT']),['BTCUSDT','ETHUSDT','XAUUSDT','SOLUSDT','BNBUSDT']);
 assert.deepEqual(normalizeSymbols(['BTCUSDT','BADUSDT'],new Set(['BTCUSDT'])),['BTCUSDT']);
 assert.equal(rsi(Array.from({length:30},(_,i)=>i+1)).at(-1),100);assert.equal(rsi(Array(30).fill(10)).at(-1),50);assert.equal(ema([10,10,10],7).at(-1),10);assert.deepEqual(pivots([5,4,1,4,5],1),[2]);
@@ -33,3 +33,11 @@ for(const [hidden,outer] of [[true,false],[false,true]]){let summary=null;new Fu
 assert(app148.includes('for(const p of x.plans)void notify(x.sym,p);forwardBrain(x);schedulePaint()'));assert(h.includes('VIET_BOT10_VISIBILITY_R148'));console.log('R1.3.1 hidden render gate, live counts and independent alerts PASS');
 
 assert(ui148.includes('id="saveKey"'));assert(ui148.includes('id="tgBadge"'));assert(app148.includes('restoreTelegram();'));assert(app148.includes("localStorage.setItem(keyKey,key)"));assert(app148.includes("relay('test',{})"));console.log('BOT10 Telegram persistent Key and automatic restore wiring PASS');
+
+// R1.4 deterministic structure fixtures; no live market or backtest claim.
+const sr=Array.from({length:25},(_,i)=>({l:100+i*.1,h:103+i*.1,o:101+i*.1,c:102+i*.1}));
+sr[3].l=100;sr[9].l=101;sr[15].l=102;const tz=structureZone(sr,1,15,1,[3,9,15],[]);assert.equal(tz.kind,'TRENDLINE');assert.ok(Math.abs(tz.anchor-102)<1e-9);
+const z1=structureZone(sr,1,15,2,[3,9,15],[]);assert.equal(z1.kind,'VÙNG NGANG');
+const earlyRows=[{l:5,o:6,c:6},{l:4,o:5,c:5},{l:3,o:4,c:4},{l:2,o:3,c:3},{l:3,o:3,c:4}];assert.deepEqual(swingCandidates(earlyRows,1,1,[]),[{i:3,stage:'EARLY'}]);earlyRows[4].c=2.1;assert.deepEqual(swingCandidates(earlyRows,1,1,[]),[]);
+assert.match(expiredCandidate([{c:100,h:101,l:99},{c:103,h:105,l:100}],0,1,{low:98,high:101},104,102),/TP1/);assert.match(expiredCandidate([{c:100,h:101,l:99},{c:97,h:101,l:96}],0,1,{low:98,high:101},110,100),/phá vùng/);assert.equal(expiredCandidate([{c:100,h:101,l:99},{c:102,h:103,l:99}],0,1,{low:98,high:101},110,102),null);
+const br=structureBarriers(sr,1,99,1,[3,9,15],15);assert.ok(br.length>=2);assert.ok(br[0].value<=br[1].value);assert(ui148.includes('R1.4 SMART'));assert(app148.includes("p.expired?'ended':'watch'"));console.log('R1.4 early swing, independent trendline, nearest barrier, expired opportunity PASS');
