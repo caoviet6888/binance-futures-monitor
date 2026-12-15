@@ -83,7 +83,7 @@ export function decisionSelfTest(){
 }
 export function applyDecisionR141(html){
  decisionSelfTest();const one=(a,b)=>{const n=html.split(a).length-1;if(n!==1)throw Error('R141 marker '+n+' '+a.slice(0,100));html=html.replace(a,()=>b);};
- one('st.plansR4=entries.length;','try{if(ok)window.vietDecisionR141?.batch("BOT01",st.sym,entries,live.price,now)}catch{}st.plansR4=entries.length;');
+ one('st.plansR4=activeEntriesR120.length;','try{if(ok)window.vietDecisionR141?.batch("BOT01",st.sym,activeEntriesR120,live.price,now)}catch{}st.plansR4=activeEntriesR120.length;');
  one('function crossStatus248(z,quote,now,span){if(z.boll266)quote=bollQuote266(z,quote);','function crossStatus248(z,quote,now,span){if(z.boll266)quote=bollQuote266(z,quote);');
  // Hook after existing cross-plan quote validation, before any Telegram routing; group ownership retained.
  one("if(crossRetired248.has(crossIdentity248(z)))return {done:true,label:'Tín hiệu đã kết thúc'};","if(crossRetired248.has(crossIdentity248(z)))return {done:true,label:'Tín hiệu đã kết thúc'};try{if(active&&fresh&&owner251(z)&&Number.isFinite(z.entry)){const map={macd:'BOT02',ema:'BOT03',smartmacd:'BOT04',smartema:'BOT05',boll:'BOT06'};for(const owner of z.owners251||[z.kind.toLowerCase()])if(map[owner]&&botMask249.has(owner)&&dirAllowed267(owner,z.side)&&route274(owner,z.sym,z.tf))window.vietDecisionR141?.ingest(map[owner],z.sym,{...z,id:crossIdentity248(z),targets:z.targets239.map(t=>t.p)},quote.p,now)}}catch{}");
