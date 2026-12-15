@@ -1,0 +1,24 @@
+name: R148.1 V190 browser smoke (no deploy)
+on:
+  push:
+    branches: [r148-bot10-pilot]
+    paths: ['.github/workflows/check-r1481-chart.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Browser test with synthetic data only
+        run: |
+          node secure-r9/build.mjs
+          npm install --prefix /tmp/vr-pc-smoke --no-audit --no-fund playwright@1.51.1
+          export PC_CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
+          if [ -z "$PC_CHROME" ]; then /tmp/vr-pc-smoke/node_modules/.bin/playwright install chromium; fi
+          timeout 120s node .github/test-r1481-chart-browser.mjs
