@@ -87,7 +87,7 @@ try{
   }
   await single();assert(await original.evaluate(e=>e.isConnected));
  }
- const frame=page.locator('#autoTradeR1 [data-trade-frame="1m"]');const old=await frame.getAttribute('aria-pressed');await frame.click();assert.notEqual(await frame.getAttribute('aria-pressed'),old);await frame.click();
+ await page.locator('[data-pc-bot="08"]').click();const frame=page.locator('#autoTradeR1 [data-trade-frame="1m"]');const old=await frame.getAttribute('aria-pressed');await frame.click();assert.notEqual(await frame.getAttribute('aria-pressed'),old);await frame.click();
  for(const id of ['01','07','02']){await nav.locator('[data-pc-bot="'+id+'"]').click();await page.locator('[data-pc-tab="results"]').click();const target=id==='01'?'#main07R1Results':id==='07'?'#bot07Outside18':'#vr32results';await page.locator(target).waitFor({state:'visible'});await geo()}
  await page.locator('[data-pc-tab="settings"]').click();await page.locator('#vrPcSettingsR17').waitFor({state:'visible'});assert((await page.locator('#vrPcSettingsR17>[data-pc-advanced]').count())>0);await geo();
  await page.locator('[data-pc-action="focus"]').click();assert.equal(await root.getAttribute('data-pc-left'),'0');assert((await geo()).width>baseChart.width+100);await page.locator('[data-pc-action="left"]').click();
