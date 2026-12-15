@@ -1,3 +1,4 @@
+import {applyChartR147} from './chart-r147.mjs';
 import {applyTelegramAutoR146} from './telegram-auto-r146.mjs';
 import {applyOutcomeR145} from './outcome-r145.mjs';
 import {applyMarketR143} from './market-r143.mjs';
@@ -278,6 +279,7 @@ html=applyOrderFlowR139(html);
 html=applyBrainDockR140(html);
 html=applyMarketR143(html);
 html=applyOutcomeR145(html);
+html=applyChartR147(html);
 html=applyDecisionR141(html);
 html=applyTelegramAutoR146(html);
 const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];

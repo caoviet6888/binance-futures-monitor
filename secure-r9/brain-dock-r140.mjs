@@ -2,7 +2,7 @@
 export function brainDockBrowser(){
  let dock=null,shortcut=null;
  function make(){
-  const d=document.createElement('section');d.id='vietBrainDockR140';d.setAttribute('aria-label','SUPER BRAIN');d.innerHTML='<header><strong>VIET ROBOT R146 · SUPER BRAIN V7</strong><small data-brain-state role="status">Đang kiểm tra bộ não...</small></header><div data-brain-controls><button type="button" data-open-brain="vietSuperBrainR138">PHÂN TÍCH AI</button><button type="button" data-open-brain="vietOrderFlowR139">ORDER FLOW / HEATMAP</button></div><div data-brain-panels></div>';
+  const d=document.createElement('section');d.id='vietBrainDockR140';d.setAttribute('aria-label','SUPER BRAIN');d.innerHTML='<header><strong>VIET ROBOT R147 · SUPER BRAIN V8</strong><small data-brain-state role="status">Đang kiểm tra bộ não...</small></header><div data-brain-controls><button type="button" data-open-brain="vietSuperBrainR138">PHÂN TÍCH AI</button><button type="button" data-open-brain="vietOrderFlowR139">ORDER FLOW / HEATMAP</button></div><div data-brain-panels></div>';
   for(const b of d.querySelectorAll('[data-open-brain]'))b.onclick=()=>open(b.dataset.openBrain,false);
   return d;
  }
@@ -20,7 +20,7 @@ export function brainDockBrowser(){
   const t=count===2&&window.vietSuperBrainR138&&window.vietOrderFlowR139?'2/2 bộ phân tích đã nạp · SHADOW · Bật BOT01/07 để có dữ liệu live':'Đang nạp '+count+'/2 bộ phân tích';
   const status=dock.querySelector('[data-brain-state]');if(status.textContent!==t)status.textContent=t;
   if(trade&&(!shortcut||shortcut.parentNode!==trade)){
-   if(!shortcut){shortcut=document.createElement('div');shortcut.id='vietBrainShortcutR140';shortcut.innerHTML='<button type="button" data-short-brain>R146 · MỞ SUPER BRAIN</button><button type="button" data-short-flow>HEATMAP / OFI</button>';shortcut.querySelector('[data-short-brain]').onclick=()=>open('vietSuperBrainR138',true);shortcut.querySelector('[data-short-flow]').onclick=()=>open('vietOrderFlowR139',true);}
+   if(!shortcut){shortcut=document.createElement('div');shortcut.id='vietBrainShortcutR140';shortcut.innerHTML='<button type="button" data-short-brain>R147 · MỞ SUPER BRAIN</button><button type="button" data-short-flow>HEATMAP / OFI</button>';shortcut.querySelector('[data-short-brain]').onclick=()=>open('vietSuperBrainR138',true);shortcut.querySelector('[data-short-flow]').onclick=()=>open('vietOrderFlowR139',true);}
    const h=trade.querySelector('h3');if(h)h.after(shortcut);else trade.prepend(shortcut);
   }
  }

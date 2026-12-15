@@ -4,6 +4,22 @@ export function brainEngine(){
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
  const ema=(a,n)=>a.reduce((x,v)=>x+(v-x)*2/(n+1),a[0]);
  function windowSafeProfileR143(rows){if(!Array.isArray(rows)||rows.length<20)return null;const low=Math.min(...rows.map(r=>r[3])),high=Math.max(...rows.map(r=>r[2])),width=(high-low)/32;if(!(width>0))return null;const bins=Array(32).fill(0);for(const r of rows){const l=r[3],h=r[2],v=r[6];if(![l,h,v].every(Number.isFinite)||h<l||v<0)return null;const idx=x=>Math.min(31,Math.max(0,Math.floor((x-low)/width)));if(h===l){bins[idx(l)]+=v;continue;}for(let j=idx(l);j<=idx(h);j++){const overlap=Math.max(0,Math.min(h,low+(j+1)*width)-Math.max(l,low+j*width));bins[j]+=v*overlap/(h-l);}}const total=bins.reduce((s,x)=>s+x,0);if(!(total>0))return null;const p=bins.indexOf(Math.max(...bins));let l=p,h=p,sum=bins[p];while(sum<.7*total&&(l>0||h<31)){if(h<31&&(l===0||bins[h+1]>bins[l-1]))sum+=bins[++h];else sum+=bins[--l];}return {poc:low+(p+.5)*width,val:low+l*width,vah:low+(h+1)*width,bars:rows.length};}
+function chartEvidenceR147(rows,atr){
+ if(!Array.isArray(rows)||rows.length<21||!(atr>0))return null;
+ const a=rows.slice(-100),hs=[],ls=[],n=a.length,last=a[n-1],prev=a[n-2];
+ for(let i=2;i<n-2;i++){const r=a[i],w=[a[i-2],a[i-1],a[i+1],a[i+2]];if(w.every(x=>r[2]>x[2]))hs.push({i,p:r[2]});if(w.every(x=>r[3]<x[3]))ls.push({i,p:r[3]});}
+ const h=hs.at(-1),l=ls.at(-1),h0=hs.at(-2),l0=ls.at(-2);
+ const trend=h&&l&&h0&&l0?h.p>h0.p&&l.p>l0.p?'UP':h.p<h0.p&&l.p<l0.p?'DOWN':'MIXED':'UNKNOWN';
+ let event=null;
+ if(h&&prev[4]<=h.p&&last[4]>h.p)event={dir:1,type:trend==='DOWN'?'CHoCH':trend==='UP'?'BOS':'BREAK',level:h.p};
+ if(l&&prev[4]>=l.p&&last[4]<l.p)event={dir:-1,type:trend==='UP'?'CHoCH':trend==='DOWN'?'BOS':'BREAK',level:l.p};
+ const project=(x,y)=>{if(!x||!y||y.i-x.i<3||n-1-y.i>40)return null;const slope=(y.p-x.p)/(y.i-x.i),p=y.p+slope*(n-1-y.i);return p>0&&Number.isFinite(p)?{p,slope}:null;};
+ const fvg=[];for(let i=Math.max(2,n-35);i<n;i++){const x=a[i-2],y=a[i];if(y[3]-x[2]>.1*atr){const low=x[2],high=Math.min(y[3],...a.slice(i+1).map(z=>z[3]));if(high>low)fvg.push({dir:1,low,high});}if(x[3]-y[2]>.1*atr){const high=x[3],low=Math.max(y[2],...a.slice(i+1).map(z=>z[2]));if(high>low)fvg.push({dir:-1,low,high});}}
+ const span=last[2]-last[3],upper=last[2]-Math.max(last[1],last[4]),lower=Math.min(last[1],last[4])-last[3],wick=span>0&&lower/span>=.55?'LOW':span>0&&upper/span>=.55?'HIGH':null;
+ const q=a.slice(-21,-1).reduce((s,r)=>s+r[6],0)/20,volume=q>0?last[6]/q:null;
+ return {trend,event,swingH:h?.p??null,swingL:l?.p??null,upperLine:project(h0,h),lowerLine:project(l0,l),fvg:fvg.slice(-6),wick,volume,at:last[5]};
+}
+
  function analyze(rows,tf,now){
   const span=spans[tf];if(!span||!Array.isArray(rows)||rows.length<21||!Number.isFinite(now))return null;
   const k=rows.slice(-100).map(r=>Array.isArray(r)?[0,1,2,3,4,6,7,10].map(i=>r[i]==null?NaN:Number(r[i])):[]);
@@ -32,7 +48,7 @@ export function brainEngine(){
   const breakout=p>rh?'UP':p<rl?'DOWN':null;
   const rawScore=50+12*trend+(taker===null?0:clamp(taker/5,-12,12))+(sweep==='LOW'?12:sweep==='HIGH'?-12:0)+(breakout==='UP'?8:breakout==='DOWN'?-8:0)+(avwapLow!==null&&avwapHigh!==null?(p>Math.max(avwapLow,avwapHigh)?6:p<Math.min(avwapLow,avwapHigh)?-6:0):0);
   const profile=windowSafeProfileR143(closed.slice(-80)),futures60=tf==='5m'?closed.slice(-12):null;let futuresCvd=null;if(futures60?.length===12){const q=futures60.reduce((s,r)=>s+r[6],0);if(q>0)futuresCvd={at:futures60.at(-1)[5],pct:100*futures60.reduce((s,r)=>s+2*r[7]-r[6],0)/q};}
-  return {profile,futuresCvd,returns:tf==='5m'?closed.slice(-49).slice(1).map((r,i)=>[r[0],Math.log(r[4]/closed.slice(-49)[i][4])]):null,tf,at:now,bar:last[0],live,price:p,atr,atrPercentile:percentile,regime:state,takerDeltaPct:taker,avwapLow,avwapHigh,support:low,resistance:high,sweep,breakout,longScore:Math.round(clamp(rawScore,0,100)),shortScore:100-Math.round(clamp(rawScore,0,100))};
+  return {chart:chartEvidenceR147(closed,atr),profile,futuresCvd,returns:tf==='5m'?closed.slice(-49).slice(1).map((r,i)=>[r[0],Math.log(r[4]/closed.slice(-49)[i][4])]):null,tf,at:now,bar:last[0],live,price:p,atr,atrPercentile:percentile,regime:state,takerDeltaPct:taker,avwapLow,avwapHigh,support:low,resistance:high,sweep,breakout,longScore:Math.round(clamp(rawScore,0,100)),shortScore:100-Math.round(clamp(rawScore,0,100))};
  }
  return {analyze,spans};
 }
