@@ -57,9 +57,10 @@ export function brainBrowser(make){
   for(const r of rows)lines.push(r.sym+' '+r.tf+' · '+r.regime+' · L '+r.longScore+' / S '+r.shortScore+' · MTF '+(r.mtf===null?'—':r.mtf+' ('+r.mtfCount+')')+'\n  Taker Δ '+fmt(r.takerDeltaPct,1)+'% · ATR percentile '+fmt(r.atrPercentile,1)+' · Sweep '+(r.sweep||'—')+' · BOS quan sát '+(r.breakout||'—')+'\n  AVWAP đáy/đỉnh '+fmt(r.avwapLow)+' / '+fmt(r.avwapHigh)+' · HT/KC '+fmt(r.support)+' / '+fmt(r.resistance)+' · '+(r.live?'LIVE':'CLOSED'));
   const text=lines.join('\n');if(out.textContent!==text)out.textContent=text;
  }
- function mount(){const host=document.getElementById('vr249controls');if(!host||document.getElementById('vietSuperBrainR138'))return;panel=document.createElement('details');panel.id='vietSuperBrainR138';panel.style.cssText='border:1px solid #43566b;border-radius:6px;padding:5px;min-width:0;max-width:100%;box-sizing:border-box';const title=document.createElement('summary');title.textContent='SUPER BRAIN V1.0 · SHADOW';const out=document.createElement('pre');out.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto;font-size:11px';panel.append(title,out);host.append(panel);panel.addEventListener('toggle',()=>{if(panel.open)paint()});}
+ function mount(){const host=document.getElementById('vr1')||document.getElementById('vr249controls')||document.body;if(!host)return;if(panel){if(!panel.isConnected)host.append(panel);return;}panel=document.createElement('details');panel.id='vietSuperBrainR138';panel.style.cssText='border:1px solid #43566b;border-radius:6px;padding:5px;min-width:0;max-width:100%;box-sizing:border-box';const title=document.createElement('summary');title.textContent='SUPER BRAIN V1.0 · SHADOW';const out=document.createElement('pre');out.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto;font-size:11px';panel.append(title,out);host.append(panel);panel.addEventListener('toggle',()=>{if(panel.open)paint()});}
  window.vietSuperBrainR138=Object.freeze({accept,paperSeen,snapshot});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+ setInterval(mount,3000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&panel?.open)paint()});
 }
 export function brainSelfTest(){
