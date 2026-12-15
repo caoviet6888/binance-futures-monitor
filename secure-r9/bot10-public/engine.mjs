@@ -149,3 +149,40 @@ export function filterLifecycle(old,analysis,terminal,now,tf){
  const watch=analysis.watch.filter(p=>!known.has(key(p))).map(p=>terminal.has(key(p))?{...p,expired:true,provisional:false,missed:terminal.get(key(p)).missed===true,reason:terminal.get(key(p)).reason}:p);
  return {plans,watch};
 }
+
+// R1.6: fixed prospective levels and causal evidence from independent lower-frame closed candles.
+export const swingKey=p=>p.side+'|'+p.pivot;
+export function stableDraft(previous,p,at){
+ const old=previous?.plan,ok=old&&old.id===p.id&&at-previous.at<=150000&&['entry','sl','tp1'].every(k=>Math.abs(old[k]-p[k])<=.1*Math.min(old.atr,p.atr));
+ return {plan:ok?old:{...p,firstDetected:at,provisional:true},at,first:ok?previous.first:at};
+}
+export function fastProof(draft,current,series,at){
+ const p=draft?.plan;if(!p||!current||!current.provisional||current.expired||at-draft.at>150000||span(p.tf)<300000||at-draft.first>Math.min(span(p.tf),1800000))return null;
+ const m1=series.get('1m'),slow=['3m','5m'].filter(tf=>span(tf)<span(p.tf));
+ if(!m1||at-m1.at>45000||m1.at<draft.at-150000)return null;
+ const price=m1.price;if(candidateChecks(p.side,price,p.entry,p.sl,p.tp1).issues.length||Math.abs(price-p.entry)>.5*p.atr)return null;
+ const rows=m1.rows.filter(b=>b.t>=draft.first&&b.end<at);
+ if(!rows.length||rows[0].t>draft.first+60000||rows.some(b=>p.side*((p.side===1?b.l:b.h)-p.sl)<=0||p.side*((p.side===1?b.h:b.l)-p.tp1)>=0))return null;
+ const reaction=b=>b.q>0&&b.l<=p.zone.high&&b.h>=p.zone.low&&p.side*(b.c-b.o)>0&&p.side*(2*b.buy-b.q)>0&&Math.abs(b.c-p.entry)<=.5*p.atr;
+ const one=rows.filter(reaction).at(-1);if(!one||at-one.end>180000)return null;
+ for(const tf of slow){const x=series.get(tf);if(!x||at-x.at>150000)continue;const bar=x.rows.filter(b=>b.t>=draft.first&&b.end<at).at(-1);if(!bar||at-bar.end>span(tf)+60000||bar.end<one.t||!reaction(bar))continue;
+ return {...p,provisional:false,stage:'FAST',method:'FAST',evidence:'M1 + '+tf.toUpperCase(),firstDetected:draft.first,confirmedAt:at,created:at}}
+ return null;
+}
+// Paper statistics: next full M1 after confirmation, no inferred intrabar order.
+export function paperStep(p,b){
+ if(!['PENDING','OPEN'].includes(p.status)||b.t<p.next)return p;
+ if(b.t!==p.next)return {...p,status:'UNKNOWN'};
+ if(b.t>=p.deadline)return {...p,status:'TIMEOUT'};
+ const hitEntry=p.side===1?b.l<=p.entry:b.h>=p.entry,hitSL=p.side===1?b.l<=p.sl:b.h>=p.sl,hitTP=p.side===1?b.h>=p.tp1:b.l<=p.tp1;
+ let status=p.status;
+ if(status==='PENDING'){
+   if(!hitEntry){if(hitTP)status='MISSED';}
+   else if(hitSL||hitTP)status='UNKNOWN';
+   else status='OPEN';
+ }else if(hitSL&&hitTP)status='UNKNOWN';
+ else if(hitSL)status='LOSS';else if(hitTP)status='WIN';
+ return {...p,status,next:b.t+60000};
+}
+export function paperStart(p,method){return {...p,method,status:'PENDING',next:Math.ceil(p.created/60000)*60000,deadline:p.created+Math.max(86400000,Math.min(604800000,span(p.tf)*8))}}
+export function paperSummary(records){const out={FAST:{},SWING:{}};for(const v of Object.values(out))for(const k of ['PENDING','OPEN','WIN','LOSS','UNKNOWN','MISSED','TIMEOUT'])v[k]=0;for(const p of records)if(out[p.method]&&p.status in out[p.method])out[p.method][p.status]++;return out}
