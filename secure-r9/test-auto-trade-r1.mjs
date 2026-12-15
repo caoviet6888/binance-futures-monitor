@@ -80,16 +80,16 @@ console.log('R1.8 immutable plan, A/B alternation, Telegram identity, TP-only ch
  // R147.3 replay: a confirmed H1 plan is 15 hours old, still within its own price bounds.
  const oldH={tf:'1h',side:1,entry:44000,sl:43500,tp1:46000,netRR:3,sourceR115:'HT XA',from:{low:43950,high:44050}};
  const newH={...oldH,entry:44800,sl:44400,tp1:46500,from:{low:44750,high:44850},sourceR115:'TREND CẤU TRÚC'};
- const oldX={atr:200,at:n,closedAt:3599999,price:45000},late=n+15*3600000;
+ const oldX={atr:200,at:n,closedAt:3599999,price:45000},lateH1473=n+15*3600000;
  let h3=api18.lock(null,oldH,oldX,45000,true,n,'',api18.step),hId=h3.lifeR18;
  const hMsg=api18.life.candidate('bot07','ETHUSDT',{...h3.planR18,lifeR18:hId},oldX,'plan',n);assert(hMsg);api18.life.ack(hMsg.id);
- const newX={...oldX,at:late,closedAt:oldX.closedAt+15*3600000};
- h3=api18.lock(h3,newH,newX,45000,true,late,'',api18.step);assert.equal(h3.lifeR18,hId);assert.equal(h3.state,'ĐANG ĐƯỢC BỘ LỌC XÁC NHẬN');assert.equal(h3.pending.entry,44800);
- h3=api18.lock(h3,newH,newX,45000,true,late+1,'',api18.step);assert.equal(h3.lifeR18,hId);
- h3=api18.lock(h3,newH,{...newX,at:late+1000},45000,true,late+1000,'',api18.step);assert.equal(h3.entry,44800);assert.notEqual(h3.lifeR18,hId);assert.equal(h3.archiveR1473[0].entry,44000);assert.equal(h3.archiveR1473[0].state,'THEO DÕI VÙNG CŨ');
- const hNew=api18.life.candidate('bot07','ETHUSDT',{...h3.planR18,lifeR18:h3.lifeR18,priorWhyR19:h3.prior.why},newX,'plan',late+1000);assert(hNew);api18.life.ack(hNew.id);
- assert.equal(api18.life.candidate('bot07','ETHUSDT',{...h3.planR18,lifeR18:h3.lifeR18},newX,'plan',late+2000),null);
- const newId=h3.lifeR18;h3=api18.lock(h3,oldH,{...newX,at:late+2000},45000,true,late+2000,'',api18.step);assert.equal(h3.lifeR18,newId);assert.equal(h3.pending,null);
+ const newX={...oldX,at:lateH1473,closedAt:oldX.closedAt+15*3600000};
+ h3=api18.lock(h3,newH,newX,45000,true,lateH1473,'',api18.step);assert.equal(h3.lifeR18,hId);assert.equal(h3.state,'ĐANG ĐƯỢC BỘ LỌC XÁC NHẬN');assert.equal(h3.pending.entry,44800);
+ h3=api18.lock(h3,newH,newX,45000,true,lateH1473+1,'',api18.step);assert.equal(h3.lifeR18,hId);
+ h3=api18.lock(h3,newH,{...newX,at:lateH1473+1000},45000,true,lateH1473+1000,'',api18.step);assert.equal(h3.entry,44800);assert.notEqual(h3.lifeR18,hId);assert.equal(h3.archiveR1473[0].entry,44000);assert.equal(h3.archiveR1473[0].state,'THEO DÕI VÙNG CŨ');
+ const hNew=api18.life.candidate('bot07','ETHUSDT',{...h3.planR18,lifeR18:h3.lifeR18,priorWhyR19:h3.prior.why},newX,'plan',lateH1473+1000);assert(hNew);api18.life.ack(hNew.id);
+ assert.equal(api18.life.candidate('bot07','ETHUSDT',{...h3.planR18,lifeR18:h3.lifeR18},newX,'plan',lateH1473+2000),null);
+ const newId=h3.lifeR18;h3=api18.lock(h3,oldH,{...newX,at:lateH1473+2000},45000,true,lateH1473+2000,'',api18.step);assert.equal(h3.lifeR18,newId);assert.equal(h3.pending,null);
  console.log('R147.3 H1 15-hour active setup: independent two-read replacement, same-read rejection, archived zone and Telegram dedupe passed');
 
 
