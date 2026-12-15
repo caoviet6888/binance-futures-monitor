@@ -31,3 +31,5 @@ const countsFn=app148.slice(app148.indexOf('function countResults('),app148.inde
 const paintFn=app148.slice(app148.indexOf('function paint(){'),app148.indexOf('worker.onmessage='));
 for(const [hidden,outer] of [[true,false],[false,true]]){let summary=null;new Function('resultsHidden','dockHidden','rows','countResults','updateSummary','let lastPaint=0;'+paintFn+';paint()')(hidden,outer,new Map([['BTC|1h',{watch:[{}],plans:[{state:'WAIT'}]}]]),countFn,v=>summary=v);assert.deepEqual(summary,{active:1,watch:1,ended:0,log:1})}
 assert(app148.includes('for(const p of x.plans)void notify(x.sym,p);forwardBrain(x);schedulePaint()'));assert(h.includes('VIET_BOT10_VISIBILITY_R148'));console.log('R1.3.1 hidden render gate, live counts and independent alerts PASS');
+
+assert(ui148.includes('id="saveKey"'));assert(ui148.includes('id="tgBadge"'));assert(app148.includes('restoreTelegram();'));assert(app148.includes("localStorage.setItem(keyKey,key)"));assert(app148.includes("relay('test',{})"));console.log('BOT10 Telegram persistent Key and automatic restore wiring PASS');
