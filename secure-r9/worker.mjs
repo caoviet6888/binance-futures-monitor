@@ -50,7 +50,10 @@ export function signalIdentity(data){
  if(!/^\d+[mhd]$/.test(tf)||!/^(-?1)$/.test(side))return {error:'Khung hoặc chiều tín hiệu không hợp lệ'};
  const n=text.match(/^ENTRY:\s*🟡\s*([0-9][0-9.eE+-]*)[ \t]*$/m),entry=Number(n?.[1]);
  if(!(Number.isFinite(entry)&&entry>0)||!/^HT /m.test(text)||!/^KC /m.test(text)||!/^CVD20 /m.test(text)||/^MACD |^RSI /m.test(text))return {error:'Tin tín hiệu thiếu Entry / HT / KC / CVD hoặc sai định dạng R12.1'};
- return {kind,key:[sym,tf,side,String(entry)].join('|')};
+ const readLevel=label=>{const line=text.split('\n').find(s=>s.startsWith(label));const v=Number(line?.match(/[0-9][0-9.eE+-]*/g)?.at(label.startsWith('TP')?1:0));return Number.isFinite(v)&&v>0?v:null;};
+ const tp1=readLevel('TP1:'),tp2=readLevel('TP2:'),tp3=readLevel('TP3:'),sl=readLevel('SL:');
+ if(!tp1||!sl||Number(side)*(tp1-entry)<=0||Number(side)*(entry-sl)<=0)return {error:'Tin tín hiệu thiếu TP1/SL hợp lệ'};
+ return {kind,key:[sym,tf,side,entry,tp1,tp2??'-',tp3??'-',sl].join('|')};
 }
 
 async function forwardRelay(env,key,path,body){

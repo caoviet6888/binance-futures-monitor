@@ -77,6 +77,21 @@ l18=api18.lock(l18,next18,{...x18,at:n+14000},46700,true,n+14000,'',api18.step);
 l18=api18.lock(l18,next18,{...x18,at:n+15000},46700,true,n+15000,'',api18.step);assert.equal(l18.entry,46600);assert.notEqual(l18.lifeR18,id18);
 assert(api18.life.candidate('bot07','BTCUSDT',{...l18.planR18,lifeR18:l18.lifeR18},x18,'plan',n+15000));
 console.log('R1.8 immutable plan, A/B alternation, Telegram identity, TP-only changes, legacy migration and explicit replacement passed');
+ // R147.3 replay: a confirmed H1 plan is 15 hours old, still within its own price bounds.
+ const oldH={tf:'1h',side:1,entry:44000,sl:43500,tp1:46000,netRR:3,sourceR115:'HT XA',from:{low:43950,high:44050}};
+ const newH={...oldH,entry:44800,sl:44400,tp1:46500,from:{low:44750,high:44850},sourceR115:'TREND CẤU TRÚC'};
+ const oldX={atr:200,at:n,closedAt:3599999,price:45000},late=n+15*3600000;
+ let h3=api18.lock(null,oldH,oldX,45000,true,n,'',api18.step),hId=h3.lifeR18;
+ const hMsg=api18.life.candidate('bot07','ETHUSDT',{...h3.planR18,lifeR18:hId},oldX,'plan',n);assert(hMsg);api18.life.ack(hMsg.id);
+ const newX={...oldX,at:late,closedAt:oldX.closedAt+15*3600000};
+ h3=api18.lock(h3,newH,newX,45000,true,late,'',api18.step);assert.equal(h3.lifeR18,hId);assert.equal(h3.state,'ĐANG ĐƯỢC BỘ LỌC XÁC NHẬN');assert.equal(h3.pending.entry,44800);
+ h3=api18.lock(h3,newH,newX,45000,true,late+1,'',api18.step);assert.equal(h3.lifeR18,hId);
+ h3=api18.lock(h3,newH,{...newX,at:late+1000},45000,true,late+1000,'',api18.step);assert.equal(h3.entry,44800);assert.notEqual(h3.lifeR18,hId);assert.equal(h3.archiveR1473[0].entry,44000);assert.equal(h3.archiveR1473[0].state,'THEO DÕI VÙNG CŨ');
+ const hNew=api18.life.candidate('bot07','ETHUSDT',{...h3.planR18,lifeR18:h3.lifeR18,priorWhyR19:h3.prior.why},newX,'plan',late+1000);assert(hNew);api18.life.ack(hNew.id);
+ assert.equal(api18.life.candidate('bot07','ETHUSDT',{...h3.planR18,lifeR18:h3.lifeR18},newX,'plan',late+2000),null);
+ const newId=h3.lifeR18;h3=api18.lock(h3,oldH,{...newX,at:late+2000},45000,true,late+2000,'',api18.step);assert.equal(h3.lifeR18,newId);assert.equal(h3.pending,null);
+ console.log('R147.3 H1 15-hour active setup: independent two-read replacement, same-read rejection, archived zone and Telegram dedupe passed');
+
 
 const eth19={tf:'3m',side:1,entry:1461.192,tp1:1470.436,tp2:1473.54,tp3:1474.47,sl:1460.101,netRR:2.29,sourceR115:'HT XA',from:{low:1460.865,high:1461.52}};
 const ethNext19={...eth19,entry:1461.057,tp1:1473.5,sl:1459.984,netRR:3.33,from:{low:1460.735,high:1461.379}};

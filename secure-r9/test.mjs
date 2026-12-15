@@ -71,6 +71,8 @@ console.log('Manual redirect compatibility regression passed.');
  const p121=payload121('main07:plan:CXMTUSDT:15m:1:123'),p122=payload121('bot07:plan:CXMTUSDT:15m:1:456',text121.replace('5.975','5.968'));
  assert.equal(signalIdentity(p121).key,signalIdentity(p122).key);
  assert.notEqual(signalIdentity(p121).key,signalIdentity(payload121(p121.id,text121.replace('5.9668','5.9600'))).key);
+ assert.notEqual(signalIdentity(p121).key,signalIdentity(payload121(p121.id,text121.replace('6.021128','6.031128'))).key);
+ assert.notEqual(signalIdentity(p121).key,signalIdentity(payload121(p121.id,text121.replace('5.957083','5.955083'))).key);
  assert.ok(signalIdentity(payload121(p121.id,text121.replace('R12.1 · ',''))).error);
  let sends121=0;const db121=new Map();
  let chain121=Promise.resolve();const storage121={transaction(fn){const p=chain121.then(()=>fn(this));chain121=p.catch(()=>{});return p},async get(k){return db121.get(k)},async put(k,v){db121.set(k,structuredClone(v))},async delete(k){db121.delete(k)},async setAlarm(){}};
