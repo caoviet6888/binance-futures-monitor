@@ -31,4 +31,4 @@ export function marketSelfTestR143(){
  const a=Array.from({length:25},(_,i)=>[i,i/100]);if(Math.abs(E.correlation(a,a).r-1)>1e-9||E.correlation(a,a.slice(0,10))!==null)throw Error('R144 correlation fixture');
  return true;
 }
-export function applyMarketR143(html){marketSelfTestR143();const js='('+marketBrowserR143.toString()+')('+marketEngineR143.toString()+');';new Function(js);return html+'<script id="vietMarketR143Script">'+js+'</script>';}
+export function applyMarketR143(html){marketSelfTestR143();return html;} // R147.1 market worker owns requests/cache.

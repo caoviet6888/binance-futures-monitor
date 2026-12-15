@@ -51,18 +51,14 @@ export function orderFlowEngine(){
  return {book,increment,state,update,tape,read};
 }
 export function orderFlowBrowser(make){
- const E=make(),states=new Map();let panel=null,timer=0,selected='';
- const key=(source,sym)=>source+'|'+sym;
- function get(source,sym){if(!['BOT01','BOT07'].includes(source)||!/^[A-Z0-9_]{2,40}USDT$/.test(sym))return null;const k=key(source,sym);let s=states.get(k);if(!s){s=E.state();states.set(k,s);if(states.size>48)states.delete(states.keys().next().value);}return s;}
- function book(source,sym,rows,now){try{const s=get(source,sym);if(s)E.update(s,rows,now);}catch{}}
- function tape(source,sym,rows,now,partial){try{const s=get(source,sym);if(!s||now-s.flowAt<1500)return;s.flowAt=now;s.flow=E.tape(rows,now,partial);}catch{}}
- function reset(source,sym,kind){const s=states.get(key(source,sym));if(!s)return;if(kind==='trade'){s.flow=null;s.flowAt=0;}else if(kind==='book'){Object.assign(s,{prev:null,at:0,ofi:[],heat:[],heatAt:0,width:0});}else states.delete(key(source,sym));}
- function snapshot(source,sym,now=Date.now()){const s=states.get(key(source,sym));return s?E.read(s,now):null;}
+ const states=new Map();let panel=null,timer=0,selected='';
+ function publish(sym,v,at){if(!/^[A-Z0-9_]{2,30}USDT$/.test(sym)||!v||!Number.isFinite(at)||Date.now()-at>15000)return;states.delete(sym);states.set(sym,{v,at});if(states.size>48)states.delete(states.keys().next().value);}
+ function snapshot(sym,now=Date.now()){const z=states.get(sym);return z&&now-z.at<=8000&&now>=z.at?z.v:null;}
  const fmt=(n,d=2)=>Number.isFinite(n)?n.toFixed(d):'—',cash=n=>Number.isFinite(n)?(n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'K':n.toFixed(0)):'—';
  function paint(){if(!panel?.open||document.hidden)return;const now=Date.now(),sel=panel.querySelector('select'),pre=panel.querySelector('pre'),heat=panel.querySelector('[data-heat]');
-  const keys=[...states.keys()].filter(k=>{const s=states.get(k);return (s.at&&now-s.at<=5000)||(s.flow&&now-s.flowAt<=8000&&now-s.flow.last<=8000);}).sort();
+  const keys=[...states.keys()].filter(k=>snapshot(k,now)).sort();
   const sig=keys.join(';');if(sel.dataset.sig!==sig){sel.dataset.sig=sig;sel.replaceChildren();for(const k of keys){const o=document.createElement('option');o.value=k;o.textContent=k.replace('|',' · ');sel.append(o);}if(keys.includes(selected))sel.value=selected;else selected=sel.value;}
-  const s=states.get(selected),v=s?E.read(s,now):null;if(!v){pre.textContent='Chưa có dữ liệu live. Bật BOT01 hoặc BOT07.';heat.replaceChildren();return;}
+  const v=snapshot(selected,now);if(!v){pre.textContent='Chưa có mẫu độc lập. Chờ SUPER BRAIN nhận kịch bản mới.';heat.replaceChildren();return;}
   const f=v.flow,lines=['OFI BBO (30s): '+fmt(v.ofi,1)+'% · '+v.events+' mẫu thay đổi','Spread: '+fmt(v.spread,4)+'% · '+(v.bookAt?'BOOK LIVE':'BOOK thiếu/cũ'),'Footprint 30s: '+(f?f.count+' giao dịch · '+(f.complete?'đủ mẫu':'mẫu chưa đủ'):'—'),'Taker Δ '+fmt(f?.delta,1)+'% · Giá Δ '+fmt(f?.move,3)+'%','Hấp thụ nghi vấn: '+(f?.absorption||'—'),'Vùng giá | mua / bán đã khớp (USDT)'];
   for(const r of f?.levels||[])lines.push(Number(r.price.toPrecision(7))+' | '+cash(r.b)+' / '+cash(r.s));
   const content=lines.join('\n');if(pre.textContent!==content)pre.textContent=content;
@@ -73,7 +69,7 @@ export function orderFlowBrowser(make){
  function mount(){const host=document.getElementById('vr1')||document.getElementById('vr249controls')||document.body;if(!host)return;if(panel){if(!panel.isConnected)host.append(panel);return;}panel=document.createElement('details');panel.id='vietOrderFlowR139';panel.style.cssText='border:1px solid #43566b;border-radius:6px;padding:5px;min-width:0;max-width:100%;box-sizing:border-box';const title=document.createElement('summary');title.textContent='SUPER BRAIN V2 · ORDER FLOW';const sel=document.createElement('select');sel.style.maxWidth='100%';sel.onchange=()=>{selected=sel.value;paint()};const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;font-size:11px';const cap=document.createElement('small');cap.textContent='Heatmap sổ lệnh quan sát · trái cũ, phải mới · màu đậm = nhiều USDT chờ. Không phải bản đồ thanh lý.';const heat=document.createElement('div');heat.dataset.heat='1';panel.append(title,sel,pre,cap,heat);host.append(panel);
   panel.addEventListener('toggle',()=>{clearInterval(timer);timer=0;if(panel.open){paint();timer=setInterval(paint,1500);}});
  }
- window.vietOrderFlowR139=Object.freeze({book,tape,reset,snapshot});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+ window.vietOrderFlowR139=Object.freeze({publish,snapshot});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
  setInterval(mount,3000);
 }
 export function orderFlowSelfTest(){
@@ -89,14 +85,7 @@ export function orderFlowSelfTest(){
 }
 export function applyOrderFlowR139(html){
  orderFlowSelfTest();
- const one=(a,b)=>{const n=html.split(a).length-1;if(n!==1)throw Error('R139 marker count '+n+': '+a.slice(0,100));html=html.replace(a,()=>b);};
- one('v.book=[...a,...z];v.bookAt=now','v.book=[...a,...z];v.bookAt=now;if(v.name==="Binance Futures")try{window.vietOrderFlowR139?.book("BOT07",scope,v.book,now)}catch{}');
- one('v.book=[...a,...b];v.bookAt=now','v.book=[...a,...b];v.bookAt=now;try{window.vietOrderFlowR139?.book("BOT01",st.sym,v.book,now)}catch{}');
- one('const fresh=v.at>0&&now-v.at<=15000,bookFresh=','const fresh=v.at>0&&now-v.at<=15000;if(v.name==="Binance Futures")try{window.vietOrderFlowR139?.tape("BOT07",scope,fresh?v.tape:null,now,!v.first||now-v.first<60000||v.limited>now)}catch{}const bookFresh=');
- one('const fresh=v.at>0&&now-v.at<=15000;return {sym:st.sym','const fresh=v.at>0&&now-v.at<=15000;try{window.vietOrderFlowR139?.tape("BOT01",st.sym,fresh?v.tape:null,now,!v.first||now-v.first<60000||v.limited>now)}catch{}return {sym:st.sym');
- one("function reset(){if(role!=='book'){v.first=0;","function reset(){if(v.name==='Binance Futures')try{window.vietOrderFlowR139?.reset('BOT07',scope,role==='both'?'all':role)}catch{}if(role!=='book'){v.first=0;");
- one('function resetBook(){for(const st of slots){st.flowData.book=null;','function resetBook(){for(const st of slots){try{window.vietOrderFlowR139?.reset("BOT01",st.sym,"book")}catch{}st.flowData.book=null;');
- one('function resetMarket(){for(const st of slots){st.cache.clear();','function resetMarket(){for(const st of slots){try{window.vietOrderFlowR139?.reset("BOT01",st.sym,"trade")}catch{}st.cache.clear();');
+ // R147.1: order book and tape come from the independent worker only.
  const js='('+orderFlowBrowser.toString()+')('+orderFlowEngine.toString()+');';new Function(js);
  return html+'<script id="vietOrderFlowR139Script">'+js+'</script>';
 }

@@ -53,18 +53,13 @@ function chartEvidenceR147(rows,atr){
  return {analyze,spans};
 }
 export function brainBrowser(make){
- const E=make(),cache=new Map(),pending=new Map(),last=new Map(),paper=new Map();let job=0,paintJob=0,panel=null;
+ const E=make(),cache=new Map(),paper=new Map();let paintJob=0,panel=null;
  const max=180;
  function bounded(m,key,value){m.delete(key);m.set(key,value);if(m.size>max)m.delete(m.keys().next().value);}
- function accept(source,sym,tf,rows,now=Date.now()){
-  try{if(!/^[A-Z0-9_]{2,40}USDT$/.test(sym)||!E.spans[tf]||!Array.isArray(rows)||rows.length<21)return;
-   const key=sym+'|'+tf,prev=last.get(key);if(prev&&now-prev<3000)return;
-   bounded(last,key,now);bounded(pending,key,{source,sym,tf,rows:rows.slice(-100).map(r=>Array.isArray(r)?r.slice(0,11):null),now});
-   if(!job)job=setTimeout(drain,0);
-  }catch{}
- }
- function drain(){job=0;for(let n=0;n<8&&pending.size;n++){const [key,x]=pending.entries().next().value;pending.delete(key);try{const v=E.analyze(x.rows,x.tf,x.now);if(v){bounded(cache,key,{...v,sym:x.sym,source:x.source});try{window.vietOutcomeR145?.bars(x.sym,x.tf,x.rows,x.now)}catch{}}}catch{}}
-  if(pending.size)job=setTimeout(drain,16);schedulePaint();
+ function publish(sym,tf,v,rows,now){
+  if(!/^[A-Z0-9_]{2,30}USDT$/.test(sym)||!E.spans[tf]||!v||v.tf!==tf||v.at!==now||!Number.isFinite(now)||now>Date.now()+5000||Date.now()-now>15000)return;
+  const key=sym+'|'+tf,old=cache.get(key);if(old&&old.at>now)return;
+  bounded(cache,key,{...v,sym,source:'BRAIN147.1'});try{window.vietOutcomeR145?.bars(sym,tf,rows,now)}catch{}schedulePaint();
  }
  function paperSeen(sym,plans,now,active){try{if(!active||!Array.isArray(plans)||!plans.length||!/^[A-Z0-9_]{2,40}USDT$/.test(sym))return;if(now-(paper.get(sym)||0)<3000)return;bounded(paper,sym,now);schedulePaint();}catch{}}
  function snapshot(sym,tf,now=Date.now()){const v=cache.get(sym+'|'+tf);if(!v||now-v.at>Math.min(E.spans[tf],120000))return null;const higher=['15m','1h','4h','1d'].filter(t=>E.spans[t]>E.spans[tf]).map(t=>cache.get(sym+'|'+t)).filter(z=>z&&now-z.at<=120000);return {...v,mtf:higher.length?Math.round(higher.reduce((s,z)=>s+z.longScore,0)/higher.length):null,mtfCount:higher.length};}
@@ -76,7 +71,7 @@ export function brainBrowser(make){
   const text=lines.join('\n');if(out.textContent!==text)out.textContent=text;
  }
  function mount(){const host=document.getElementById('vr1')||document.getElementById('vr249controls')||document.body;if(!host)return;if(panel){if(!panel.isConnected)host.append(panel);return;}panel=document.createElement('details');panel.id='vietSuperBrainR138';panel.style.cssText='border:1px solid #43566b;border-radius:6px;padding:5px;min-width:0;max-width:100%;box-sizing:border-box';const title=document.createElement('summary');title.textContent='SUPER BRAIN V1.0 · SHADOW';const out=document.createElement('pre');out.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto;font-size:11px';panel.append(title,out);host.append(panel);panel.addEventListener('toggle',()=>{if(panel.open)paint()});}
- window.vietSuperBrainR138=Object.freeze({accept,paperSeen,snapshot});
+ window.vietSuperBrainR138=Object.freeze({publish,paperSeen,snapshot});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
  setInterval(mount,3000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&panel?.open)paint()});
@@ -94,12 +89,7 @@ export function brainSelfTest(){
 }
 export function applySuperBrainR138(html){
  brainSelfTest();
- const one=(a,b)=>{const n=html.split(a).length-1;if(n!==1)throw Error('SUPER BRAIN integration marker count '+n+': '+a.slice(0,100));html=html.replace(a,()=>b);};
- one('function bot07SnapshotR7(st,now,ms,f,dir){','function bot07SnapshotR7(st,now,ms,f,dir){\n try{window.vietSuperBrainR138?.accept(st.sym?"BOT01":"BOT07",st.p.symbol.value,st.p.tf.value,st.p.data,now)}catch{}');
- one('return await window.vr23candles(sym,tf,child.signal)','const r=await window.vr23candles(sym,tf,child.signal);try{window.vietSuperBrainR138?.accept("BOT02–06",sym,tf,r)}catch{}return r');
- one('function feed(source,sym,plans,live,now,meta){','function feed(source,sym,plans,live,now,meta){\n try{window.vietSuperBrainR138?.paperSeen(sym,plans,now,meta?.active)}catch{}');
- const get="const j=await r.json();if(j?.code<0)throw Error('Binance '+j.code);return j";
- one(get,"const j=await r.json();if(j?.code<0)throw Error('Binance '+j.code);try{if(path==='/fapi/v1/klines')window.vietSuperBrainR138?.accept('BOT09',params.symbol,params.interval,j)}catch{}return j");
+ // R147.1: no candle, quote or paper hooks on any source bot.
  const js='('+brainBrowser.toString()+')('+brainEngine.toString()+');';new Function(js);
  return html+'<script id="vietSuperBrainR138Script">'+js+'</script>';
 }

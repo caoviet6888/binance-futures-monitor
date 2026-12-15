@@ -66,7 +66,7 @@ export function outcomeBrowserR145(make){
  const E=make(data);
  function persist(){if(!E.dirty())return;try{localStorage.setItem(key,JSON.stringify(E.serialize()));E.clean();storage=true;}catch{storage=false;}}
  function observe(p,r,b,now){const orig=E.estimate(p,p,b,r.score,'GOC',now);E.register(p,p,b,r.score,'GOC',now);let ai=null;if(r.revised){ai=E.estimate(p,r.revised,b,r.score,'AI',now);E.register(p,r.revised,b,r.score,'AI',now);}return {orig,ai};}
- window.vietOutcomeR145=Object.freeze({observe,bars:E.bars,stats:()=>({...E.stats(),storage})});
+ window.vietOutcomeR145=Object.freeze({observe,bars:E.bars,watch:()=>[...new Map(E.serialize().filter(x=>x.state==='WAIT'||x.state==='OPEN').map(x=>[x.sym+'|'+x.tf,{sym:x.sym,tf:x.tf}])).values()].slice(0,60),stats:()=>({...E.stats(),storage})});
  setInterval(()=>{E.expire(Date.now());persist()},5000);document.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});window.addEventListener('pagehide',persist);
 }
 export function outcomeSelfTestR145(){
