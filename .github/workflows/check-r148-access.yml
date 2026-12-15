@@ -1,0 +1,29 @@
+name: R148 read-only access check
+on:
+  push:
+    branches: [r148-bot10-pilot]
+    paths: ['.github/workflows/check-r148-access.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check public entry without reading any secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          code=$(curl --retry 2 --max-time 15 -sS -o /tmp/r148-entry -w '%{http_code}' https://viet-robot-r148-bot10.trump6888.workers.dev/)
+          echo "R148_HTTP=$code"
+          if [ "$code" = 200 ] && grep -q 'Nhập mật khẩu' /tmp/r148-entry; then
+            echo 'R148_LOGIN_READY=YES'
+          elif [ "$code" = 503 ]; then
+            echo 'R148_LOGIN_READY=NO'
+            grep -oE 'APP_PASSWORD: [^<]*|APP_SESSION_KEY: [^<]*' /tmp/r148-entry | head -c 300 || true
+          else
+            echo 'R148_LOGIN_READY=UNKNOWN'
+          fi
+          echo "R148_BOT10_UNAUTH_HTTP=$(curl --max-time 15 -sS -o /dev/null -w '%{http_code}' https://viet-robot-r148-bot10.trump6888.workers.dev/bot10/)"
+          echo "MAIN_HTTP=$(curl --max-time 15 -sS -o /dev/null -w '%{http_code}' https://viet-robot-r112-tradfi52.trump6888.workers.dev/)"
