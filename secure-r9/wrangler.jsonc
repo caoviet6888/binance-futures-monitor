@@ -1,5 +1,5 @@
 {
-  "name": "viet-robot-r112-tradfi52",
+  "name": "viet-robot-r148-bot10",
   "main": "worker.mjs",
   "compatibility_date": "2026-12-11",
   "workers_dev": true,
@@ -12,7 +12,7 @@
   "ratelimits": [
     {
       "name": "AUTH_LIMIT",
-      "namespace_id": "90179",
+      "namespace_id": "901810",
       "simple": {
         "limit": 8,
         "period": 60
@@ -30,6 +30,10 @@
       {
         "name": "SIGNAL_GUARD",
         "class_name": "SignalGuardR121"
+      },
+      {
+        "name": "BOT10_GUARD",
+        "class_name": "Bot10Guard"
       }
     ]
   },
@@ -38,6 +42,12 @@
       "tag": "r121-signal-guard",
       "new_sqlite_classes": [
         "SignalGuardR121"
+      ]
+    },
+    {
+      "tag": "r148-bot10-guard",
+      "new_sqlite_classes": [
+        "Bot10Guard"
       ]
     }
   ]

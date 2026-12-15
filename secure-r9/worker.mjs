@@ -1,3 +1,5 @@
+import {bot10Relay,Bot10Guard} from './bot10-relay-r148.mjs';
+export {Bot10Guard};
 import {history09,mapped09} from './tradfi52-source-r2.mjs';
 // R9 protected application host. No production secrets are in this file.
 const enc=new TextEncoder(), COOKIE='__Host-vr9', TTL=7*86400;
@@ -117,7 +119,7 @@ async function privateRelay09(env,key,body){
 function configuredBrain(env){return /^[a-f0-9]{64}$/i.test(env.BRAIN_RELAY_KEY||'')&&/^[0-9]{5,20}:[A-Za-z0-9_-]{20,100}$/.test(env.BRAIN_TELEGRAM_TOKEN||'')&&/^-?[0-9]{1,20}$/.test(env.BRAIN_TELEGRAM_CHAT_ID||'')}
 export function brainIdentity(data){
  const text=data?.text;if(!/^brain:[a-f0-9]{64}$/.test(data?.id||'')||typeof text!=='string'||!/^VIET SUPER BRAIN R14[1234567](?:\.[12])? · PHẢN BIỆN\n/.test(text)||text.length>3500)return null;
- const lines=text.split('\n'),head=/^([A-Z0-9_]{2,30}USDT) · ([A-Z0-9]+) · (BOT0[1-9]) · (?:🟢 |🔴 )?(LONG|SHORT)$/.exec(lines[1]||''),status=lines.find(x=>x.startsWith('KẾT LUẬN: '));
+ const lines=text.split('\n'),head=/^([A-Z0-9_]{2,30}USDT) · ([A-Z0-9]+) · (BOT0[1-9]|BOT10) · (?:🟢 |🔴 )?(LONG|SHORT)$/.exec(lines[1]||''),status=lines.find(x=>x.startsWith('KẾT LUẬN: '));
  if(head&&status){
   const val=(prefix)=>{const l=lines.find(x=>x.startsWith(prefix));const x=Number(l?.slice(prefix.length).trim().split(/\s/)[0]);return Number.isFinite(x)&&x>0?Number(x.toPrecision(7)):null;};
   const e=val('🟡 ENTRY:'),sl=val('🔴 SL:'),tp=[1,2,3].map(i=>val('🟢 TP'+i+':')).filter(x=>x!==null),g=lines.find(x=>x.startsWith('Entry gốc '))||lines.find(x=>x.includes('Entry gốc ')),g0=g?Number(g.split('Entry gốc ')[1]?.split(/\s/)[0]):null;
@@ -194,6 +196,19 @@ export default {async fetch(req,env){
  if(!await session(req,env)){
   if(req.method==='GET'&&(path==='/'||path==='/index.html'))return login();
   return json({ok:false,code:'APP_SESSION_REQUIRED',error:'Yêu cầu đăng nhập lại VIET ROBOT'},401);
+ }
+ if(path==='/relay10/status'||path==='/relay10/alert'){
+  if(!postOK(req,url))return json({ok:false,error:'Forbidden'},403);
+  if(await limited(req,env,'bot10-relay'))return json({ok:false,error:'BOT10 relay rate limit'},429);
+  return bot10Relay.fetch(req,env);
+ }
+ if(['/bot10/','/bot10/index.html','/bot10/app.mjs','/bot10/scanner.mjs','/bot10/engine.mjs'].includes(path)){
+  if(!['GET','HEAD'].includes(req.method))return json({ok:false,error:'Method not allowed'},405);
+  const target=new URL(req.url);if(path==='/bot10/')target.pathname='/bot10/index.html';
+  const asset=await env.ASSETS.fetch(new Request(target,req)),headers=new Headers(asset.headers);
+  headers.set('Cache-Control','no-store, private');headers.set('X-Content-Type-Options','nosniff');headers.set('X-Frame-Options','SAMEORIGIN');headers.set('Referrer-Policy','same-origin');
+  headers.set('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self'; connect-src 'self' https://fapi.binance.com; frame-ancestors 'self'; base-uri 'none'");
+  return new Response(asset.body,{status:asset.status,headers});
  }
  if(path==='/bot09/history/status'){
   if(req.method!=='GET')return json({ok:false},405);

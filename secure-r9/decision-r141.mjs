@@ -4,7 +4,7 @@ export function decisionEngine(){
  const tfms={'1m':60000,'3m':180000,'5m':300000,'15m':900000,'30m':1800000,'1h':3600000,'2h':7200000,'4h':14400000,'6h':21600000,'8h':28800000,'12h':43200000,'1d':86400000,'1w':604800000};
  function normalize(source,sym,p,price,now){
   const side=p?.side===1||p?.side==='LONG'?1:p?.side===-1||p?.side==='SHORT'?-1:0,tf=p?.tf;
-  if(!/^BOT0[1-9]$/.test(source)||!/^[A-Z0-9_]{2,30}USDT$/.test(sym)||!side||!tfms[tf]||!finite(now))return null;
+  if(!/^(?:BOT0[1-9]|BOT10)$/.test(source)||!/^[A-Z0-9_]{2,30}USDT$/.test(sym)||!side||!tfms[tf]||!finite(now))return null;
   const entry=positive(p.entry)?p.entry:null,sl=positive(p.sl)?p.sl:null,targets=(Array.isArray(p.targets)?p.targets:[p.tp1,p.tp2,p.tp3]).filter(positive).slice(0,3);
   const id=String(p.lifeR18||p.id||[tf,side,entry,sl,targets[0]].join('|')).slice(0,200);
   return {source,sym,tf,side,entry,sl,targets,price:positive(price)?price:null,id,now};
@@ -51,7 +51,7 @@ export function decisionEngine(){
 }
 // Source gates are applied before evaluation, not merely before Telegram.
 export function brainSourceQueueR142(initial){
- const ids=Array.from({length:9},(_,i)=>'BOT0'+(i+1)),on=new Set(ids.filter(x=>initial.includes(x))),pending=new Map(ids.map(x=>[x,new Map()])),epoch=new Map(ids.map(x=>[x,0]));
+ const ids=Array.from({length:10},(_,i)=>'BOT'+String(i+1).padStart(2,'0')),on=new Set(ids.filter(x=>initial.includes(x))),pending=new Map(ids.map(x=>[x,new Map()])),epoch=new Map(ids.map(x=>[x,0]));
  let cursor=0,done=0,dropped=0;
  function allowed(id){return on.has(id);}
  function set(id,value){if(!ids.includes(id)||allowed(id)===!!value)return false;value?on.add(id):on.delete(id);epoch.set(id,epoch.get(id)+1);dropped+=pending.get(id).size;pending.get(id).clear();return true;}

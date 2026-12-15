@@ -11,7 +11,7 @@ export function outcomeEngineR145(saved=[]){
  for(const x of (Array.isArray(saved)?saved:[]).slice(-2400)){if(x&&typeof x.id==='string'&&typeof x.source==='string'&&typeof x.sym==='string'&&spans[x.tf]&&[1,-1].includes(x.side)&&['GOC','AI'].includes(x.kind)&&['WAIT','OPEN',...terminal].includes(x.state)&&validPos(x.entry)&&validPos(x.sl)&&validPos(x.tp)&&fin(x.next)&&fin(x.created)&&fin(x.waitEnd)&&fin(x.openEnd||0)&&regimes.includes(x.regime)&&['LIMIT','STOP'].includes(x.mode)&&typeof x.scoreBand==='string'&&typeof x.rrBand==='string')insert({...x});}
  function shape(p,plan,b,score,kind,now){
   const span=spans[p?.tf],side=p?.side,e=plan?.entry,s=plan?.sl,t=plan?.targets?.[0],price=p?.price;
-  if(!span||!['GOC','AI'].includes(kind)||!/^BOT0[1-9]$/.test(p.source)||!(/^[A-Z0-9_]{2,30}USDT$/.test(p.sym))||![1,-1].includes(side)||![e,s,t,price].every(validPos)||side*(e-s)<=0||side*(t-e)<=0||side*(price-s)<=0||side*(t-price)<=0||!regimes.includes(b?.regime)||!fin(score)||!fin(now))return null;
+  if(!span||!['GOC','AI'].includes(kind)||!/^(?:BOT0[1-9]|BOT10)$/.test(p.source)||!(/^[A-Z0-9_]{2,30}USDT$/.test(p.sym))||![1,-1].includes(side)||![e,s,t,price].every(validPos)||side*(e-s)<=0||side*(t-e)<=0||side*(price-s)<=0||side*(t-price)<=0||!regimes.includes(b?.regime)||!fin(score)||!fin(now))return null;
   const rr=Math.max(0,side*(t-e)-e*.0014)/(side*(e-s)+e*.0014);
   if(!(rr>0))return null;
   const mode=side*(price-e)>=0?'LIMIT':'STOP',scoreBand=String(Math.min(4,Math.max(0,Math.floor(score/20)))),rrBand=rr<1.5?'LOW':rr<3?'MID':'HIGH';

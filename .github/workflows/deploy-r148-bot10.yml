@@ -1,0 +1,70 @@
+name: Deploy R148 BOT10 integrated pilot
+on:
+  push:
+    branches: [r148-bot10-pilot]
+    paths:
+      - 'secure-r9/**'
+      - '.github/workflows/deploy-r148-bot10.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: viet-robot-r148-bot10
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/r148-bot10-pilot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify isolated target and regression suite
+        run: |
+          node -e 'const c=JSON.parse(require("fs").readFileSync("secure-r9/wrangler.jsonc","utf8"));if(c.name!=="viet-robot-r148-bot10")throw Error("Wrong deployment target");if(c.ratelimits[0].namespace_id!=="901810")throw Error("Wrong rate limit namespace")'
+          node --check secure-r9/tradfi52-r1.mjs
+          node --check secure-r9/worker.mjs
+          node secure-r9/test-tradfi52-r1.mjs
+          node secure-r9/test.mjs
+          node secure-r9/build.mjs
+          node secure-r9/test-pilot-telegram-fix.mjs
+          node secure-r9/test-pilot-fast-r11.mjs
+          node secure-r9/test-telegram-4911.mjs
+          node secure-r9/test-auto-trade-r1.mjs
+          node secure-r9/test-bot10-r148.mjs
+      - name: Publish only new Worker (fail closed until auth configured)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || ! "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ ]]; then
+            echo "::error::Existing Cloudflare deployment credentials unavailable."
+            exit 1
+          fi
+          npx --yes wrangler@4.162.0 deploy --config secure-r9/wrangler.jsonc --keep-vars
+      - name: Report missing Worker secret names (never read values)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.162.0 secret list --config secure-r9/wrangler.jsonc --format json | node -e 'const a=JSON.parse(require("fs").readFileSync(0,"utf8"));const needed=["APP_PASSWORD","APP_SESSION_KEY","BOT07_RELAY_KEY","BOT07_TELEGRAM_TOKEN","BOT07_TELEGRAM_CHAT_ID","BOT09_RELAY_KEY","BOT09_TELEGRAM_TOKEN","BOT09_TELEGRAM_CHAT_ID","BOT10_RELAY_KEY","BOT10_TELEGRAM_TOKEN","BOT10_TELEGRAM_CHAT_ID"];const missing=needed.filter(n=>!a.some(x=>x.name===n&&x.type==="secret_text"));if(missing.length){console.log("::warning::Worker published; configure missing names in Cloudflare dashboard: "+missing.join(", "));}else{console.log("All required BOT07/BOT09 and login secret names are present.")}'
+      - name: Verify protected public entry point
+        shell: bash
+        run: |
+          set -euo pipefail
+          url='https://viet-robot-r148-bot10.trump6888.workers.dev'
+          code=$(curl --retry 3 --retry-delay 2 --max-time 20 -sS -o /tmp/bot09-entry -w '%{http_code}' "$url/")
+          case "$code" in
+            200) grep -q 'Nhập mật khẩu' /tmp/bot09-entry || { echo "::error::Expected protected login"; exit 1; }; echo "Protected login verified." ;;
+            503) grep -q 'Truy cập bị khóa' /tmp/bot09-entry || { echo "::error::Unexpected 503"; exit 1; }; echo "::warning::Worker published but locked pending auth secrets." ;;
+            *) echo "::error::Unexpected entry HTTP $code"; exit 1 ;;
+          esac
+          echo "Worker: $url"
