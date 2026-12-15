@@ -1,4 +1,4 @@
-// BOT10 R1.4: independent USD-M divergence; provisional live / early closed swing / confirmed. No orders.
+// BOT10 R1.5: provisional scenario, separate M1 reaction, confirmed plans only. No orders.
 export const FRAMES=['1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d'];
 export const span=tf=>Number(tf.slice(0,-1))*({m:60000,h:3600000,d:86400000}[tf.slice(-1)]||0);
 // Accept only active Binance USDT perpetual contracts, including both TradFi classifications.
@@ -64,6 +64,19 @@ export function expiredCandidate(rows,b,side,zone,tp1,livePrice){
  if(Number.isFinite(tp1)&&(side*(livePrice-tp1)>=0||rows.slice(b+1).some(r=>side*( (side===1?r.h:r.l)-tp1)>=0)))return 'Giá đã đi qua TP1 sau swing · bỏ lỡ cơ hội';
  return null;
 }
+export function opportunityClass({stage,types,min,em,rr,invalid,passed}){
+ const qualified=types.length>=min&&!!em&&Number.isFinite(rr)&&rr>=1.5;
+ if(invalid)return {expired:true,missed:false,reason:invalid};
+ if(passed)return {expired:true,missed:stage!=='LIVE'&&qualified,reason:qualified&&stage!=='LIVE'?'Đã qua TP1 · ứng viên đủ lọc hiện tại, chưa xác nhận khớp':'Đã qua mục tiêu · không ghi nhận lệnh bỏ lỡ'};
+ if(stage==='LIVE'&&qualified)return {provisional:true,reason:'Kịch bản dự kiến · nến chưa đóng, có thể thay đổi'};
+ return {qualified};
+}
+export function m1Reaction(p,live,atr,at,observedAt){
+ if(!p?.zone||!live||!Number.isFinite(observedAt)||at-observedAt>150000||at<observedAt||live.end<at||live.t>at||live.q<=0||!Number.isFinite(atr)||atr<=0)return false;
+ if(p.side*(live.price-p.sl)<=0||p.side*(p.tp1-live.price)<=0)return false;
+ const touch=live.low<=p.zone.high&&live.high>=p.zone.low,near=Math.abs(live.price-p.entry)<=Math.max(p.atr*.25,atr*.5);
+ return touch&&near&&p.side*(live.price-live.open)>0&&p.side*live.delta>0;
+}
 export function analyze(raw,tf,now,settings={}){
  const d=parse(raw,tf,now);if(!d)return {error:'Nến thiếu / sai / cũ',plans:[],watch:[]};
  const {closed:c,live}=d,cl=c.map(r=>r.c),lo=c.map(r=>r.l),hi=c.map(r=>r.h),n=c.length,last=c.at(-1),price=live.c;
@@ -90,30 +103,30 @@ export function analyze(raw,tf,now,settings={}){
    const {a,types}=best,zone=structureZone(lc,side,b,atr,p,other),id=[tf,side,c[a].t,row.t].join(':');
    const base={id,side,tf,stage,types,pivot:row.t,previousPivot:c[a].t,price,atr,rsi:(isLive?lrs:rs)[b],cvdPct:avg>0?100*((isLive?lcv:cv)[b]-cv[a])/(avg*(b-a)):null,volumeRatio:avg>0?last.q/avg:null,bbWidth:bbMean>0?400*bbStd/bbMean:null,zone};
    const note=(reason,extra={})=>watch.push({...base,...extra,reason});
-   if(isLive){note('Phân kỳ sớm · nến chưa đóng, có thể thay đổi');continue}
-   if(types.length<min){note('Chưa đủ loại phân kỳ');continue}
-   if(!zone){note('Chưa có vùng ngang / Trendline / retest hợp lưu');continue}
+   if(!zone){note((isLive?'Phân kỳ sớm · ':'')+'Chưa có vùng ngang / Trendline / retest hợp lưu');continue}
    const entry=(level+zone.anchor)/2,sl=side===1?zone.low-.25*atr:zone.high+.25*atr;
-   const invalid=expiredCandidate(c,b,side,zone,null,price);if(invalid||side*(price-sl)<=0){note(invalid||'Giá đã chạm / vượt SL',{entry,sl,expired:true});continue}
+   const invalid=expiredCandidate(c,b,side,zone,null,price)||(side*(price-sl)<=0?'Giá đã chạm / vượt SL':null);if(invalid){note(invalid,{entry,sl,expired:!isLive,missed:false});continue}
    const info=structureBarriers(c,side,entry,atr,other,b),barriers=info.map(z=>z.value);
    const targets=emas.filter(z=>side*(z.v-entry)>0).sort((u,v)=>side*(u.v-v.v));
-   if(!targets.length||!barriers.length){note('Chưa có EMA và cản đối diện',{entry,sl});continue}
+   if(!targets.length||!barriers.length){note((isLive?'Phân kỳ sớm · ':'')+'Chưa có EMA và cản đối diện',{entry,sl});continue}
    const {nearest,em,next}=targetConfluence(side,entry,atr,barriers,targets);
    const barrierKind=info[0]?.kind,barrierCrossed=info[0]?.previouslyCrossed;
    const tp1=em?(side===1?Math.min(em.v,nearest):Math.max(em.v,nearest)):nearest;
-   const missed=expiredCandidate(c,b,side,zone,tp1,price);
-   if(missed){note(missed,{entry,sl,tp1,expired:true,barrier:nearest,barrierKind,barrierCrossed,next,...(em?{rr:candidateChecks(side,price,entry,sl,tp1).rr,ema:em.k}:{})});continue}
-   if(!em){note('EMA chưa hợp lưu cản gần nhất',{entry,sl,barrier:nearest,barrierKind,barrierCrossed,next});continue}
    const {rr,issues}=candidateChecks(side,price,entry,sl,tp1);
-   if(issues.length){note(issues.join(' · '),{entry,sl,tp1,rr,ema:em.k,barrier:nearest,barrierKind,barrierCrossed,next});continue}
    const later=[...targets.map(z=>z.v),...barriers].filter(v=>side*(v-tp1)>.3*atr).sort((u,v)=>side*(u-v)),tp2=later[0]??null,tp3=later.find(v=>tp2!==null&&side*(v-tp2)>.3*atr)??null;
-   const trend=zone.trend??null;
-   plans.push({...base,id,entry,sl,tp1,tp2,tp3,rr,ema:em.k,emaLevel:em.v,barrier:nearest,barrierKind,barrierCrossed,trend,created:now});
+   const levels={entry,sl,tp1,tp2,tp3,rr:em?rr:null,ema:em?.k??null,emaLevel:em?.v??null,barrier:nearest,barrierKind,barrierCrossed,next,trend:zone.trend??null};
+   const passed=expiredCandidate(c,b,side,zone,tp1,price),cls=opportunityClass({stage,types,min,em,rr,passed});
+   if(passed){note(cls.reason,{...levels,expired:!isLive,missed:cls.missed});continue}
+   if(types.length<min){note((isLive?'Phân kỳ sớm · ':'')+'Chưa đủ loại phân kỳ',levels);continue}
+   if(!em){note((isLive?'Phân kỳ sớm · ':'')+'EMA chưa hợp lưu cản gần nhất',levels);continue}
+   if(issues.length){note(issues.join(' · '),levels);continue}
+   if(isLive){note(cls.reason,{...levels,provisional:true,created:now});continue}
+   plans.push({...base,...levels,created:now});
    // Multiple different recent pivots can coexist; mergePlans suppresses equivalent levels.
   }
  }
 
- return {price,atr,plans,watch,live:{price:live.c,delta:2*live.buy-live.q,open:live.o,at:now},closedAt:last.end,candles:c.length};
+ return {price,atr,plans,watch,live:{price:live.c,delta:2*live.buy-live.q,open:live.o,low:live.l,high:live.h,t:live.t,end:live.end,q:live.q,at:now},closedAt:last.end,candles:c.length};
 }
 // A setup is immutable for its pivot pair. Distinct pivot pairs are examined even while old ones remain valid.
 export function mergePlans(old,plans,price,now,closedPrice,bars=[]){
@@ -131,8 +144,8 @@ export function filterLifecycle(old,analysis,terminal,now,tf){
  const key=p=>p.side+'|'+p.pivot,known=new Set(old.map(key)),ttl=Math.max(48*3600000,span(tf)*8);
  for(const [k,v] of terminal)if(now-v.at>ttl)terminal.delete(k);
  for(const p of old)if(p.state!=='WAIT'&&Number.isFinite(p.pivot)&&!terminal.has(key(p)))terminal.set(key(p),{at:now,reason:p.endReason||'Kịch bản hết hiệu lực'});
- for(const p of analysis.watch)if(p.expired&&!known.has(key(p))&&!terminal.has(key(p)))terminal.set(key(p),{at:now,reason:p.reason});
+ for(const p of analysis.watch)if(p.expired&&!known.has(key(p))&&!terminal.has(key(p)))terminal.set(key(p),{at:now,reason:p.reason,missed:p.missed===true});
  const plans=analysis.plans.filter(p=>!terminal.has(key(p))&&!known.has(key(p)));
- const watch=analysis.watch.filter(p=>!known.has(key(p))).map(p=>terminal.has(key(p))?{...p,expired:true,reason:terminal.get(key(p)).reason}:p);
+ const watch=analysis.watch.filter(p=>!known.has(key(p))).map(p=>terminal.has(key(p))?{...p,expired:true,provisional:false,missed:terminal.get(key(p)).missed===true,reason:terminal.get(key(p)).reason}:p);
  return {plans,watch};
 }
