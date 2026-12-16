@@ -44,6 +44,7 @@ jobs:
           node --input-type=module -e 'import {consensusSelfTestR149} from "./secure-r9/independent-consensus-r149.mjs"; consensusSelfTestR149()'
           node secure-r9/test-footprint-r1492.mjs
           node secure-r9/test-live-footprint-r150.mjs
+          node --input-type=module -e 'import {plannerSelfTestR151} from "./secure-r9/planner-r151.mjs"; plannerSelfTestR151()'
           node --input-type=module -e 'import {qualitySelfTestR1501} from "./secure-r9/quality-r1501.mjs"; qualitySelfTestR1501()'
       - name: Verify V190 browser interactions before publishing
         run: |

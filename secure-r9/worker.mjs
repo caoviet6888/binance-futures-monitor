@@ -118,12 +118,12 @@ async function privateRelay09(env,key,body){
 
 function configuredBrain(env){return /^[a-f0-9]{64}$/i.test(env.BRAIN_RELAY_KEY||'')&&/^[0-9]{5,20}:[A-Za-z0-9_-]{20,100}$/.test(env.BRAIN_TELEGRAM_TOKEN||'')&&/^-?[0-9]{1,20}$/.test(env.BRAIN_TELEGRAM_CHAT_ID||'')}
 export function brainIdentity(data){
- const text=data?.text;if(!/^brain:[a-f0-9]{64}$/.test(data?.id||'')||typeof text!=='string'||!/^VIET SUPER BRAIN (?:R14[1234567](?:\.[12])?|R149\.2|R150\.1) · PHẢN BIỆN\n/.test(text)||text.length>3500)return null;
+ const text=data?.text;if(!/^brain:[a-f0-9]{64}$/.test(data?.id||'')||typeof text!=='string'||!/^VIET SUPER BRAIN (?:R14[1234567](?:\.[12])?|R149\.2|R150\.1|R151) · PHẢN BIỆN\n/.test(text)||text.length>3500)return null;
  const lines=text.split('\n'),head=/^([A-Z0-9_]{2,30}USDT) · ([A-Z0-9]+) · (BOT0[1-9]|BOT10) · (?:🟢 |🔴 )?(LONG|SHORT)$/.exec(lines[1]||''),status=lines.find(x=>x.startsWith('KẾT LUẬN: '));
  if(head&&status){
   const val=(prefix)=>{const l=lines.find(x=>x.startsWith(prefix));const x=Number(l?.slice(prefix.length).trim().split(/\s/)[0]);return Number.isFinite(x)&&x>0?Number(x.toPrecision(7)):null;};
   const e=val('🟡 ENTRY:'),sl=val('🔴 SL:'),tp=[1,2,3].map(i=>val('🟢 TP'+i+':')).filter(x=>x!==null),g=lines.find(x=>x.startsWith('Entry gốc '))||lines.find(x=>x.includes('Entry gốc ')),g0=g?Number(g.split('Entry gốc ')[1]?.split(/\s/)[0]):null;
-  if(e&&sl&&tp.length)return {kind:'entry',key:JSON.stringify(['BRAIN2',head[3],head[1],head[2],head[4],status,e,sl,tp,Number.isFinite(g0)&&g0>0?Number(g0.toPrecision(7)):null])};
+  if(e&&sl&&tp.length)return {kind:'entry',key:JSON.stringify(['BRAIN2',head[3],head[1],head[2],head[4],status,e,sl,tp,Number.isFinite(g0)&&g0>0?Number(g0.toPrecision(7)):null,...(lines[0].includes('R151')?lines.filter(l=>/^(AI|PB) (LONG|SHORT) · CHỜ ENTRY /.test(l)).map(l=>l.split(' · ').slice(0,4).join(' · ')):[])])};
  }
  return {kind:'entry',key:data.id};
 }

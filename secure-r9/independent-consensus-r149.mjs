@@ -1,6 +1,8 @@
 // R149 shadow study. Two blind directional engines, one raw-market cache, no execution adapter.
 import {outcomeEngineR145} from './outcome-r145.mjs';
-export function consensusEngineR149(){
+import {plannerR151,plannerSelfTestR151} from './planner-r151.mjs';
+export function consensusEngineR149(makePlanner){
+ const P=makePlanner?makePlanner():null;
  const spans={'1m':60000,'3m':180000,'5m':300000,'15m':900000,'30m':1800000,'1h':3600000,'2h':7200000,'4h':14400000,'6h':21600000,'8h':28800000,'12h':43200000,'1d':86400000,'1w':604800000};
  const fin=Number.isFinite,mean=a=>a.reduce((s,x)=>s+x,0)/a.length,ema=(a,n)=>a.reduce((v,x)=>v+(x-v)*2/(n+1),a[0]);
  function market(raw,tf,at){
@@ -21,7 +23,7 @@ export function consensusEngineR149(){
   if(!targets.length)return null;const t=targets[0];return {entry:e,sl:s,targets:[t],rr:(side*(t-e)-cost)/(risk+cost)};
  }
  // AI: trend/momentum + taker volume. Never receives the original plan or reviewer result.
- function ai(m,flow){
+ function ai(m,flow,higher=[]){
   if(!m)return {side:0,reason:'Thiếu nến hợp lệ',plan:null};
   const a=m.closed,c=a.map(r=>r[4]),fast=ema(c.slice(-35),9),slow=ema(c.slice(-50),21),gap=(fast-slow)/m.atr,mom=(c.at(-1)-c.at(-6))/m.atr;
   const q=a.slice(-10),vol=q.reduce((s,r)=>s+r[5],0),delta=vol?100*q.reduce((s,r)=>s+2*r[7]-r[5],0)/vol:null;
@@ -29,11 +31,11 @@ export function consensusEngineR149(){
   let why=side?'Xu hướng và động lượng đồng thuận':'EMA/động lượng chưa đồng thuận';
   if(side&&fin(delta)&&side*delta<-15){side=0;why='Taker Volume ngược hướng';}
   if(side&&flow&&(side*flow.delta<-35||side===1&&flow.absorption==='SELL_ABSORPTION_CANDIDATE'||side===-1&&flow.absorption==='BUY_ABSORPTION_CANDIDATE')){side=0;why='Footprint ngược hướng hoặc nghi hấp thụ';}
-  const setup=side?plan(m,side,'trend'):null;if(side&&!setup)why+='; thiếu mốc RR hợp lệ';
+  const setup=side?(P?P.build(m,side,'trend',higher):plan(m,side,'trend')):null;if(side&&!setup)why+='; thiếu mốc RR hợp lệ';
   return {side,plan:setup,why,reason:'EMA9/21 '+gap.toFixed(2)+' ATR · Momentum '+mom.toFixed(2)+' ATR · Taker '+(delta===null?'—':delta.toFixed(1)+'%')};
  }
  // Reviewer: price structure and auction rejection/breakout, no AI indicators, side or plan passed in.
- function review(m,flow){
+ function review(m,flow,higher=[]){
   if(!m)return {side:0,reason:'Thiếu nến hợp lệ',plan:null};
   const a=m.closed,last=a.at(-1),past=a.slice(-21,-1),h=Math.max(...past.map(r=>r[2])),l=Math.min(...past.map(r=>r[3])),span=last[2]-last[3],v=mean(past.map(r=>r[5])),rvol=v>0?last[5]/v:0,close=last[4],upper=last[2]-Math.max(last[1],close),lower=Math.min(last[1],close)-last[3];
   const up=close>h&&rvol>=1.15,down=close<l&&rvol>=1.15;
@@ -41,7 +43,7 @@ export function consensusEngineR149(){
   let side=(up||rejectLow)&&!(down||rejectHigh)?1:(down||rejectHigh)&&!(up||rejectLow)?-1:0;
   let why=side?'Phá biên hoặc quét thanh khoản hợp lệ':'Chưa có phá biên/quét thanh khoản đạt chuẩn';
   if(side&&flow&&(side*flow.delta<-25||side===1&&flow.sellStack>=3||side===-1&&flow.buyStack>=3)){side=0;why='Delta/Stacked Imbalance ngược hướng';}
-  const setup=side?plan(m,side,'structure'):null;if(side&&!setup)why+='; thiếu mốc RR hợp lệ';
+  const setup=side?(P?P.build(m,side,'structure',higher):plan(m,side,'structure')):null;if(side&&!setup)why+='; thiếu mốc RR hợp lệ';
   return {side,plan:setup,why,reason:'Biên 20 nến · '+(rejectLow?'quét đáy':rejectHigh?'quét đỉnh':up?'phá đỉnh':down?'phá đáy':'chưa phá biên')+' · RVOL '+rvol.toFixed(2)+'x'};
  }
  function compare(original,a,b){
@@ -58,40 +60,42 @@ export function consensusEngineR149(){
  }
  return {market,flowRaw,ai,review,compare,summarize};
 }
-export function consensusBrowserR149(make,makeStudy){
- const E=make(),cache=new Map(),latest=new Map(),names=['GOC','AI','REVIEW'],studies={};let storage=true,panel=null,timer=0;
+export function consensusBrowserR149(make,makeStudy,makePlanner){
+ const E=make(makePlanner),P=makePlanner(),cache=new Map(),latest=new Map(),names=['GOC','AI','REVIEW'],studies={},locks=new Map();let storage=true,panel=null,timer=0;
+ try{for(const [key,value] of JSON.parse(localStorage.getItem('vietPlannerR151.locks')||'[]'))if(typeof key==='string'&&value?.plan&&Number.isFinite(value.created)&&Date.now()-value.created<7*86400000)locks.set(key,value);}catch{}
  for(const name of names){let data=[];try{data=JSON.parse(localStorage.getItem('vietConsensusR149.'+name)||'[]')}catch{storage=false}studies[name]=makeStudy(data);}
- function persist(){for(const name of names){const s=studies[name];if(s.dirty())try{localStorage.setItem('vietConsensusR149.'+name,JSON.stringify(s.serialize()));s.clean();}catch{storage=false;}}}
+ function persist(){try{localStorage.setItem('vietPlannerR151.locks',JSON.stringify([...locks].slice(-180)));}catch{storage=false;}for(const name of names){const s=studies[name];if(s.dirty())try{localStorage.setItem('vietConsensusR149.'+name,JSON.stringify(s.serialize()));s.clean();}catch{storage=false;}}}
  function publish(sym,tf,raw,now){
   const m=E.market(raw,tf,now);if(!m||!/^[A-Z0-9_]{2,30}USDT$/.test(sym))return;
   const k=sym+'|'+tf;if(cache.get(k)?.at>now)return;cache.delete(k);cache.set(k,m);if(cache.size>80)cache.delete(cache.keys().next().value);
   for(const s of Object.values(studies))s.bars(sym,tf,raw,now);
  }
- const direction=x=>x?.side===1?'LONG':x?.side===-1?'SHORT':'CHỜ',fmt=x=>Number.isFinite(x)?Number(x.toPrecision(7)).toString():'—',line=(name,x)=>name+' '+direction(x)+(x?.plan?' E '+fmt(x.plan.entry)+' SL '+fmt(x.plan.sl)+' TP1 '+fmt(x.plan.targets[0]):' · không có kế hoạch riêng');
+ const direction=x=>x?.side===1?'LONG':x?.side===-1?'SHORT':'CHỜ',fmt=x=>Number.isFinite(x)?Number(x.toPrecision(7)).toString():'—',line=(name,x)=>name+' '+direction(x)+(x?.plan?' · CHỜ ENTRY '+fmt(x.plan.entry)+' · SL '+fmt(x.plan.sl)+' · '+x.plan.targets.map((t,i)=>'TP'+(i+1)+' '+fmt(t)).join(' / ')+(Number.isFinite(x.plan.rr)?' · RR '+x.plan.rr.toFixed(2):'')+(x.held?' · giữ kế hoạch':''):' · không có kế hoạch riêng');
  function health(sym,tf,price,now){const m=cache.get(sym+'|'+tf);if(!m)return 'thiếu nến thô';if(now<m.at||now-m.at>60000)return 'nến thô quá hạn';if(!Number.isFinite(price)||Math.abs(m.price-price)>Math.max(m.atr*.5,price*.002))return 'giá snapshot lệch';return null;}
  function observe(p,flow,now,study=true){
   const m=cache.get(p.sym+'|'+p.tf);
   if(health(p.sym,p.tf,p.price,now))return null;
   const f=E.flowRaw(flow,now);
   // Blind analysis first; both engines receive only raw market and raw flow.
-  const a=E.ai(m,f),b=E.review(m,f);
+  const frames=['1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d','1w'],span=Number(p.tf.slice(0,-1))*({m:60000,h:3600000,d:86400000,w:604800000}[p.tf.slice(-1)]||0),higher=frames.slice(frames.indexOf(p.tf)+1).map(tf=>cache.get(p.sym+'|'+tf)).filter(v=>v&&now>=v.at&&now-v.at<=120000).slice(0,2);
+  const a=E.ai(m,f,higher),b=E.review(m,f,higher),fresh={};for(const [name,x] of [['AI',a],['REVIEW',b]]){const key=[name,p.sym,p.tf].join('|'),old=locks.get(key),life=P.lifecycle(old,x.plan,x.side,m,now,span);if(life.record){locks.delete(key);locks.set(key,life.record);if(locks.size>180)locks.delete(locks.keys().next().value);}if(life.record&&!life.record.ended){const r=life.record;if(x.side===r.side){x.plan=r.plan;x.held=!life.fresh;fresh[name]=life.fresh;x.why+=(x.held?' · giữ mốc đã khóa':'');}else{x.plan=null;x.why+=' · kế hoạch cũ còn theo dõi, chưa phát mới';}}else{x.plan=null;}}
   const verdict=E.compare(p,a,b),id=JSON.stringify([p.source,p.sym,p.tf,p.side,p.entry,p.sl,p.targets?.[0]]);
   const row={at:now,source:p.source,sym:p.sym,tf:p.tf,original:p,ai:a,review:b,verdict,flow:f};
   const key=[p.source,p.sym,p.tf,p.side].join('|');latest.delete(key);latest.set(key,row);if(latest.size>100)latest.delete(latest.keys().next().value);
   // Same observation clock, same execution assumptions; no pre-signal bars, no order engine.
   const regime={regime:'RANGE'},score=50; // constant study label, not a prediction or probability.
-  const register=(name,x,plan)=>{if(!plan||!x.side)return;const q={...p,side:x.side,id,price:m.price};studies[name].register(q,plan,regime,score,'GOC',now);};
-  if(study){register('GOC',p,p);register('AI',a,a.plan);register('REVIEW',b,b.plan);}
+  const register=(name,x,plan)=>{if(!plan||!x.side)return;const q={...p,side:x.side,id:name==='GOC'?id:JSON.stringify(['R151',name,p.sym,p.tf,x.side,plan.entry,plan.sl,plan.targets]),price:m.price};studies[name].register(q,plan,regime,score,'GOC',now);};
+  if(study)register('GOC',p,p);if(fresh.AI)register('AI',a,a.plan);if(fresh.REVIEW)register('REVIEW',b,b.plan);
   schedule();
-  return {brief:[line('AI',a)+' · '+(a.why||a.reason),line('PB',b)+' · '+(b.why||b.reason),'Tổng hợp: '+verdict].join('\n'),verdict};
+  return {brief:[line('AI',a)+' · '+(a.plan?a.plan.basis:a.why||a.reason),line('PB',b)+' · '+(b.plan?b.plan.basis:b.why||b.reason),'Tổng hợp: '+verdict].join('\n'),verdict,planKeys:[P.key(a),P.key(b)]};
  }
  function stats(){return Object.fromEntries(names.map(n=>{const records=studies[n].serialize(),sources=[...new Set(records.map(x=>x.source))].sort();return [n,{...E.summarize(records),bySource:Object.fromEntries(sources.map(source=>[source,E.summarize(records.filter(x=>x.source===source))]))}];}));}
  function schedule(){if(panel?.open&&!timer)timer=setTimeout(()=>{timer=0;paint()},1000);}
- function paint(){if(!panel?.open||document.hidden)return;const s=stats(),out=panel.querySelector('pre');const lines=['R149 · 3 phương pháp độc lập về logic · dữ liệu thị trường dùng chung','Ghi nhận TP1/SL tương lai · PnL chuẩn hóa R (1R = rủi ro mỗi lệnh), không phải PnL USDT.','Giả định phí/trượt 0,14%; chưa gồm funding. Mẫu thiếu/không rõ không tính thắng thua.',...names.map(n=>{const x=s[n];return n+' · '+x.w+' thắng / '+x.l+' thua · '+(x.n?(100*x.w/x.n).toFixed(1)+'% ('+x.n+' mẫu)':'chưa có mẫu')+' · PnL '+x.net.toFixed(2)+'R · DD '+x.dd.toFixed(2)+'R · theo dõi '+x.active+' · loại '+x.excluded;}),'Lưu '+(storage?'trên thiết bị':'lỗi bộ nhớ')];
+ function paint(){if(!panel?.open||document.hidden)return;const s=stats(),out=panel.querySelector('pre');const lines=['R151 · 3 phương pháp độc lập về logic · dữ liệu thị trường dùng chung','Ghi nhận TP1/SL tương lai · PnL chuẩn hóa R (1R = rủi ro mỗi lệnh), không phải PnL USDT.','Giả định phí/trượt 0,14%; chưa gồm funding. Mẫu thiếu/không rõ không tính thắng thua.',...names.map(n=>{const x=s[n];return n+' · '+x.w+' thắng / '+x.l+' thua · '+(x.n?(100*x.w/x.n).toFixed(1)+'% ('+x.n+' mẫu)':'chưa có mẫu')+' · PnL '+x.net.toFixed(2)+'R · DD '+x.dd.toFixed(2)+'R · theo dõi '+x.active+' · loại '+x.excluded;}),'Lưu '+(storage?'trên thiết bị':'lỗi bộ nhớ')];
   for(const n of names){for(const [source,x] of Object.entries(s[n].bySource))lines.push(n+' / '+source+' · '+x.w+'W/'+x.l+'L · '+x.net.toFixed(2)+'R · '+x.n+' mẫu rõ');}for(const r of [...latest.values()].reverse().slice(0,10))lines.push('────────',r.sym+' '+r.tf+' · '+r.source+' · '+new Date(r.at).toLocaleTimeString(),line('GỐC',{side:r.original.side,plan:r.original}),line('AI',r.ai),r.ai.reason,line('PHẢN BIỆN',r.review),r.review.reason,r.flow?'Footprint Δ '+r.flow.delta.toFixed(1)+'% · stack '+r.flow.buyStack+'/'+r.flow.sellStack:'Footprint thiếu mẫu mới',r.verdict);
   const text=lines.join('\n');if(out.textContent!==text)out.textContent=text;
  }
- function mount(){const host=document.getElementById('vietBrainDockR140')?.querySelector('[data-brain-panels]')||document.getElementById('vr1');if(!host)return;if(panel){if(panel.parentNode!==host)host.append(panel);return;}panel=document.createElement('details');panel.id='vietConsensusR149';const title=document.createElement('summary');title.textContent='R149 · AI / PHẢN BIỆN ĐỘC LẬP / TỔNG HỢP';const out=document.createElement('pre');out.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:380px;overflow:auto;font-size:11px';panel.append(title,out);host.append(panel);panel.addEventListener('toggle',()=>{if(panel.open)paint()});}
+ function mount(){const host=document.getElementById('vietBrainDockR140')?.querySelector('[data-brain-panels]')||document.getElementById('vr1');if(!host)return;if(panel){if(panel.parentNode!==host)host.append(panel);return;}panel=document.createElement('details');panel.id='vietConsensusR149';const title=document.createElement('summary');title.textContent='R151 · KẾ HOẠCH AI / PHẢN BIỆN / TỔNG HỢP';const out=document.createElement('pre');out.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:380px;overflow:auto;font-size:11px';panel.append(title,out);host.append(panel);panel.addEventListener('toggle',()=>{if(panel.open)paint()});}
  function watch(){return [...new Map(Object.values(studies).flatMap(s=>s.serialize().filter(x=>x.state==='WAIT'||x.state==='OPEN').map(x=>[x.sym+'|'+x.tf,{sym:x.sym,tf:x.tf}]))).values()].slice(0,60);}
  window.vietConsensusR149=Object.freeze({publish,observe,watch,stats,health});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
@@ -108,4 +112,4 @@ export function consensusSelfTestR149(){
  if(E.compare({side:1},{side:1,plan:{}},{side:-1,plan:{}})!=='MÂU THUẪN · không ép đồng thuận')throw Error('R149 opposite');
  return true;
 }
-export function applyConsensusR149(html){consensusSelfTestR149();const js='('+consensusBrowserR149.toString()+')('+consensusEngineR149.toString()+','+outcomeEngineR145.toString()+');';new Function(js);return html+'<script id="vietConsensusR149Script">'+js+'</script>';}
+export function applyConsensusR149(html){consensusSelfTestR149();plannerSelfTestR151();const js='('+consensusBrowserR149.toString()+')('+consensusEngineR149.toString()+','+outcomeEngineR145.toString()+','+plannerR151.toString()+');';new Function(js);return html+'<script id="vietConsensusR149Script">'+js+'</script>';}
