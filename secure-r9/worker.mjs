@@ -202,14 +202,14 @@ export default {async fetch(req,env){
   if(await limited(req,env,'bot10-relay'))return json({ok:false,error:'BOT10 relay rate limit'},429);
   return bot10Relay.fetch(req,env);
  }
- if(['/bot10','/bot10/','/bot10/index.html','/bot10/app.mjs','/bot10/scanner.mjs','/bot10/engine.mjs','/bot10/footprint-r1483.mjs','/bot10/telegram-queue-r1491.mjs'].includes(path)){
+ if(['/bot10','/bot10/','/bot10/index.html','/bot10/app.mjs','/bot10/scanner.mjs','/bot10/engine.mjs','/bot10/footprint-r1483.mjs','/bot10/telegram-queue-r1491.mjs','/bot10/live-footprint-r150.mjs'].includes(path)){
   if(!['GET','HEAD'].includes(req.method))return json({ok:false,error:'Method not allowed'},405);
   // Cloudflare auto-trailing-slash redirects index.html to the directory URL.
   // Never rewrite the canonical directory back to index.html (redirect loop).
   if(path==='/bot10/index.html'||path==='/bot10')return res('',307,{'Location':'/bot10/'+url.search,'X-Frame-Options':'SAMEORIGIN'});
   const asset=await env.ASSETS.fetch(req),headers=new Headers(asset.headers);
   headers.set('Cache-Control','no-store, private');headers.set('X-Content-Type-Options','nosniff');headers.set('X-Frame-Options','SAMEORIGIN');headers.set('Referrer-Policy','same-origin');
-  headers.set('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self'; connect-src 'self' https://fapi.binance.com; frame-ancestors 'self'; base-uri 'none'");
+  headers.set('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self'; connect-src 'self' https://fapi.binance.com wss://fstream.binance.com; frame-ancestors 'self'; base-uri 'none'");
   return new Response(asset.body,{status:asset.status,headers});
  }
  if(path==='/bot09/history/status'){

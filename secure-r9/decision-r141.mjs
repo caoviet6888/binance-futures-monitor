@@ -107,15 +107,15 @@ export function decisionBrowser(make,makeGate){
  }
  function evaluateOne(a,now){
   try{const {source,sym}=a;if(!gate.allowed(source))return;if(a.session){evaluateSession(a,now);return;}const lane=[source,sym,a.tf,a.side].join('|');
-   const b=window.vietSuperBrainR138?.snapshot(sym,a.tf,now),flow=window.vietOrderFlowR139?.snapshot(sym,now);
+   const b=window.vietSuperBrainR138?.snapshot(sym,a.tf,now),flow=window.vietOrderFlowR139?.snapshot(sym,now);try{window.vietLiveFootprintR150?.watch(sym,'BRAIN',600000)}catch{}
    const market=window.vietMarketR143,m=market?.ensure(sym,now),fut=window.vietSuperBrainR138?.snapshot(sym,'5m',now)?.futuresCvd;
    if(now-a.now<22000&&(window.vietChartR147?.prepare(sym,a.tf,now)||(!m&&market?.pending(sym)))){gate.put(source,lane,a);return;}
    const r=E.evaluate(a,b,flow),p=b?.profile,c=b?.chart;
    // Shadow evidence only: no change to decision, score, original signal or trade.
    const tape=flow?.flow,foot=tape?.footprint;
    r.footprintBrief=foot&&tape.complete&&now-tape.last<=8000&&now>=tape.last?'FP30s · Δ '+tape.delta.toFixed(1)+'% · POC '+fmt(foot.poc)+' · Stack M/B '+foot.buyStack+'/'+foot.sellStack+(tape.absorption?' · nghi '+(tape.absorption==='BUY_ABSORPTION_CANDIDATE'?'hấp thụ bán':'hấp thụ mua'):'')+' · quan sát':(tape&&now>=tape.last&&now-tape.last<=8000?'FP30s · '+tape.count+' mẫu / '+((tape.spanMs||0)/1000).toFixed(1)+'s · '+(tape.truncated?'giới hạn mẫu':'thiếu thời lượng')+' · không kết luận':'FP30s · chưa có mẫu mới');
-   r.notes.push(r.footprintBrief);
-   try{const consensus=window.vietConsensusR149?.observe(a,flow,now);r.consensusBrief=consensus?.brief||'R149 · chưa đủ dữ liệu thô đồng bộ';r.notes.push(r.consensusBrief);}catch{r.consensusBrief='R149 · chưa phân tích được';}
+   const liveFP=window.vietLiveFootprintR150?.snapshot(sym,now),lf=liveFP?.['30s'];if(liveFP){r.footprintBrief='FP LIVE · '+window.vietLiveFootprintBriefR150(liveFP)+(lf?.complete?' · POC '+fmt(lf.footprint.poc)+' · Stack M/B '+lf.footprint.buyStack+'/'+lf.footprint.sellStack+(lf.absorption?' · nghi hấp thụ '+(lf.absorption==='BUY_ABSORPTION_CANDIDATE'?'bán':'mua'):'')+(lf.divergence?' · giá/Delta trái chiều':''):'');}r.notes.push(r.footprintBrief);
+   try{const consensus=window.vietConsensusR149?.observe(a,lf?.complete?{...flow,flow:lf}:flow,now);r.consensusBrief=consensus?.brief||'R149 · chưa đủ dữ liệu thô đồng bộ';r.notes.push(r.consensusBrief);}catch{r.consensusBrief='R149 · chưa phân tích được';}
    r.chartBrief=chartLine(c,a.tf);r.notes.push(r.chartBrief);
    if(c){r.notes.push('Trendline hai swing (ước lượng): dưới '+fmt(c.lowerLine?.p)+' / trên '+fmt(c.upperLine?.p)+' · Vol nến đóng '+(Number.isFinite(c.volume)?c.volume.toFixed(2)+'x':'—'));if(c.fvg.length)r.notes.push('FVG chưa lấp hết: '+c.fvg.map(z=>(z.dir>0?'tăng ':'giảm ')+fmt(z.low)+'–'+fmt(z.high)).join(' / '));
     if(c.event&&c.event.dir!==a.side){r.notes.push('Cảnh báo biểu đồ: phá swing ngược chiều kịch bản.');if(r.status==='KEEP'||r.status==='ADJUST'){r.status='WAIT';r.revised=null;}}

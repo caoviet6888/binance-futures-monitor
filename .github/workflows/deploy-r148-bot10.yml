@@ -43,6 +43,7 @@ jobs:
           node secure-r9/test-independent-chart-r1481.mjs
           node --input-type=module -e 'import {consensusSelfTestR149} from "./secure-r9/independent-consensus-r149.mjs"; consensusSelfTestR149()'
           node secure-r9/test-footprint-r1492.mjs
+          node secure-r9/test-live-footprint-r150.mjs
       - name: Verify V190 browser interactions before publishing
         run: |
           npm install --prefix /tmp/vr-pc-smoke --no-audit --no-fund playwright@1.51.1
