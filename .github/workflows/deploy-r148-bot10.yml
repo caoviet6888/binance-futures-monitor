@@ -1,9 +1,8 @@
-name: Deploy R148 BOT10 integrated pilot
+name: Restore locked R148 production
 on:
   push:
-    branches: [r148-bot10-pilot]
+    branches: [r148-main-lock]
     paths:
-      - 'secure-r9/**'
       - '.github/workflows/deploy-r148-bot10.yml'
   workflow_dispatch:
 permissions:
@@ -13,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/r148-bot10-pilot'
+    if: github.ref == 'refs/heads/r148-main-lock'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -36,7 +35,7 @@ jobs:
           node secure-r9/test-telegram-4911.mjs
           node secure-r9/test-auto-trade-r1.mjs
           node secure-r9/test-bot10-r148.mjs
-      - name: Publish only new Worker (fail closed until auth configured)
+      - name: Restore original R148 Worker preserving existing secrets
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
