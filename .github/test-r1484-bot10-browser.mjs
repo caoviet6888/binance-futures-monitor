@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';import http from 'node:http';import {createRequire} from 'node:module';
 import worker from '../secure-r9/worker.mjs';
 const {chromium}=createRequire('/tmp/vr-pc-smoke/package.json')('playwright');
+async function waitText(page,selector,expected){await page.locator(selector).filter({hasText:expected}).waitFor({state:'attached',timeout:20000});}
 const origin='https://local.example',password='Smoke-test-only-2026!';
 const env={APP_PASSWORD:password,APP_SESSION_KEY:'a'.repeat(64),AUTH_LIMIT:{limit:async()=>({success:true})},ASSETS:{fetch:async req=>{const p=new URL(req.url).pathname;const path='secure-r9/dist'+(p==='/bot10/'?'/bot10/index.html':p);if(!fs.existsSync(path)||!fs.statSync(path).isFile())return new Response('missing',{status:404});return new Response(fs.readFileSync(path),{headers:{'Content-Type':p.endsWith('.mjs')?'text/javascript; charset=utf-8':'text/html; charset=utf-8'}})}}};
 const login=await worker.fetch(new Request(origin+'/login',{method:'POST',headers:{Origin:origin},body:new URLSearchParams({password})}),env);
@@ -19,10 +20,10 @@ try{
    return route.abort();
   });
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(20000);
-  await page.goto(base+'/bot10/');await page.waitForFunction(()=>document.getElementById('universeStatus').textContent.includes('2 hợp đồng'));
-  await page.waitForFunction(block=>document.getElementById('footprintStatus').textContent.includes(block?'không nạp được':'sẵn sàng'),block);
-  await page.locator('#start').click();await page.waitForFunction(()=>document.getElementById('stats').textContent.includes('ĐANG CHẠY'));
-  await page.locator('#stop').click();await page.waitForFunction(()=>document.getElementById('stats').textContent.includes('ĐÃ DỪNG'));assert.deepEqual(errors,[]);
+  await page.goto(base+'/bot10/');await waitText(page,'#universeStatus','2 hợp đồng');
+  await waitText(page,'#footprintStatus',block?'không nạp được':'sẵn sàng');
+  await page.locator('#start').click();await waitText(page,'#stats','ĐANG CHẠY');
+  await page.locator('#stop').click();await waitText(page,'#stats','ĐÃ DỪNG');assert.deepEqual(errors,[]);
   console.log('PASS BOT10 mobile startup/start/stop; Footprint '+(block?'404 isolated':'authenticated module loaded'));await context.close();
  }
 }finally{await browser.close();await new Promise(r=>server.close(r));}
