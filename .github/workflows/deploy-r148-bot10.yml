@@ -1,4 +1,4 @@
-name: Deploy R151 isolated development
+name: R156.1 MOBILE locked - CI only
 on:
   push:
     branches: [r148-bot10-pilot]
@@ -53,7 +53,9 @@ jobs:
           if [ -z "$PC_CHROME" ]; then /tmp/vr-pc-smoke/node_modules/.bin/playwright install chromium; fi
           timeout 120s node .github/test-r1481-chart-browser.mjs
           timeout 100s node .github/test-r1484-bot10-browser.mjs
-      - name: Publish only new Worker (fail closed until auth configured)
+      # R156.1 frozen: never publish from this branch. Future releases require an isolated target.
+      - name: Publish only new Worker (disabled for R156.1 lock)
+        if: ${{ false }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -66,6 +68,7 @@ jobs:
           fi
           npx --yes wrangler@4.162.0 deploy --config secure-r9/wrangler.jsonc --keep-vars
       - name: Report missing Worker secret names (never read values)
+        if: ${{ false }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -74,6 +77,7 @@ jobs:
           set -euo pipefail
           npx --yes wrangler@4.162.0 secret list --config secure-r9/wrangler.jsonc --format json | node -e 'const a=JSON.parse(require("fs").readFileSync(0,"utf8"));const needed=["APP_PASSWORD","APP_SESSION_KEY","BOT07_RELAY_KEY","BOT07_TELEGRAM_TOKEN","BOT07_TELEGRAM_CHAT_ID","BOT09_RELAY_KEY","BOT09_TELEGRAM_TOKEN","BOT09_TELEGRAM_CHAT_ID","BOT10_RELAY_KEY","BOT10_TELEGRAM_TOKEN","BOT10_TELEGRAM_CHAT_ID","BRAIN_RELAY_KEY","BRAIN_TELEGRAM_TOKEN","BRAIN_TELEGRAM_CHAT_ID"];const missing=needed.filter(n=>!a.some(x=>x.name===n&&x.type==="secret_text"));if(missing.length){console.log("::warning::Worker published; configure missing names in Cloudflare dashboard: "+missing.join(", "));}else{console.log("All required BOT07/BOT09 and login secret names are present.")}'
       - name: Verify protected public entry point
+        if: ${{ false }}
         shell: bash
         run: |
           set -euo pipefail
