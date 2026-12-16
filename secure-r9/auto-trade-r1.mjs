@@ -25,7 +25,7 @@ export function lockedPlanR18(prev,e,x,price,ok,now,why,step,quoteOK=ok){
  const tf=prev?.tf||e?.tf||'',span=Number(tf.slice(0,-1))*({m:60000,h:3600000,d:86400000}[tf.slice(-1)]||0);
  const pendingOK=p=>p&&Number.isFinite(p.readAt)&&now>=p.readAt&&span>0&&now-p.readAt<=2*span+30000;
  const observeEntry=r=>{if(!r||r.state===Z||!quoteOK||!Number.isFinite(price)||price<=0)return r;const distance=r.side*(price-r.entry),tol=Math.max(r.entry*1e-8,.02*r.atr),phase=distance < -tol?'XUYÊN ENTRY':Math.abs(distance)<=tol?'CHẠM ENTRY':r.entrySeenR1513?'HỒI QUA ENTRY':'CHỜ ENTRY';const seen=r.entrySeenR1513||((phase==='XUYÊN ENTRY'||phase==='CHẠM ENTRY')?now:0);return {...r,entrySeenR1513:seen,entryPhaseR1513:phase,entryThroughR1513:r.entryThroughR1513||(phase==='XUYÊN ENTRY'?now:0),touched:r.touched||!!seen};};
- const retire=(r)=>{if(!r||r.state===Z)return r;r=observeEntry(r);const crossed=quoteOK&&Number.isFinite(price)&&price>0&&(r.side*(price-r.sl)<=0?'SL':r.side*(r.tp1-price)<=0?'TP1':null);const expired=span>0&&Number.isFinite(r.confirmedAtR1473||r.firstAt)&&now-(r.confirmedAtR1473||r.firstAt)>=24*span;return crossed||expired?{...r,state:Z,why:crossed?(r.touched?'Đã quan sát tới/xuyên Entry rồi tới/vượt '+crossed+' (không xác nhận khớp lệnh)':'Giá vượt '+crossed+' trước khi xác minh chạm Entry'):'Quá 24 nến chưa tái xác nhận',invalidAtR18:now,invalidClosedR18:x?.closedAt,pending:null}:r;};
+ const retire=(r)=>{if(!r||r.state===Z)return r;r=observeEntry(r);const crossed=quoteOK&&Number.isFinite(price)&&price>0&&(r.side*(price-r.sl)<=0?'SL':r.side*(r.tp1-price)<=0?'TP1':null);const expired=span>0&&Number.isFinite(r.confirmedAtR1473||r.firstAt)&&now-(r.confirmedAtR1473||r.firstAt)>=5*span;return crossed||expired?{...r,state:Z,why:crossed?(r.touched?'Đã quan sát tới/xuyên Entry rồi tới/vượt '+crossed+' (không xác nhận khớp lệnh)':'Giá vượt '+crossed+' trước khi xác minh chạm Entry'):'Quá 5 nến chưa tái xác nhận',invalidAtR18:now,invalidClosedR18:x?.closedAt,pending:null}:r;};
  const valid=!!(ok&&e&&x&&[e.entry,e.tp1,e.sl,e.netRR,x.atr,price].every(v=>Number.isFinite(v)&&v>0)&&[1,-1].includes(e.side)&&e.netRR>=1.5&&e.side*(e.tp1-e.entry)>0&&e.side*(e.entry-e.sl)>0&&e.side*(e.tp1-price)>0&&e.side*(price-e.sl)>0);
  const sameZone=(old,cur)=>{
   const tol=.15*Math.max(old.atr||0,x?.atr||0);
@@ -34,36 +34,38 @@ export function lockedPlanR18(prev,e,x,price,ok,now,why,step,quoteOK=ok){
   if(![...a,...b].every(Number.isFinite)||a[0]>a[1]||b[0]>b[1])return false;
   return Math.max(a[0],b[0])-Math.min(a[1],b[1])<=tol;
  };
- const sameCandidate=(old,cur)=>old&&old.side===cur.side&&old.source===(cur.sourceR115||'—')&&['entry','tp1','sl'].every(k=>Number.isFinite(old[k])&&Number.isFinite(cur[k])&&Math.abs(old[k]-cur[k])<=.15*Math.max(old.atr||0,x.atr));
+ const sameCandidate=(old,cur)=>!!(old&&cur&&old.side===cur.side&&['entry','sl'].every(k=>Number.isFinite(old[k])&&Number.isFinite(cur[k])&&Math.abs(old[k]-cur[k])<=.35*Math.max(old.atr||0,x.atr)));
+ const pendingOf=(cur,extra={})=>({entry:cur.entry,tp1:cur.tp1,sl:cur.sl,side:cur.side,source:cur.sourceR115||'—',atr:x.atr,readAt:x.at,closedAt:x.closedAt,...extra});
+ const confirmed=p=>p&&sameCandidate(p,e)&&Number.isFinite(x.at)&&x.at>p.readAt&&Number.isFinite(x.closedAt)&&Number.isFinite(p.closedAt)&&x.closedAt>p.closedAt;
  // Old snapshots are never sent as additional paper orders. Keep a bounded observation history.
  const archive=(prev?.archiveR1473||[]).slice(0,4).map(z=>{
   const checked=retire(z);if(!ok||checked.state===Z)return checked;
   const v=step(checked,null,x,price,ok,now,why);
   return v?.state===Z?{...z,state:Z,why:v.why,endedAt:now,touched:v.touched}:{...z,touched:v?.touched||z.touched,lastAt:now};
  });
- const make=(next,prior,extra)=>({...observeEntry(next),lifeR18:String(now)+'-'+String(x.closedAt),planR18:{...e,entry:next.entry,sl:next.sl,tp1:next.tp1,tp2:next.tp2,tp3:next.tp3},invalidAtR18:0,invalidClosedR18:null,zoneHeldR19:false,lockedReadAtR1473:x.at,confirmedAtR1473:now,archiveR1473:extra,prior});
+ const make=(next,prior,extra)=>({...observeEntry(next),lifeR18:String(now)+'-'+String(x.closedAt),planR18:{...e,entry:next.entry,sl:next.sl,tp1:next.tp1,tp2:next.tp2,tp3:next.tp3},invalidAtR18:0,invalidClosedR18:null,zoneHeldR19:false,lockedReadAtR1473:x.at,confirmedAtR1473:now,confirmedClosedR152:x.closedAt,archiveR1473:extra,prior});
  if(!prev){const first=step(null,e,x,price,ok,now,why);return first?make(first,null,[]):null;}
  const checked=retire(prev);
  let r=step(checked,null,x,price,ok,now,why)||checked;
  r={...r,archiveR1473:archive};
  if(r.state!==Z){
   if(!ok)return {...r,state:'CHỜ DỮ LIỆU MỚI',pending:pendingOK(prev.pending)?prev.pending:null};
-  const base={...r,state:A,lastAt:now,confirmedAtR1473:valid&&sameZone(r,e)?now:(prev.confirmedAtR1473||prev.firstAt),why:'',pending:null};
-  if(!valid)return {...base,why:'Kịch bản cũ còn trong biên · chưa có ứng viên mới'};
-  if(sameZone(r,e))return {...base,why:'Cùng vùng Entry · giữ mốc đã khóa'};
+  const base={...r,state:A,lastAt:now,confirmedAtR1473:valid&&sameZone(r,e)&&x.closedAt>(prev.confirmedClosedR152??prev.closedAt)?now:(prev.confirmedAtR1473||prev.firstAt),confirmedClosedR152:valid&&sameZone(r,e)&&x.closedAt>(prev.confirmedClosedR152??prev.closedAt)?x.closedAt:(prev.confirmedClosedR152??prev.closedAt),why:'',pending:null};
+  if(!valid)return {...base,pending:pendingOK(prev.pending)?prev.pending:null,why:'Kịch bản cũ còn trong biên · tiếp tục quét ứng viên'};
+  if(sameZone(r,e))return {...base,pending:pendingOK(prev.pending)?prev.pending:null,why:'Cùng vùng Entry · giữ mốc đã khóa'};
   // A genuinely distinct zone may replace a still-valid primary; never require its TP/SL to be hit.
   // A return to a still-valid archived zone is not a new scenario.
   if(archive.some(z=>z.state!==Z&&sameZone(z,e)))return {...base,why:'Vùng đã ghi nhận trong lịch sử · không phát trùng'};
   const oldPending=pendingOK(prev.pending)?prev.pending:null,readAt=Number(x.at),newRead=Number.isFinite(readAt)&&readAt>(prev.lockedReadAtR1473||prev.firstAt||0);
-  if(!newRead)return {...base,why:'Vùng khác · chờ biểu đồ mới'};
-  if(oldPending&&sameCandidate(oldPending,e)&&readAt>oldPending.readAt&&Number.isFinite(x.closedAt)&&Number.isFinite(oldPending.closedAt)&&x.closedAt>oldPending.closedAt){
+  if(!newRead)return {...base,pending:oldPending,why:'Vùng khác · chờ biểu đồ mới'};
+  if(confirmed(oldPending)){
    const next=step(null,e,x,price,ok,now,why);
    if(next&&next.state===A){
     const prior={entry:r.entry,tp1:r.tp1,tp2:r.tp2,tp3:r.tp3,sl:r.sl,netRR:r.netRR,side:r.side,tf:r.tf,source:r.source,atr:r.atr,fromLow:r.fromLow,fromHigh:r.fromHigh,closedAt:r.closedAt,firstAt:r.firstAt,lastAt:r.lastAt,touched:r.touched,state:'ĐÃ THAY THẾ',why:'Vùng mới qua hai nến đóng khác nhau · vùng cũ còn trong biên',lifeR18:r.lifeR18};
     return make(next,prior,[{...prior,state:'THEO DÕI VÙNG CŨ',why:'Không còn là kịch bản chính',lastAt:now},...archive].slice(0,4));
    }
   }
-  const pending=oldPending&&sameCandidate(oldPending,e)&&Number.isFinite(oldPending.closedAt)?oldPending:{entry:e.entry,tp1:e.tp1,sl:e.sl,side:e.side,source:e.sourceR115||'—',atr:x.atr,readAt,closedAt:x.closedAt};
+  const pending=oldPending&&sameCandidate(oldPending,e)&&Number.isFinite(oldPending.closedAt)?oldPending:pendingOf(e);
   return {...base,pending,why:'Có cấu trúc mới · chờ nến đóng khác; giữ Entry cũ'};
  }
  if(!r.invalidAtR18)r={...r,invalidAtR18:now,invalidClosedR18:x?.closedAt};
@@ -76,12 +78,14 @@ export function lockedPlanR18(prev,e,x,price,ok,now,why,step,quoteOK=ok){
   if(p?.rearmR1513===pivot&&sameCandidate(p,e)&&x.closedAt>p.closedAt&&x.at>p.readAt){const next=step(null,e,x,price,ok,now,why);if(next?.state===A)return make(next,{...r,why:'Cấu trúc mới sau khi kịch bản cũ hết hiệu lực · hai nến đóng'},archive);}
   return {...r,zoneHeldR19:false,pending:p?.rearmR1513===pivot&&sameCandidate(p,e)?p:{entry:e.entry,sl:e.sl,tp1:e.tp1,side:e.side,source:e.sourceR115||'—',atr:x.atr,readAt:x.at,closedAt:x.closedAt,rearmR1513:pivot}};
  }
- // Preserve same-zone retirement and distinct closed-candle confirmation after invalidation.
- if(!ok)return {...r,pending:pendingOK(r.pending)?r.pending:null};
- const base=prev.state===Z?{...r,pending:pendingOK(prev.pending)?prev.pending:null}:r,next=step(base,e,x,price,ok,now,why);
- if(!next)return null;
- if(next.firstAt!==base.firstAt)return make(next,next.prior,archive);
- return {...next,archiveR1473:archive};
+ // Preserve a distinct candidate through missing reads, but never publish from stale data.
+ const p=pendingOK(prev.pending)?prev.pending:null;
+ if(!valid)return {...r,pending:p};
+ if(confirmed(p)){
+  const next=step(null,e,x,price,ok,now,why);
+  if(next?.state===A)return make(next,{...r,pending:null},[{...r,pending:null,archiveR1473:undefined,prior:undefined},...archive].slice(0,4));
+ }
+ return {...r,pending:p&&sameCandidate(p,e)?p:pendingOf(e),zoneHeldR19:false};
 }
 export function paperEngineR1(saved={},notify=tradeTelegramEventR14){
  const sources=['bot07','bot10'],frames=['1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d'];
@@ -386,12 +390,12 @@ export function applyAutoTradeR1(html){
  one('function bot07StableMemoryR117(st,entries,now){',lockedPlanR18.toString().replace(/^function /,'function ')+
  '\nconst bot07LocksR18=(()=>{try{return new Map(JSON.parse(localStorage.getItem("vrBot07LockedR18.v1")||"[]"))}catch{return new Map()}})();\nwindow.vietBot07LifeR1512=(sym,tf,side,id,now=Date.now())=>{const r=bot07LocksR18.get(sym+"|"+tf+"|"+side);return !!(r&&r.lifeR18===id&&r.state==="ĐANG ĐƯỢC BỘ LỌC XÁC NHẬN"&&now>=r.lastAt&&now-r.lastAt<=20000&&window.b07Allowed1320?.(side,tf,sym));};\nfunction bot07StableMemoryR117(st,entries,now){');
  one('let r=bot07StepR119(mem.get(key),e,x,st.priceLive?.price,liveOK,now,side===1?x?.whyR115?.long:x?.whyR115?.short);if(r)r=tgLifeR9.sync07(sym,tf,side,r,e,x,now);',
- 'const old=mem.get(key)||bot07LocksR18.get(key);const q=st.priceLive,quoteOK=!!(q?.sym===sym&&Number.isFinite(q.price)&&q.price>0&&Number.isFinite(q.at)&&q.at<=now+1000&&now-q.at<=20000);let r=lockedPlanR18(old,e,x,q?.price,liveOK&&quoteOK,now,side===1?x?.whyR115?.long:x?.whyR115?.short,bot07StepR119,quoteOK);if(r){if(r.state==="HẾT HIỆU LỰC")tgLifeR9.retire07(sym,tf,side,r,now);bot07LocksR18.set(key,r);const sig=z=>JSON.stringify(z&&[z.lifeR18,z.state,z.touched,z.invalidAtR18,z.pending?.readAt,z.pending?.closedAt,z.entrySeenR1513,z.entryPhaseR1513,z.entryThroughR1513,Math.floor((z.confirmedAtR1473||0)/60000),z.zoneHeldR19,z.archiveR1473?.map(a=>[a.lifeR18,a.state])]);if(sig(old)!==sig(r))try{localStorage.setItem("vrBot07LockedR18.v1",JSON.stringify([...bot07LocksR18].slice(-150)))}catch{}}');
+ 'const old=mem.get(key)||bot07LocksR18.get(key);const q=st.priceLive,quoteOK=!!(q?.sym===sym&&Number.isFinite(q.price)&&q.price>0&&Number.isFinite(q.at)&&q.at<=now+1000&&now-q.at<=20000);let r=lockedPlanR18(old,e,x,q?.price,liveOK&&quoteOK,now,side===1?x?.whyR115?.long:x?.whyR115?.short,bot07StepR119,quoteOK);if(r){if(r.state==="HẾT HIỆU LỰC")tgLifeR9.retire07(sym,tf,side,r,now);bot07LocksR18.set(key,r);const sig=z=>JSON.stringify(z&&[z.lifeR18,z.state,z.touched,z.invalidAtR18,z.pending?.readAt,z.pending?.closedAt,z.entrySeenR1513,z.entryPhaseR1513,z.entryThroughR1513,Math.floor((z.confirmedAtR1473||0)/60000),z.confirmedClosedR152,z.zoneHeldR19,z.archiveR1473?.map(a=>[a.lifeR18,a.state])]);if(sig(old)!==sig(r))try{localStorage.setItem("vrBot07LockedR18.v1",JSON.stringify([...bot07LocksR18].slice(-150)))}catch{}}');
  one('activeEntriesR119=entries.filter(e=>bot07EligibleSyncR119(stableRowsR119,e,st.zones.get(e.tf)))',
  'activeEntriesR119=stableRowsR119.flatMap(({tf,side,r})=>{const x=st.zones.get(tf),p=r.planR18;if(!p||r.state!=="ĐANG ĐƯỢC BỘ LỌC XÁC NHẬN"||!bot07Fresh13(x,tf,now,st.p.symbol.value))return [];const e=entries.find(z=>z.tf===tf&&z.side===side),same=e&&["entry","tp1","sl"].every(k=>e[k]===p[k]);let status=same?e.status:"CHỜ ENTRY · giữ kế hoạch đã khóa";if(!same&&p.from&&st.priceLive)try{status=bot07React12(p,x,st.priceLive,st.prevLive12,now,true)}catch{}if(r.entrySeenR1513&&!status.startsWith("PHẢN ỨNG NẾN ĐÓNG"))status=(r.entryPhaseR1513||"CHẠM ENTRY")+" · chờ phản ứng nến / VOL / CVD · không xác nhận khớp";return [{...p,status,lifeR18:r.lifeR18,priorWhyR19:r.prior?.why||""}]})');
  // R147.3: expose creation, validation and a distinct candidate without changing the price engine.
  one("return 'Ghi nhớ '+(side===1?'LONG':'SHORT')+' · '+r.state","return 'Ghi nhớ '+(side===1?'LONG':'SHORT')+' · '+r.state+(Number.isFinite(r.firstAt)?' · tạo '+new Date(r.firstAt).toLocaleString():'')+(Number.isFinite(r.lastAt)?' · kiểm tra '+new Date(r.lastAt).toLocaleTimeString():'')+(r.pending?' · ứng viên mới '+f(r.pending.entry)+' (chờ đọc lại)':'')"); 
- one("return rows.filter(z=>z.r.prior).map(({tf,side,r})=>{const p=r.prior;","return rows.flatMap(z=>{const a=z.r.archiveR1473||[];return a.length?a.map(p=>({...z,r:{prior:p}})):z.r.prior?[z]:[]}).map(({tf,side,r})=>{const p=r.prior;");
+ one("return rows.filter(z=>z.r.prior).map(({tf,side,r})=>{const p=r.prior;","return rows.flatMap(z=>{const a=z.r.archiveR1473||[];return [...(z.r.state==='HẾT HIỆU LỰC'?[{...z,r:{prior:z.r}}]:[]),...(a.length?a.map(p=>({...z,r:{prior:p}})):z.r.prior?[z]:[])]}).map(({tf,side,r})=>{const p=r.prior;");
  // Only BOT07 uses the new identity. MAIN07 and other destinations retain the original lifecycle.
  one('const broke=side*(price-level(r.from,r.entry))<-.15*r.atr;',
  'const broke=scope!=="bot07"&&side*(price-level(r.from,r.entry))<-.15*r.atr;if(scope==="bot07"&&r.id&&/^\\d+-\\d+$/.test(r.id))continue;');

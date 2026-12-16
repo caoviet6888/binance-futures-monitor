@@ -1,7 +1,7 @@
 // Closed historical swings and role reversals. No projected prices or fabricated targets.
 export function rebuildBandR1514(q,x,price,t){
  if(!q||!x||!Number.isFinite(price)||price<=0||!(x.atr>0)||!(x.span12>0)||!Number.isFinite(x.closedAt))return q;
- const a=x.atr,rows=x.recoveryRows1514||[],pivots=[];
+ const a=x.atr,rows=(x.recoveryRows1514||[]).filter(r=>Number.isFinite(r[6])&&r[6]<=x.closedAt),pivots=[];
  if(rows.length>=20)for(let i=5;i<rows.length-5;i++)for(const side of [1,-1]){
   const k=side===1?3:2,v=rows[i][k],near=rows.slice(i-5,i+6).filter((_,j)=>j!==5);
   if(!Number.isFinite(v)||v<=0||!near.every(r=>side*(r[k]-v)>0))continue;
@@ -23,7 +23,7 @@ export function rebuildBandR1514(q,x,price,t){
    if(flip>=0&&!after.slice(flip+1).some(r=>p.side*(r[4]-p.v)>.15*a))add(-p.side,p.v,after[flip][6],'ĐỔI VAI SAU RETEST',2);
   }
  }
- const choose=(key,list,side)=>{q[list]=q[list].filter(z=>side*(price-z.level)>=0).sort((u,v)=>side*(v.level-u.level)||v.touches-u.touches);if(!q[key]||side*(price-q[key].level)<0)q[key]=q[list][0]||null;};
+ const choose=(key,list,side)=>{q[list]=q[list].filter(z=>side*(price-z.level)>=0).sort((u,v)=>side*(v.level-u.level)||v.touches-u.touches);if(!q[key]||side*(price-q[key].level)<0||q[list][0]&&side*(q[list][0].level-q[key].level)>.15*a)q[key]=q[list][0]||null;};
  choose('support','supports',1);choose('resistance','resistances',-1);
  const S=q.support,R=q.resistance;q.overlap=!!(S&&R&&S.high>=R.low);q.inside=!!(S&&R&&!q.overlap&&price>=S.low&&price<=R.high);q.pos=q.inside?100*(price-S.level)/(R.level-S.level):null;
  q.status=q.inside?'HT '+S.kind+' / KC '+R.kind:q.overlap?'VÙNG CHỒNG LẤN':'THIẾU BIÊN HỢP LỆ · tiếp tục tìm swing lịch sử';

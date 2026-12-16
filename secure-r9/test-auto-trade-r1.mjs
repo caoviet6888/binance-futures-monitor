@@ -79,13 +79,13 @@ l18=api18.lock(l18,next18,{...x18,at:n+15000},46700,true,n+15000,'',api18.step);
 l18=api18.lock(l18,next18,{...x18,at:n+314000,closedAt:x18.closedAt+300000},46700,true,n+314000,'',api18.step);assert.equal(l18.entry,46600);assert.notEqual(l18.lifeR18,id18);
 assert(api18.life.candidate('bot07','BTCUSDT',{...l18.planR18,lifeR18:l18.lifeR18},{...x18,at:n+314000,closedAt:x18.closedAt+300000},'plan',n+314000));
 console.log('R1.8 immutable plan, A/B alternation, Telegram identity, TP-only changes, legacy migration and explicit replacement passed');
- // R147.3 replay: a confirmed H1 plan is 15 hours old, still within its own price bounds.
+ // R147.3 replay: a confirmed H1 plan is 3 hours old, still within its own price bounds.
  const oldH={tf:'1h',side:1,entry:44000,sl:43500,tp1:46000,netRR:3,sourceR115:'HT XA',from:{low:43950,high:44050}};
  const newH={...oldH,entry:44800,sl:44400,tp1:46500,from:{low:44750,high:44850},sourceR115:'TREND CẤU TRÚC'};
- const oldX={atr:200,at:n,closedAt:3599999,price:45000},lateH1473=n+15*3600000;
+ const oldX={atr:200,at:n,closedAt:3599999,price:45000},lateH1473=n+3*3600000;
  let h3=api18.lock(null,oldH,oldX,45000,true,n,'',api18.step),hId=h3.lifeR18;
  const hMsg=api18.life.candidate('bot07','ETHUSDT',{...h3.planR18,lifeR18:hId},oldX,'plan',n);assert(hMsg);api18.life.ack(hMsg.id);
- const newX={...oldX,at:lateH1473,closedAt:oldX.closedAt+15*3600000};
+ const newX={...oldX,at:lateH1473,closedAt:oldX.closedAt+3*3600000};
  h3=api18.lock(h3,newH,newX,45000,true,lateH1473,'',api18.step);assert.equal(h3.lifeR18,hId);assert.equal(h3.state,'ĐANG ĐƯỢC BỘ LỌC XÁC NHẬN');assert.equal(h3.pending.entry,44800);
  h3=api18.lock(h3,newH,newX,45000,true,lateH1473+1,'',api18.step);assert.equal(h3.lifeR18,hId);
  h3=api18.lock(h3,newH,{...newX,at:lateH1473+1000},45000,true,lateH1473+1000,'',api18.step);assert.equal(h3.entry,44000);assert.equal(h3.lifeR18,hId);
@@ -93,7 +93,7 @@ console.log('R1.8 immutable plan, A/B alternation, Telegram identity, TP-only ch
  const hNew=api18.life.candidate('bot07','ETHUSDT',{...h3.planR18,lifeR18:h3.lifeR18,priorWhyR19:h3.prior.why},nextX1501,'plan',nextX1501.at);assert(hNew);api18.life.ack(hNew.id);
  assert.equal(api18.life.candidate('bot07','ETHUSDT',{...h3.planR18,lifeR18:h3.lifeR18},nextX1501,'plan',nextX1501.at+1000),null);
  const newId=h3.lifeR18;h3=api18.lock(h3,oldH,{...nextX1501,at:nextX1501.at+1000},45000,true,nextX1501.at+1000,'',api18.step);assert.equal(h3.lifeR18,newId);assert.equal(h3.pending,null);
- console.log('R147.3 H1 15-hour active setup: distinct closed-candle replacement, same-read rejection, archived zone and Telegram dedupe passed');
+ console.log('R147.3 H1 3-hour active setup: distinct closed-candle replacement, same-read rejection, archived zone and Telegram dedupe passed');
 
 
 const eth19={tf:'3m',side:1,entry:1461.192,tp1:1470.436,tp2:1473.54,tp3:1474.47,sl:1460.101,netRR:2.29,sourceR115:'HT XA',from:{low:1460.865,high:1461.52}};
@@ -183,3 +183,17 @@ for(const side of [1,-1]){
 console.log('R151.3 observed entry penetration and fresh same-area pivot rearm passed');
 
 assert(recoverySelfTestR1514());assert(h.includes('rebuildBandR1514(q,x,price,t)'));assert(h.includes('recoveryRows1514:c.slice(-250)'));console.log('R151.4 confirmed swing recovery and terminal UI cleanup passed');
+
+// R152: do not reset the candidate on temporary missing reads, tolerate target drift,
+// and expire an unconfirmed plan after five candles. Mirror long and short.
+for(const side of [1,-1])for(const [tf,span] of [['3m',180000],['15m',900000],['1h',3600000],['4h',14400000]]){
+ const t=1800000000000,x={atr:1,at:t,closedAt:t-1,price:100+side*5};
+ const p={tf,side,entry:100,sl:100-side*2,tp1:100+side*10,netRR:4,sourceR115:'A',from:{low:99.5,high:100.5}};
+ const q={...p,entry:100+side*3,sl:100+side,tp1:100+side*12,sourceR115:'B',from:{low:100+side*3-.5,high:100+side*3+.5}};
+ const lock=(r,e,z,price=x.price,ok=true,now=z.at)=>api18.lock(r,e,z,price,ok,now,'',api18.step,true);
+ let r=lock(null,p,x),id=r.lifeR18;r=lock(r,q,{...x,at:t+1000});assert(r.pending);
+ r=lock(r,null,{...x,at:t+2000});assert(r.pending);assert.equal(r.lifeR18,id);
+ r=lock(r,{...q,tp1:q.tp1+side*.6},{...x,at:t+span,closedAt:x.closedAt+span});assert.notEqual(r.lifeR18,id);
+ r=lock(null,p,x);r=lock(r,null,{...x,at:t+5*span});assert.equal(r.state,'HẾT HIỆU LỰC');
+}
+console.log('R152 pending survives missing scans, moving TP, 5-candle expiry, LONG/SHORT M3/M15/H1/H4 passed');
