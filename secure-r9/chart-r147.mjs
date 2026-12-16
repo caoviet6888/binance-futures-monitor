@@ -33,7 +33,7 @@ export function independentBrainWorkerR1471(makeBrain,makeFlow,makeMarket,market
   try{const x=await get('/fapi/v1/depth?symbol='+p+'&limit=20'),at=Date.now();
    const book=[...(x.bids||[]).map(z=>({p:+z[0],b:+z[0]*+z[1],s:0})),...(x.asks||[]).map(z=>({p:+z[0],b:0,s:+z[0]*+z[1]}))];F.update(s,book,at);
    const a=await get('/fapi/v1/aggTrades?symbol='+p+'&limit=500'),t=Date.now();
-   if(Array.isArray(a)){const rows=a.map(z=>({t:+z.T,p:+z.p,b:z.m?0:+z.p*+z.q,s:z.m?+z.p*+z.q:0}));s.flow=F.tape(rows,t,false);s.flowAt=t;}
+   if(Array.isArray(a)){const rows=a.map(z=>({t:+z.T,p:+z.p,b:z.m?0:+z.p*+z.q,s:z.m?+z.p*+z.q:0}));s.flow=F.tape(rows,t,a.length>=500&&Math.min(...rows.map(z=>z.t))>t-30000);s.flowAt=t;}
    const v=F.read(s,t);if(v)postMessage({kind:'flow',sym,v,at:t});
   }catch{errors++;}
  }

@@ -33,7 +33,16 @@ export function orderFlowEngine(){
   const span=last.t-first.t,complete=!partial&&span>=20000&&now-last.t<=5000;
   // Heuristic only: strong aggression with limited/opposing price progress, never proof of hidden liquidity.
   const absorption=complete&&sorted.length>=30&&Math.abs(delta)>=25&&Math.abs(move)<=.08?(delta>0?'SELL_ABSORPTION_CANDIDATE':'BUY_ABSORPTION_CANDIDATE'):null;
-  return {at:now,last:last.t,price:last.p,delta,move,complete,count:sorted.length,absorption,width,levels:[...levels.values()].sort((a,b)=>(b.b+b.s)-(a.b+a.s)).slice(0,8).sort((a,b)=>b.price-a.price)};
+  // R148.3: rolling 30s executed notional, same-price bins; not a candle footprint.
+  const ranked=[...levels.entries()].sort((a,b)=>a[0]-b[0]),poc=ranked.slice().sort((a,b)=>(b[1].b+b[1].s)-(a[1].b+a[1].s))[0]?.[1]?.price??null;
+  let buyStack=0,sellStack=0,run=0,prev=null,dir=0;
+  for(const [k,v] of ranked){
+   const side=v.b+v.s>=total*.01?(v.s>0&&v.b>=3*v.s?1:v.b>0&&v.s>=3*v.b?-1:0):0;
+   run=side&&side===dir&&k===prev+1?run+1:side?1:0;dir=side;prev=k;
+   if(side===1)buyStack=Math.max(buyStack,run);if(side===-1)sellStack=Math.max(sellStack,run);
+  }
+  const footprint={poc,buy,sell,buyStack:complete?buyStack:null,sellStack:complete?sellStack:null,quality:complete?'SAMPLE_OK':'PARTIAL'};
+  return {footprint,at:now,last:last.t,price:last.p,delta,move,complete,count:sorted.length,absorption,width,levels:[...levels.values()].sort((a,b)=>(b.b+b.s)-(a.b+a.s)).slice(0,8).sort((a,b)=>b.price-a.price)};
  }
  function read(s,now){
   const fresh=s.prev&&now-s.at<=5000&&now>=s.at;
@@ -60,6 +69,7 @@ export function orderFlowBrowser(make){
   const sig=keys.join(';');if(sel.dataset.sig!==sig){sel.dataset.sig=sig;sel.replaceChildren();for(const k of keys){const o=document.createElement('option');o.value=k;o.textContent=k.replace('|',' · ');sel.append(o);}if(keys.includes(selected))sel.value=selected;else selected=sel.value;}
   const v=snapshot(selected,now);if(!v){pre.textContent='Chưa có mẫu độc lập. Chờ SUPER BRAIN nhận kịch bản mới.';heat.replaceChildren();return;}
   const f=v.flow,lines=['OFI BBO (30s): '+fmt(v.ofi,1)+'% · '+v.events+' mẫu thay đổi','Spread: '+fmt(v.spread,4)+'% · '+(v.bookAt?'BOOK LIVE':'BOOK thiếu/cũ'),'Footprint 30s: '+(f?f.count+' giao dịch · '+(f.complete?'đủ mẫu':'mẫu chưa đủ'):'—'),'Taker Δ '+fmt(f?.delta,1)+'% · Giá Δ '+fmt(f?.move,3)+'%','Hấp thụ nghi vấn: '+(f?.absorption||'—'),'Vùng giá | mua / bán đã khớp (USDT)'];
+  const fp=f?.footprint;if(fp)lines.splice(5,0,'POC mẫu '+fmt(fp.poc,5)+' · Stack M/B '+(fp.buyStack??'—')+'/'+(fp.sellStack??'—')+' · '+fp.quality);
   for(const r of f?.levels||[])lines.push(Number(r.price.toPrecision(7))+' | '+cash(r.b)+' / '+cash(r.s));
   const content=lines.join('\n');if(pre.textContent!==content)pre.textContent=content;
   const stamp=selected+'|'+v.times.join(',');if(heat.dataset.sig===stamp)return;heat.dataset.sig=stamp;heat.replaceChildren();
@@ -80,6 +90,10 @@ export function orderFlowSelfTest(){
  if(!E.update(s,b(1),11000)||E.read(s,11000).ofi!==null)throw Error('R139 gap reset');
  const trades=Array.from({length:31},(_,i)=>({t:20000+i*900,p:100,b:100,s:0}));const f=E.tape(trades,48000,false);
  if(!f.complete||f.delta!==100||f.absorption!=='SELL_ABSORPTION_CANDIDATE'||E.tape(trades,48000,true).absorption!==null)throw Error('R139 tape fixture');
+ if(f.footprint.poc!==100||f.footprint.buy!==3100||f.footprint.sell!==0||E.tape(trades,48000,true).footprint.buyStack!==null)throw Error('R148.3 footprint quality');
+ const mix=Array.from({length:60},(_,i)=>({t:20000+i*450,p:100+(i%3)*.02,b:i%2?400:0,s:i%2?0:100}));
+ // Last-price anchored bucket widths can move slightly; require at least three consecutive buckets in this fixture.
+ const stack=E.tape(mix,47000,false);if(!stack.complete||stack.footprint.buyStack!==3||stack.footprint.sellStack!==0)throw Error('R148.3 stack fixture');
  const old=E.book(b(2)),next=E.book([{p:99,b:198,s:0},{p:100,b:0,s:200}]);if(E.increment(old,next).v>=0)throw Error('R139 quote movement fixture');
  return true;
 }

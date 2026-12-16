@@ -36,6 +36,7 @@ jobs:
           node secure-r9/test-telegram-4911.mjs
           node secure-r9/test-auto-trade-r1.mjs
           node secure-r9/test-bot10-r148.mjs
+          node --input-type=module -e 'import {orderFlowSelfTest} from "./secure-r9/bot10-public/footprint-r1483.mjs"; orderFlowSelfTest()'
           node secure-r9/test-independent-chart-r1481.mjs
       - name: Verify V190 browser interactions before publishing
         run: |
