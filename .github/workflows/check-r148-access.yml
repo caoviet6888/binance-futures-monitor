@@ -1,4 +1,4 @@
-name: R148 read-only access check
+name: R151 development access check
 on:
   push:
     branches: [r148-bot10-pilot]
@@ -15,7 +15,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          code=$(curl --retry 2 --max-time 15 -sS -o /tmp/r148-entry -w '%{http_code}' https://viet-robot-r148-bot10.trump6888.workers.dev/)
+          code=$(curl --retry 2 --max-time 15 -sS -o /tmp/r148-entry -w '%{http_code}' https://viet-robot-r151-dev.trump6888.workers.dev/)
           echo "R148_HTTP=$code"
           if [ "$code" = 200 ] && grep -q 'Nhập mật khẩu' /tmp/r148-entry; then
             echo 'R148_LOGIN_READY=YES'
@@ -25,7 +25,7 @@ jobs:
           else
             echo 'R148_LOGIN_READY=UNKNOWN'
           fi
-          echo "R148_BOT10_UNAUTH_HTTP=$(curl --max-time 15 -sS -o /dev/null -w '%{http_code}' https://viet-robot-r148-bot10.trump6888.workers.dev/bot10/)"
+          echo "R148_BOT10_UNAUTH_HTTP=$(curl --max-time 15 -sS -o /dev/null -w '%{http_code}' https://viet-robot-r151-dev.trump6888.workers.dev/bot10/)"
           echo "MAIN_HTTP=$(curl --max-time 15 -sS -o /dev/null -w '%{http_code}' https://viet-robot-r112-tradfi52.trump6888.workers.dev/)"
 
       - name: Compare Telegram secret names only, no deploy
@@ -35,7 +35,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for worker in viet-robot-r148-bot10 viet-robot-r112-tradfi52; do
+          for worker in viet-robot-r151-dev viet-robot-r112-tradfi52; do
             echo "WORKER=$worker"
             npx --yes wrangler@4.162.0 secret list --name "$worker" --format json | node -e 'const a=JSON.parse(require("fs").readFileSync(0,"utf8"));for(const bot of ["BOT07","BOT09","BRAIN","BOT10"]){const names=[bot+"_RELAY_KEY",bot+"_TELEGRAM_TOKEN",bot+"_TELEGRAM_CHAT_ID"];const missing=names.filter(n=>!a.some(x=>x.name===n&&x.type==="secret_text"));console.log(bot+" "+(missing.length?"MISSING "+missing.join(", "):"NAMES PRESENT"));}'
           done
