@@ -19,6 +19,10 @@ try{
  await page.evaluate(()=>window.openRadarChart233('ETHUSDT','1h'));
  await page.waitForFunction(()=>window.r148IndependentViewer.panes()[0]?.active43==='ETHUSDT'&&window.r148IndependentViewer.panes()[0]?.tf.value==='1h');
  assert.deepEqual(await page.locator('#master07entry .mc36bar input[aria-label="Mã hợp đồng"]').evaluateAll(e=>e.map(x=>x.value)),initial);
+ const flow=viewer.locator('[data-of191]'),filter=viewer.locator('[data-pro180]');await flow.waitFor({state:'visible'});if(await flow.getAttribute('aria-pressed')==='true'){await flow.click();await page.waitForFunction(()=>window.r148IndependentViewer.panes().every(p=>p.of196===false));}
+ await flow.click();await page.waitForFunction(()=>window.r148IndependentViewer.panes().every(p=>p.of196===true));await page.waitForFunction(()=>window.r148IndependentViewer.panes().some(p=>p.of200side&&!p.of200side.hidden));await flow.click();await page.waitForFunction(()=>window.r148IndependentViewer.panes().every(p=>p.of196===false&&p.of200side?.hidden&&!p.canvas.closest('.mc36pane').classList.contains('of200enabled')));
+ await filter.click();const fp=viewer.locator('#proFilter184panel');await fp.waitFor({state:'visible'});assert(await fp.locator('#pf180go').isVisible());await fp.locator('#pf187hide').click();await fp.waitFor({state:'hidden'});await filter.click();await fp.waitFor({state:'visible'});await fp.locator('#pf180close').click();await fp.waitFor({state:'detached'});
+ console.log('PASS mobile EXCHANGE FLOW on/off, FILTER PRO open/hide/reopen/close inside V190 modal');
  await viewer.locator('[data-close]').click();await viewer.waitFor({state:'detached'});assert(await old.evaluate(e=>e.isConnected));assert.equal(await page.locator('#master07entry .mc36pane').count(),3);
  await page.evaluate(()=>window.canvas85Main('BTCUSDT','15m'));await viewer.waitFor({state:'visible'});await page.keyboard.press('Escape');await viewer.waitFor({state:'detached'});assert(await old.evaluate(e=>e.isConnected));
  console.log('PASS mobile V190 actual canvas, symbol/frame change, close and Escape keep original BOT07 chart nodes.');
