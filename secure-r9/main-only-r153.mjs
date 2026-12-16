@@ -1,7 +1,5 @@
-// R153 MAIN ONLY. Source engines are imported read-only; no BOT07/AI module mutation.
-import {lockedPlanR18} from './auto-trade-r1.mjs';
-import {brainEngine} from './super-brain-r138.mjs';
-import {decisionEngine} from './decision-r141.mjs';
+// R154 MAIN ONLY: frozen independent source copies.
+import {lockedPlanR18,brainEngine,decisionEngine,frozenStructureR154} from './main-engine-copy-r154.mjs';
 
 export function mainQualityR153(engine,sym,p,price,now,brain,flow){
  const a=engine.normalize('BOT01',sym,p,price,now);
@@ -17,6 +15,9 @@ export function mainSelfTestR153(){
  for(const bad of [null,{...x,mtf:null},{...x,longScore:20},{...x,at:n-120001},{...x,regime:'VOLATILE'}])if(mainQualityR153(E,'BTCUSDT',p,101,n,bad,null).ok)throw Error('R153 fail closed');
  if(mainQualityR153(E,'BTCUSDT',p,107,n,x,null).ok)throw Error('R153 invalid price');
  const q={...p,side:-1,sl:102,tp1:94};if(!mainQualityR153(E,'BTCUSDT',q,99,n,{...x,price:99,longScore:20,mtf:25,regime:'TREND_DOWN'},null).ok)throw Error('R153 short');
+ const S=new Function(frozenStructureR154+';return {band:bot07BandR116,plan:bot07PlanR116,step:bot07StepR119}')();
+ const a={atr:2,lines10:[{side:1,v:100,t:n,slope:0,until:n+60000,touches:3,kind:'CHÍNH'},{side:-1,v:110,t:n,slope:0,until:n+60000,touches:3,kind:'CHÍNH'}],price:104,closedAt:n-1,span12:60000};
+ const q0=S.band(a,104,n);if(!q0?.inside||!S.plan(q0,1,2,104,a).plan)throw Error('R154 copied structure');
  return true;
 }
 export function applyMainR153(html){
@@ -26,7 +27,7 @@ export function applyMainR153(html){
  let main=html.slice(start,end);
  const one=(a,b)=>{if(main.split(a).length!==2)throw Error('R153 MAIN marker '+a.slice(0,100)+' count '+(main.split(a).length-1));main=main.replace(a,()=>b)};
  const lock=lockedPlanR18.toString().replace('function lockedPlanR18(','function mainLockR153(');
- const inject=lock+'\nconst mainBrainR153=('+brainEngine.toString()+')(),mainDecisionR153=('+decisionEngine.toString()+')(),mainCacheR153=new WeakMap();\n'+mainQualityR153.toString()+`
+ const inject=frozenStructureR154+'\n'+lock+'\nconst mainBrainR153=('+brainEngine.toString()+')(),mainDecisionR153=('+decisionEngine.toString()+')(),mainCacheR153=new WeakMap();\n'+mainQualityR153.toString()+`
 function mainBrainSnapshotR153(st,tf,now){
  let cache=mainCacheR153.get(st);if(!cache){cache=new Map();mainCacheR153.set(st,cache);}
  const read=t=>{
