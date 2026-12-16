@@ -68,9 +68,10 @@ export function consensusBrowserR149(make,makeStudy){
   for(const s of Object.values(studies))s.bars(sym,tf,raw,now);
  }
  const direction=x=>x?.side===1?'LONG':x?.side===-1?'SHORT':'CHỜ',fmt=x=>Number.isFinite(x)?Number(x.toPrecision(7)).toString():'—',line=(name,x)=>name+' '+direction(x)+(x?.plan?' E '+fmt(x.plan.entry)+' SL '+fmt(x.plan.sl)+' TP1 '+fmt(x.plan.targets[0]):' · không có kế hoạch riêng');
- function observe(p,flow,now){
+ function health(sym,tf,price,now){const m=cache.get(sym+'|'+tf);if(!m)return 'thiếu nến thô';if(now<m.at||now-m.at>60000)return 'nến thô quá hạn';if(!Number.isFinite(price)||Math.abs(m.price-price)>Math.max(m.atr*.5,price*.002))return 'giá snapshot lệch';return null;}
+ function observe(p,flow,now,study=true){
   const m=cache.get(p.sym+'|'+p.tf);
-  if(!m||now<m.at||now-m.at>Math.min(60000,({'1m':60000}[p.tf]||120000))||!Number.isFinite(p.price)||Math.abs(m.price-p.price)>Math.max(m.atr*.5,p.price*.002))return null;
+  if(health(p.sym,p.tf,p.price,now))return null;
   const f=E.flowRaw(flow,now);
   // Blind analysis first; both engines receive only raw market and raw flow.
   const a=E.ai(m,f),b=E.review(m,f);
@@ -80,7 +81,7 @@ export function consensusBrowserR149(make,makeStudy){
   // Same observation clock, same execution assumptions; no pre-signal bars, no order engine.
   const regime={regime:'RANGE'},score=50; // constant study label, not a prediction or probability.
   const register=(name,x,plan)=>{if(!plan||!x.side)return;const q={...p,side:x.side,id,price:m.price};studies[name].register(q,plan,regime,score,'GOC',now);};
-  register('GOC',p,p);register('AI',a,a.plan);register('REVIEW',b,b.plan);
+  if(study){register('GOC',p,p);register('AI',a,a.plan);register('REVIEW',b,b.plan);}
   schedule();
   return {brief:[line('AI',a)+' · '+(a.why||a.reason),line('PB',b)+' · '+(b.why||b.reason),'Tổng hợp: '+verdict].join('\n'),verdict};
  }
@@ -92,7 +93,7 @@ export function consensusBrowserR149(make,makeStudy){
  }
  function mount(){const host=document.getElementById('vietBrainDockR140')?.querySelector('[data-brain-panels]')||document.getElementById('vr1');if(!host)return;if(panel){if(panel.parentNode!==host)host.append(panel);return;}panel=document.createElement('details');panel.id='vietConsensusR149';const title=document.createElement('summary');title.textContent='R149 · AI / PHẢN BIỆN ĐỘC LẬP / TỔNG HỢP';const out=document.createElement('pre');out.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:380px;overflow:auto;font-size:11px';panel.append(title,out);host.append(panel);panel.addEventListener('toggle',()=>{if(panel.open)paint()});}
  function watch(){return [...new Map(Object.values(studies).flatMap(s=>s.serialize().filter(x=>x.state==='WAIT'||x.state==='OPEN').map(x=>[x.sym+'|'+x.tf,{sym:x.sym,tf:x.tf}]))).values()].slice(0,60);}
- window.vietConsensusR149=Object.freeze({publish,observe,watch,stats});
+ window.vietConsensusR149=Object.freeze({publish,observe,watch,stats,health});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
  setInterval(()=>{mount();for(const s of Object.values(studies))s.expire(Date.now());persist();schedule()},5000);window.addEventListener('pagehide',persist);
 }
