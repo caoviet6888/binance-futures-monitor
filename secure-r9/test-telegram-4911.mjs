@@ -1,3 +1,4 @@
+import {queueTestR1511} from './telegram-07-queue-r1511.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {tgPriceOK4911} from './telegram-4911.mjs';
@@ -21,3 +22,5 @@ assert(h.includes("return void wait()"));
 assert(h.includes("tgAuxDiag4911"));
 for(const m of h.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi))if(m[1].includes('tgPriceOK4911')||m[1].includes('tgAuxStats4911'))new Function(m[1]);
 console.log('V4.9.11 price freshness, invalidation, independent SOS gates, auxiliary queue and generated script syntax passed');
+
+assert(queueTestR1511());assert(h.includes('function tgQueuePruneR1511'));assert(h.includes('tgQueueStateR1511(st,id,a,now)'));console.log('R151.1 queue retention and revalidation passed');

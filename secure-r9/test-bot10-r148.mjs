@@ -10,7 +10,7 @@ console.log('BOT10 limit, RSI, EMA, LONG/SHORT divergence, fixed entry, independ
 
 assert.equal(resolveSymbol('Xau',new Set(['XAUUSDT'])),'XAUUSDT');assert.equal(resolveSymbol('Hype',new Set(['HYPEUSDT'])),'HYPEUSDT');assert.equal(resolveSymbol('CL',new Set(['BTCUSDT'])),null);assert.deepEqual(normalizeSymbols(['btc','BTCUSDT','eth','xau','hype','sol','bnb']),['BTCUSDT','ETHUSDT','XAUUSDT','HYPEUSDT','SOLUSDT']);
 
-import fs from 'node:fs';const h=fs.readFileSync('secure-r9/dist/index.html','utf8');assert(h.includes('VIET ROBOT R151 · BOT10 DIVERGENCE PILOT'));assert(h.includes('VIET_BOT10_SCENARIOS_R148'));assert(h.includes('BOT10 · RSI / MACD / CVD PHÂN KỲ'));assert(fs.existsSync('secure-r9/dist/bot10/scanner.mjs'));console.log('R148 dock and isolated asset build PASS');
+import fs from 'node:fs';const h=fs.readFileSync('secure-r9/dist/index.html','utf8');assert(h.includes('VIET ROBOT R151.1 · BOT10 DIVERGENCE PILOT'));assert(h.includes('VIET_BOT10_SCENARIOS_R148'));assert(h.includes('BOT10 · RSI / MACD / CVD PHÂN KỲ'));assert(fs.existsSync('secure-r9/dist/bot10/scanner.mjs'));console.log('R148 dock and isolated asset build PASS');
 
 // Minimal DOM integration fixture: mount BOT10 directly after the native BOT09 control, not in the chart host.
 import {bot10DockBrowser} from './bot10-dock-r148.mjs';
