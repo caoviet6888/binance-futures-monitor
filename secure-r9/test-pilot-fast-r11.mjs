@@ -67,6 +67,14 @@ for(const price of [155,145,140,130,120]){const r=engine(band(100,160),-1,5,pric
 assert.equal(engine(band(100,160),1,5,161,{pivots12:[]}).plan,null);
 assert.equal(engine(band(100,103),1,5,101,{pivots12:[]}).plan,null);
 assert.equal(engine(band(100,160),1,5,130,{pivots12:[{side:-1,v:110},{side:-1,v:110.1}]}).plan,null,'passed pivot guard unchanged');
+// Confirmed passage can retire a crossed barrier, not a still-ahead barrier.
+for(const side of [1,-1]){
+ const price=130,span=900000,closedAt=1800000000000,passed=side===1?110:150,ahead=side===1?145:115;
+ const ctx={span12:span,closedAt,candles12:[{c:price,closeAt:closedAt-span},{c:price,closeAt:closedAt}],pivots12:[{side:-side,v:passed},{side:-side,v:passed+.1},{side:-side,v:ahead},{side:-side,v:ahead+.1}]};
+ assert.equal(engine(band(100,160),side,5,price,ctx).plan?.tp1,side===1?ahead:ahead+.1);
+ assert.equal(engine(band(100,160),side,5,price,{...ctx,candles12:ctx.candles12.slice(-1)}).plan,null);
+}
+
 assert.ok(pSrc.includes('entryDistanceR4(price,e.entry,x?.atr)'));
 assert.ok(!pSrc.includes('if(Math.abs(price-from.level)>3*a)'));
 console.log('V4 distance-only classification, LONG/SHORT beyond 3/5 ATR and unchanged risk/pivot guards passed');

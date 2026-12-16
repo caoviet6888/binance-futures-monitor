@@ -52,7 +52,7 @@ export function applyRecoveryR1514(html){
  const start=html.indexOf('function bot07BandR116(x,price,t){'),end=html.indexOf('function bot07PlanR116(',start);
  if(start<0||end<=start)throw Error('R151.4 band boundaries');
  let band=html.slice(start,end);if(band.split('return q;').length!==2)throw Error('R151.4 return');band=band.replace('return q;','return rebuildBandR1514(q,x,price,t);');html=html.slice(0,start)+band+html.slice(end);
- one('const walls=refs.filter(p=>side*(p.v-from.level)>.3*atr','const walls=refs.filter(p=>side*(p.v-price)>0&&side*(p.v-from.level)>.3*atr');
+ one('const walls=refs.filter(p=>side*(p.v-from.level)>.3*atr','const passed1514=p=>{const cs=(x.candles12||[]).filter(k=>Number.isFinite(k.c)&&Number.isFinite(k.closeAt)&&k.closeAt<=x.closedAt).sort((a,b)=>a.closeAt-b.closeAt).slice(-2);return side*(price-p.v)>0&&cs.length===2&&x.span12>0&&cs[1].closeAt-cs[0].closeAt===x.span12&&cs.every(k=>side*(k.c-p.v)>.15*atr);};\n const walls=refs.filter(p=>!passed1514(p)&&side*(p.v-from.level)>.3*atr');
  const snapshot='return {span12:span,candles12,ind18:';
  const n=html.split(snapshot).length-1;if(n<1||n>2)throw Error('R151.4 snapshot count '+n);
  html=html.replaceAll(snapshot,'return {span12:span,recoveryRows1514:c.slice(-250).map(k=>k.slice(0,7).map(Number)),candles12,ind18:');
