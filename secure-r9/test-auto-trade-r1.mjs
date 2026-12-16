@@ -74,8 +74,9 @@ for(let i=1;i<=12;i++){l18=api18.lock(l18,i%4<2?b18:a18,{...x18,at:n+i*1000},476
 l18=api18.lock(l18,null,{...x18,at:n+13000},46800,true,n+13000,'',api18.step);assert.equal(l18.state,'HẾT HIỆU LỰC');
 const next18={...a18,entry:46600,sl:46500,tp1:47000};
 l18=api18.lock(l18,next18,{...x18,at:n+14000},46700,true,n+14000,'',api18.step);assert.equal(l18.state,'HẾT HIỆU LỰC');
-l18=api18.lock(l18,next18,{...x18,at:n+15000},46700,true,n+15000,'',api18.step);assert.equal(l18.entry,46600);assert.notEqual(l18.lifeR18,id18);
-assert(api18.life.candidate('bot07','BTCUSDT',{...l18.planR18,lifeR18:l18.lifeR18},x18,'plan',n+15000));
+l18=api18.lock(l18,next18,{...x18,at:n+15000},46700,true,n+15000,'',api18.step);assert.equal(l18.entry,a18.entry);assert.equal(l18.lifeR18,id18);assert.equal(l18.state,'HẾT HIỆU LỰC');
+l18=api18.lock(l18,next18,{...x18,at:n+314000,closedAt:x18.closedAt+300000},46700,true,n+314000,'',api18.step);assert.equal(l18.entry,46600);assert.notEqual(l18.lifeR18,id18);
+assert(api18.life.candidate('bot07','BTCUSDT',{...l18.planR18,lifeR18:l18.lifeR18},{...x18,at:n+314000,closedAt:x18.closedAt+300000},'plan',n+314000));
 console.log('R1.8 immutable plan, A/B alternation, Telegram identity, TP-only changes, legacy migration and explicit replacement passed');
  // R147.3 replay: a confirmed H1 plan is 15 hours old, still within its own price bounds.
  const oldH={tf:'1h',side:1,entry:44000,sl:43500,tp1:46000,netRR:3,sourceR115:'HT XA',from:{low:43950,high:44050}};
@@ -86,11 +87,12 @@ console.log('R1.8 immutable plan, A/B alternation, Telegram identity, TP-only ch
  const newX={...oldX,at:lateH1473,closedAt:oldX.closedAt+15*3600000};
  h3=api18.lock(h3,newH,newX,45000,true,lateH1473,'',api18.step);assert.equal(h3.lifeR18,hId);assert.equal(h3.state,'ĐANG ĐƯỢC BỘ LỌC XÁC NHẬN');assert.equal(h3.pending.entry,44800);
  h3=api18.lock(h3,newH,newX,45000,true,lateH1473+1,'',api18.step);assert.equal(h3.lifeR18,hId);
- h3=api18.lock(h3,newH,{...newX,at:lateH1473+1000},45000,true,lateH1473+1000,'',api18.step);assert.equal(h3.entry,44800);assert.notEqual(h3.lifeR18,hId);assert.equal(h3.archiveR1473[0].entry,44000);assert.equal(h3.archiveR1473[0].state,'THEO DÕI VÙNG CŨ');
- const hNew=api18.life.candidate('bot07','ETHUSDT',{...h3.planR18,lifeR18:h3.lifeR18,priorWhyR19:h3.prior.why},newX,'plan',lateH1473+1000);assert(hNew);api18.life.ack(hNew.id);
- assert.equal(api18.life.candidate('bot07','ETHUSDT',{...h3.planR18,lifeR18:h3.lifeR18},newX,'plan',lateH1473+2000),null);
- const newId=h3.lifeR18;h3=api18.lock(h3,oldH,{...newX,at:lateH1473+2000},45000,true,lateH1473+2000,'',api18.step);assert.equal(h3.lifeR18,newId);assert.equal(h3.pending,null);
- console.log('R147.3 H1 15-hour active setup: independent two-read replacement, same-read rejection, archived zone and Telegram dedupe passed');
+ h3=api18.lock(h3,newH,{...newX,at:lateH1473+1000},45000,true,lateH1473+1000,'',api18.step);assert.equal(h3.entry,44000);assert.equal(h3.lifeR18,hId);
+ const nextX1501={...newX,at:lateH1473+3600000,closedAt:newX.closedAt+3600000};h3=api18.lock(h3,newH,nextX1501,45000,true,nextX1501.at,'',api18.step);assert.equal(h3.entry,44800);assert.notEqual(h3.lifeR18,hId);assert.equal(h3.archiveR1473[0].entry,44000);assert.equal(h3.archiveR1473[0].state,'THEO DÕI VÙNG CŨ');
+ const hNew=api18.life.candidate('bot07','ETHUSDT',{...h3.planR18,lifeR18:h3.lifeR18,priorWhyR19:h3.prior.why},nextX1501,'plan',nextX1501.at);assert(hNew);api18.life.ack(hNew.id);
+ assert.equal(api18.life.candidate('bot07','ETHUSDT',{...h3.planR18,lifeR18:h3.lifeR18},nextX1501,'plan',nextX1501.at+1000),null);
+ const newId=h3.lifeR18;h3=api18.lock(h3,oldH,{...nextX1501,at:nextX1501.at+1000},45000,true,nextX1501.at+1000,'',api18.step);assert.equal(h3.lifeR18,newId);assert.equal(h3.pending,null);
+ console.log('R147.3 H1 15-hour active setup: distinct closed-candle replacement, same-read rejection, archived zone and Telegram dedupe passed');
 
 
 const eth19={tf:'3m',side:1,entry:1461.192,tp1:1470.436,tp2:1473.54,tp3:1474.47,sl:1460.101,netRR:2.29,sourceR115:'HT XA',from:{low:1460.865,high:1461.52}};
@@ -112,10 +114,11 @@ assert.equal(ethLock19.zoneHeldR19,true);assert.equal(ethLock19.lifeR18,first19)
 const newZone19={...ethNext19,entry:1465,sl:1463.5,tp1:1473.5,from:{low:1464.6,high:1465.4}};
 ethLock19=api18.lock(ethLock19,newZone19,{...xx19,at:n+2400000,closedAt:2519999},1470.31,true,n+2400000,'',api18.step);
 assert.equal(ethLock19.state,'HẾT HIỆU LỰC');
-ethLock19=api18.lock(ethLock19,newZone19,{...xx19,at:n+2401000,closedAt:2519999},1470.31,true,n+2401000,'',api18.step);
+ethLock19=api18.lock(ethLock19,newZone19,{...xx19,at:n+2401000,closedAt:2519999},1470.31,true,n+2401000,'',api18.step);assert.equal(ethLock19.lifeR18,first19);assert.equal(ethLock19.state,'HẾT HIỆU LỰC');
+const nextEth1501={...xx19,at:n+2580000,closedAt:2699999};ethLock19=api18.lock(ethLock19,newZone19,nextEth1501,1470.31,true,nextEth1501.at,'',api18.step);
 assert.equal(ethLock19.entry,1465);assert.notEqual(ethLock19.lifeR18,first19);
-const newMsg19=api18.life.candidate('bot07','ETHUSDT',{...ethLock19.planR18,lifeR18:ethLock19.lifeR18,priorWhyR19:ethLock19.prior?.why},xx19,'plan',n+2401000);assert(newMsg19);assert.match(newMsg19.note,/trước khi xác minh chạm Entry/);api18.life.ack(newMsg19.id);
-assert.equal(api18.life.candidate('bot07','ETHUSDT',{...ethLock19.planR18,lifeR18:ethLock19.lifeR18},xx19,'plan',n+2402000),null);
+const newMsg19=api18.life.candidate('bot07','ETHUSDT',{...ethLock19.planR18,lifeR18:ethLock19.lifeR18,priorWhyR19:ethLock19.prior?.why},nextEth1501,'plan',nextEth1501.at);assert(newMsg19);assert.match(newMsg19.note,/trước khi xác minh chạm Entry/);api18.life.ack(newMsg19.id);
+assert.equal(api18.life.candidate('bot07','ETHUSDT',{...ethLock19.planR18,lifeR18:ethLock19.lifeR18},nextEth1501,'plan',nextEth1501.at+1000),null);
 const miss19=mk();feed(miss19);miss19.tick('BTCUSDT',101,n+1,n+1,1);assert.equal(miss19.s.orders[0].state,'CANCEL');assert.equal(miss19.s.orders[0].reason,'MISSED ENTRY / TP1');assert.equal(miss19.s.balance,1000);assert.equal(miss19.s.tradeTG.queue.length,0);
 const sh19={tf:'3m',side:-1,entry:100,sl:101,tp1:95,netRR:3,sourceR115:'KC XA',from:{low:99.5,high:100.5}};
 let shLock19=api18.lock(null,sh19,{...xx19,at:n,price:98},98,true,n,'',api18.step);shLock19=api18.lock(shLock19,null,{...xx19,at:n+1},94,true,n+1,'',api18.step);assert.equal(shLock19.state,'HẾT HIỆU LỰC');
