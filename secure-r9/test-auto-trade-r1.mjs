@@ -1,3 +1,4 @@
+import {recoverySelfTestR1514} from './bot07-recovery-r1514.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {paperEngineR1,paperMetricsR13} from './auto-trade-r1.mjs';
@@ -180,3 +181,5 @@ for(const side of [1,-1]){
  r=api18.lock(r,p2,x3,quote.price,true,x3.at,'',api18.step,true);assert.equal(r.state,'ĐANG ĐƯỢC BỘ LỌC XÁC NHẬN');assert.notEqual(r.lifeR18,id);
 }
 console.log('R151.3 observed entry penetration and fresh same-area pivot rearm passed');
+
+assert(recoverySelfTestR1514());assert(h.includes('rebuildBandR1514(q,x,price,t)'));assert(h.includes('recoveryRows1514:c.slice(-250)'));console.log('R151.4 confirmed swing recovery and terminal UI cleanup passed');
