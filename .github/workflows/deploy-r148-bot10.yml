@@ -5,6 +5,8 @@ on:
     paths:
       - 'secure-r9/**'
       - '.github/workflows/deploy-r148-bot10.yml'
+      - '.github/test-r1481-chart-browser.mjs'
+      - '.github/test-r1484-bot10-browser.mjs'
   workflow_dispatch:
 permissions:
   contents: read
