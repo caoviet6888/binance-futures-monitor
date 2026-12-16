@@ -298,9 +298,9 @@ html=applyQualityR1501(html);
 html=applyTelegram07QueueR1511(html);
 html=applyRecoveryR1514(html);
 html=applyMainR153(html);
-html=html.replace(/<title>[^<]*<\/title>/,'<title>VIET MONITOR PRO R155.1 MOBILE</title>');
+html=html.replace(/<title>[^<]*<\/title>/,'<title>VIET MONITOR PRO R156 MOBILE</title>');
 html=html.replace('<body','<body');
-html+='<style>#vietRelease1491{position:relative;display:block;padding:6px;color:#c1f8e3;font-weight:700;text-align:center}</style><script id="vietRelease1491Script">(()=>{function label(){if(document.getElementById("vietRelease1491"))return;const el=document.createElement("div");el.id="vietRelease1491";el.textContent="VIET MONITOR PRO R155.1 MOBILE · MAIN SCAN + AI ADVISORY";document.body.prepend(el)}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",label,{once:true});else label()})();</script>';
+html+='<style>#vietRelease1491{position:relative;display:block;padding:6px;color:#c1f8e3;font-weight:700;text-align:center}</style><script id="vietRelease1491Script">(()=>{function label(){if(document.getElementById("vietRelease1491"))return;const el=document.createElement("div");el.id="vietRelease1491";el.textContent="VIET MONITOR PRO R156 MOBILE · AI FIRST + MAIN CONFIRM";document.body.prepend(el)}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",label,{once:true});else label()})();</script>';
 const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
 for(const m of scripts){if(m[0].includes('id="vrGlobalPasswordLockR6"')||m[1].includes('function relayURL(path)'))new Function(m[1])}
 fs.mkdirSync('secure-r9/dist',{recursive:true});fs.writeFileSync('secure-r9/dist/index.html',html);fs.copyFileSync('top10-v2.0.29-price-cursor.js','secure-r9/dist/top10-v2.0.29-price-cursor.js');fs.cpSync('secure-r9/bot10-public','secure-r9/dist/bot10',{recursive:true});

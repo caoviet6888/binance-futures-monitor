@@ -20,14 +20,43 @@ export function mainSelfTestR153(){
  const q0=S.band(a,104,n);if(!q0?.inside||!S.plan(q0,1,2,104,a).plan)throw Error('R154 copied structure');
  return true;
 }
+
+// AI-first opportunity ranking: no Entry/SL/TP dependency, no trade veto.
+export function mainOpportunityR156(brain,flow,side,now){
+ const unavailable={score:null,tier:1,label:'CHƯA ĐỦ DỮ LIỆU AI',coverage:0};
+ if(![1,-1].includes(side)||!brain||!Number.isFinite(brain.at)||brain.at>now+1000||now-brain.at>120000||!Number.isFinite(brain.longScore))return unavailable;
+ const clamp=x=>Math.max(0,Math.min(100,x)),direction=x=>side===1?clamp(x):100-clamp(x);
+ let weight=50,total=50*direction(brain.longScore);
+ if(Number.isFinite(brain.mtf)){weight+=25;total+=25*direction(brain.mtf);}
+ if(Number.isFinite(flow?.ofi)&&flow.events>=3){weight+=15;total+=15*clamp(50+side*flow.ofi/2);}
+ const fp=flow?.flow;
+ if(fp?.complete&&Number.isFinite(fp.delta)&&Number.isFinite(fp.last)&&fp.last<=now&&now-fp.last<=5000){weight+=10;total+=10*clamp(50+side*fp.delta/2);}
+ const score=Math.round(clamp(total/weight)),tier=score>=75?3:score>=55?2:0;
+ return {score,tier,label:tier===3?'ƯU TIÊN CAO':tier===2?'THEO DÕI':'QUÉT ĐỊNH KỲ',coverage:weight};
+}
+export function mainConfirmR156(p,price,x){
+ if(!p||!x||x.invalidated||![1,-1].includes(p.side)||![p.entry,p.sl,p.tp1,p.netRR,price].every(v=>Number.isFinite(v)&&v>0))return false;
+ return p.netRR>=1.5&&p.side*(p.entry-p.sl)>0&&p.side*(p.tp1-p.entry)>0&&p.side*(price-p.sl)>0&&p.side*(p.tp1-price)>0;
+}
+export function mainFirstSelfTestR156(){
+ const n=1800000000000,b={at:n,longScore:85,mtf:80};
+ if(mainOpportunityR156(b,null,1,n).tier!==3||mainOpportunityR156(b,null,-1,n).tier!==0)throw Error('R156 side ranking');
+ if(mainOpportunityR156(null,null,1,n).score!==null||mainOpportunityR156({...b,at:n-120001},null,1,n).tier!==1)throw Error('R156 missing or stale');
+ if(mainOpportunityR156({...b,longScore:60,mtf:60},null,1,n).tier!==2)throw Error('R156 mid tier');
+ const p={side:1,entry:100,sl:98,tp1:106,netRR:2};
+ if(!mainConfirmR156(p,101,{})||mainConfirmR156(p,97,{})||mainConfirmR156(p,101,{invalidated:true})||mainConfirmR156({...p,netRR:1.2},101,{}))throw Error('R156 final structural guard');
+ if(!mainConfirmR156({...p,side:-1,sl:102,tp1:94},99,{}))throw Error('R156 short confirmation');
+ return true;
+}
+
 export function applyMainR153(html){
- mainSelfTestR153();
+ mainSelfTestR153();mainFirstSelfTestR156();
  const start=html.indexOf('function mainStableR120(st,entries,now,ok){'),end=html.indexOf('async function job(st,id){',start);
  if(start<0||end<=start||html.indexOf('function mainStableR120(st,entries,now,ok){',start+1)>=0)throw Error('R153 MAIN scope');
  let main=html.slice(start,end);
  const one=(a,b)=>{if(main.split(a).length!==2)throw Error('R153 MAIN marker '+a.slice(0,100)+' count '+(main.split(a).length-1));main=main.replace(a,()=>b)};
  const lock=lockedPlanR18.toString().replace('function lockedPlanR18(','function mainLockR153(');
- const inject=frozenStructureR154+'\n'+lock+'\nconst mainBrainR153=('+brainEngine.toString()+')(),mainDecisionR153=('+decisionEngine.toString()+')(),mainCacheR153=new WeakMap();\n'+mainQualityR153.toString()+`
+ const inject=frozenStructureR154+'\n'+lock+'\nconst mainBrainR153=('+brainEngine.toString()+')(),mainCacheR153=new WeakMap();\n'+mainOpportunityR156.toString()+'\n'+mainConfirmR156.toString()+`
 function mainBrainSnapshotR153(st,tf,now){
  let cache=mainCacheR153.get(st);if(!cache){cache=new Map();mainCacheR153.set(st,cache);}
  const read=t=>{
@@ -40,9 +69,18 @@ function mainBrainSnapshotR153(st,tf,now){
  const higher=['15m','1h','4h','1d'].filter(t=>mainBrainR153.spans[t]>mainBrainR153.spans[tf]).map(read).filter(Boolean);
  return {...x,mtf:higher.length?Math.round(higher.reduce((s,z)=>s+z.longScore,0)/higher.length):null,mtfCount:higher.length};
 }
-function mainFilterR153(st,e,price,now){
- const brain=mainBrainSnapshotR153(st,e.tf,now),flow=window.vietOrderFlowR139?.snapshot(st.sym,now),fp=window.vietLiveFootprintR150?.snapshot(st.sym,now)?.['30s'];
- return mainQualityR153(mainDecisionR153,st.sym,e,price,now,brain,fp?.complete?{...flow,flow:fp}:flow);
+function mainPreScanR156(st,now){
+ const result=new Map(),flow=window.vietOrderFlowR139?.snapshot(st.sym,now),fp=window.vietLiveFootprintR150?.snapshot(st.sym,now)?.['30s'];
+ const evidence=fp?.complete?{...flow,flow:fp}:flow;
+ for(const tf of st.selected){let b=null;try{b=mainBrainSnapshotR153(st,tf,now)}catch{}for(const side of [1,-1])if(configAllowed(side,tf))result.set(tf+'|'+side,mainOpportunityR156(b,evidence,side,now));}
+ st.aiFirstR156=result;st.aiPriorityR156=Math.max(0,...[...result.values()].map(v=>v.tier));return result;
+}
+function mainRankFramesR156(st,prior){
+ const tier=tf=>Math.max(-1,...[1,-1].map(side=>prior.get(tf+'|'+side)?.tier??-1));
+ return [...st.selected].sort((a,b)=>tier(b)-tier(a));
+}
+function mainRankSidesR156(prior,tf){
+ return [1,-1].sort((a,b)=>(prior.get(tf+'|'+b)?.tier??-1)-(prior.get(tf+'|'+a)?.tier??-1));
 }
 `;
  one('function mainStableR120(st,entries,now,ok){',inject+'\nfunction mainStableR120(st,entries,now,ok){');
@@ -50,20 +88,24 @@ function mainFilterR153(st,e,price,now){
  one("if(r){r=tgLifeR9.sync07(st.sym,tf,side,r,e,x,now,'main07');mem.set(key,r);out.push({tf,side,r})}","if(r){mem.set(key,r);out.push({tf,side,r})}");
  one('activeEntriesR120=entries.filter(e=>bot07EligibleSyncR119(stableRowsR120,e,st.zones.get(e.tf)))',`activeEntriesR120=stableRowsR120.flatMap(({tf,side,r})=>{
   const x=st.zones.get(tf),p=r.planR18;if(!ok||!p||r.state!=='ĐANG ĐƯỢC BỘ LỌC XÁC NHẬN'||!bot07Fresh13(x,tf,now,st.sym))return [];
-  let v;try{v=mainFilterR153(st,p,live.price,now)}catch(err){v={ok:false,status:'WAIT',why:'AI tạm thiếu dữ liệu · '+String(err?.message||err).slice(0,80)};}(x.whyR115||(x.whyR115={}))[side===1?'long':'short']=v.why;
-  // AI is advisory on the results board; unapproved plans cannot send trade alerts.
+  const v=aiFirstR156.get(tf+'|'+side)||mainOpportunityR156(null,null,side,now);
+  // AI ranking occurs before chart construction; final confirmation belongs to MAIN only.
   const e=entries.find(z=>z.tf===tf&&z.side===side),same=e&&['entry','tp1','sl'].every(k=>e[k]===p[k]);let status=same?e.status:'CHỜ ENTRY · giữ kế hoạch đã khóa';
   if(!same&&p.from)try{status=bot07React12(p,x,live,st.prevLive12,now,true)}catch{}
-  return [{...p,status,lifeR18:r.lifeR18,aiR153:v}];
+  return [{...p,status,lifeR18:r.lifeR18,aiR156:v,mainOKR156:mainConfirmR156(p,live.price,x)}];
  })`);
- one("msg=bot07MsgR119(st.sym,e,x,live.price);","msg=bot07MsgR119(st.sym,e,x,live.price).replace(\"\\nChỉ tham chiếu\",\"\\nAI \"+(e.aiR153.ok?'DUYỆT':e.aiR153.status==='REJECT'?'CẢNH BÁO':'CHỜ DUYỆT')+\" · \"+(Number.isFinite(e.aiR153.score)?e.aiR153.score+'/100':'chưa đủ điểm')+\" · điểm hội tụ, không phải xác suất thắng\\nChỉ tham chiếu\");");
+ one("msg=bot07MsgR119(st.sym,e,x,live.price);","msg=bot07MsgR119(st.sym,e,x,live.price).replace(\"\\nChỉ tham chiếu\",\"\\nAI FIRST \"+e.aiR156.label+\" · \"+(Number.isFinite(e.aiR156.score)?e.aiR156.score+'/100':'chưa đủ điểm')+\" · MAIN \"+(e.mainOKR156?'CẤU TRÚC HỢP LỆ':'CHỜ XÁC MINH')+\"\\nChỉ tham chiếu\");");
  // Gate only alert emission, not the independent scan or visible candidate board.
- one('if(!ready&&planEligibleR4(e,x,live.price,now,st.sym))','if(e.aiR153.ok&&!ready&&planEligibleR4(e,x,live.price,now,st.sym))');
- one("if(k&&ui?.querySelector('[data-tg]')?.checked){","if(e.aiR153.ok&&k&&ui?.querySelector('[data-tg]')?.checked){");
+ one('if(!ready&&planEligibleR4(e,x,live.price,now,st.sym))','if(e.mainOKR156&&!ready&&planEligibleR4(e,x,live.price,now,st.sym))');
+ one("if(k&&ui?.querySelector('[data-tg]')?.checked){","if(e.mainOKR156&&k&&ui?.querySelector('[data-tg]')?.checked){");
+ // AI ranking is computed once before chart construction; all tiers remain eligible for scans.
+ one('valid=new Set();for(const tf of st.selected){const x=st.zones.get(tf);','valid=new Set(),aiFirstR156=mainPreScanR156(st,now);for(const tf of mainRankFramesR156(st,aiFirstR156)){const x=st.zones.get(tf);');
+ one('for(const side of [1,-1]){if(!configAllowed(side,tf)||pending)continue;','for(const side of mainRankSidesR156(aiFirstR156,tf)){if(!configAllowed(side,tf)||pending)continue;');
+ one("if(!es.length)lines.push(tf.toUpperCase()+' · '+(frameStates[tf]||'CHƯA ĐỌC')+' · CHỜ KỊCH BẢN HỢP LỆ');","if(!es.length)lines.push(tf.toUpperCase()+' · '+(frameStates[tf]||'CHƯA ĐỌC')+' · CHỜ KỊCH BẢN HỢP LỆ');for(const side of [1,-1]){const v=aiFirstR156.get(tf+'|'+side);if(v)lines.push('AI FIRST '+tf.toUpperCase()+' '+(side===1?'LONG':'SHORT')+' · '+v.label+' · '+(v.score??'—')+'/100');}");
  // Use frozen, namespaced copies in MAIN calculation and lifecycle, leaving BOT07 untouched.
  main=main.replace(/\bbot07(BandR116|PlanR116|TP3R119|StepR119)\b/g,'mainCopy$1');
  // MAIN calculations remain separate; prior BOT07 functions outside this scope are byte-identical.
  const out=html.slice(0,start)+main+html.slice(end);
- if(!out.includes('mainLockR153')||!out.includes('mainFilterR153'))throw Error('R153 injection missing');
+ if(!out.includes('mainLockR153')||!out.includes('aiFirstR156=mainPreScanR156'))throw Error('R156 injection missing');
  return out;
 }
