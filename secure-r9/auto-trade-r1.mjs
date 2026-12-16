@@ -51,19 +51,19 @@ export function lockedPlanR18(prev,e,x,price,ok,now,why,step){
   if(archive.some(z=>z.state!==Z&&sameZone(z,e)))return {...base,why:'Vùng đã ghi nhận trong lịch sử · không phát trùng'};
   const oldPending=prev.pending,readAt=Number(x.at),newRead=Number.isFinite(readAt)&&readAt>(prev.lockedReadAtR1473||prev.firstAt||0);
   if(!newRead)return {...base,why:'Vùng khác · chờ biểu đồ mới'};
-  if(oldPending&&sameCandidate(oldPending,e)&&readAt>oldPending.readAt){
+  if(oldPending&&sameCandidate(oldPending,e)&&readAt>oldPending.readAt&&Number.isFinite(x.closedAt)&&Number.isFinite(oldPending.closedAt)&&x.closedAt>oldPending.closedAt){
    const next=step(null,e,x,price,ok,now,why);
    if(next&&next.state===A){
-    const prior={entry:r.entry,tp1:r.tp1,tp2:r.tp2,tp3:r.tp3,sl:r.sl,netRR:r.netRR,side:r.side,tf:r.tf,source:r.source,atr:r.atr,fromLow:r.fromLow,fromHigh:r.fromHigh,closedAt:r.closedAt,firstAt:r.firstAt,lastAt:r.lastAt,touched:r.touched,state:'ĐÃ THAY THẾ',why:'Vùng mới qua hai lượt đọc độc lập · vùng cũ còn trong biên',lifeR18:r.lifeR18};
+    const prior={entry:r.entry,tp1:r.tp1,tp2:r.tp2,tp3:r.tp3,sl:r.sl,netRR:r.netRR,side:r.side,tf:r.tf,source:r.source,atr:r.atr,fromLow:r.fromLow,fromHigh:r.fromHigh,closedAt:r.closedAt,firstAt:r.firstAt,lastAt:r.lastAt,touched:r.touched,state:'ĐÃ THAY THẾ',why:'Vùng mới qua hai nến đóng khác nhau · vùng cũ còn trong biên',lifeR18:r.lifeR18};
     return make(next,prior,[{...prior,state:'THEO DÕI VÙNG CŨ',why:'Không còn là kịch bản chính',lastAt:now},...archive].slice(0,4));
    }
   }
-  const pending=oldPending&&sameCandidate(oldPending,e)?oldPending:{entry:e.entry,tp1:e.tp1,sl:e.sl,side:e.side,source:e.sourceR115||'—',atr:x.atr,readAt};
-  return {...base,pending,why:'Có cấu trúc mới · chờ lượt đọc độc lập; giữ Entry cũ'};
+  const pending=oldPending&&sameCandidate(oldPending,e)&&Number.isFinite(oldPending.closedAt)?oldPending:{entry:e.entry,tp1:e.tp1,sl:e.sl,side:e.side,source:e.sourceR115||'—',atr:x.atr,readAt,closedAt:x.closedAt};
+  return {...base,pending,why:'Có cấu trúc mới · chờ nến đóng khác; giữ Entry cũ'};
  }
  if(!r.invalidAtR18)r={...r,invalidAtR18:now,invalidClosedR18:x?.closedAt};
  if(e&&sameZone(r,e))return {...r,pending:null,zoneHeldR19:true};
- // Preserve original same-zone retirement and two-read confirmation after invalidation.
+ // Preserve same-zone retirement and distinct closed-candle confirmation after invalidation.
  const base=prev.state===Z?{...r,pending:prev.pending}:r,next=step(base,e,x,price,ok,now,why);
  if(!next)return null;
  if(next.firstAt!==base.firstAt)return make(next,next.prior,archive);
