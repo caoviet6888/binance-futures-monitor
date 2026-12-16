@@ -86,8 +86,9 @@ export function radarPaintR162(p,q,label,radar,status){
 }
 export function applyRadarR162(html){
  marketRadarSelfTestR162();
- const start=html.indexOf('const MODES=[5,10,20,30], ROTATE=150000'),end=html.indexOf('return {start,stop,state,frames:BOT07_FRAMES13};',start);
- if(start<0||end<=start||html.indexOf('const MODES=[5,10,20,30], ROTATE=150000',start+1)>=0)throw Error('R162 MAIN scope');
+ const main=html.indexOf('function mainStableR120(st,entries,now,ok){');
+ const start=html.lastIndexOf('const MODES=[5,10,20,30], ROTATE=150000',main),end=html.indexOf('return {start,stop,state,frames:BOT07_FRAMES13',main);
+ if(main<0||start<0||start>=main||end<=main||html.indexOf('function mainStableR120(st,entries,now,ok){',main+1)>=0)throw Error('R162 MAIN scope: '+[start,main,end].join('/'));
  let m=html.slice(start,end);
  const one=(a,b)=>{if(m.split(a).length!==2)throw Error('R162 MAIN anchor '+a.slice(0,100)+' '+(m.split(a).length-1));m=m.replace(a,()=>b)};
  one('let maxActive=10;','let maxActive=20;');
