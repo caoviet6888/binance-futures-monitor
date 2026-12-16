@@ -26,9 +26,11 @@ export function consensusEngineR149(){
   const a=m.closed,c=a.map(r=>r[4]),fast=ema(c.slice(-35),9),slow=ema(c.slice(-50),21),gap=(fast-slow)/m.atr,mom=(c.at(-1)-c.at(-6))/m.atr;
   const q=a.slice(-10),vol=q.reduce((s,r)=>s+r[5],0),delta=vol?100*q.reduce((s,r)=>s+2*r[7]-r[5],0)/vol:null;
   let side=gap>.18&&mom>.35?1:gap<-.18&&mom<-.35?-1:0;
-  if(side&&fin(delta)&&side*delta<-15)side=0;
-  if(side&&flow&&(side*flow.delta<-35||side===1&&flow.absorption==='SELL_ABSORPTION_CANDIDATE'||side===-1&&flow.absorption==='BUY_ABSORPTION_CANDIDATE'))side=0;
-  return {side,plan:side?plan(m,side,'trend'):null,reason:'EMA9/21 '+gap.toFixed(2)+' ATR · Momentum '+mom.toFixed(2)+' ATR · Taker '+(delta===null?'—':delta.toFixed(1)+'%')};
+  let why=side?'Xu hướng và động lượng đồng thuận':'EMA/động lượng chưa đồng thuận';
+  if(side&&fin(delta)&&side*delta<-15){side=0;why='Taker Volume ngược hướng';}
+  if(side&&flow&&(side*flow.delta<-35||side===1&&flow.absorption==='SELL_ABSORPTION_CANDIDATE'||side===-1&&flow.absorption==='BUY_ABSORPTION_CANDIDATE')){side=0;why='Footprint ngược hướng hoặc nghi hấp thụ';}
+  const setup=side?plan(m,side,'trend'):null;if(side&&!setup)why+='; thiếu mốc RR hợp lệ';
+  return {side,plan:setup,why,reason:'EMA9/21 '+gap.toFixed(2)+' ATR · Momentum '+mom.toFixed(2)+' ATR · Taker '+(delta===null?'—':delta.toFixed(1)+'%')};
  }
  // Reviewer: price structure and auction rejection/breakout, no AI indicators, side or plan passed in.
  function review(m,flow){
@@ -37,13 +39,15 @@ export function consensusEngineR149(){
   const up=close>h&&rvol>=1.15,down=close<l&&rvol>=1.15;
   const rejectLow=span>0&&last[3]<l&&close>l&&lower/span>=.45,rejectHigh=span>0&&last[2]>h&&close<h&&upper/span>=.45;
   let side=(up||rejectLow)&&!(down||rejectHigh)?1:(down||rejectHigh)&&!(up||rejectLow)?-1:0;
-  if(side&&flow&&(side*flow.delta<-25||side===1&&flow.sellStack>=3||side===-1&&flow.buyStack>=3))side=0;
-  return {side,plan:side?plan(m,side,'structure'):null,reason:'Biên 20 nến · '+(rejectLow?'quét đáy':rejectHigh?'quét đỉnh':up?'phá đỉnh':down?'phá đáy':'chưa phá biên')+' · RVOL '+rvol.toFixed(2)+'x'};
+  let why=side?'Phá biên hoặc quét thanh khoản hợp lệ':'Chưa có phá biên/quét thanh khoản đạt chuẩn';
+  if(side&&flow&&(side*flow.delta<-25||side===1&&flow.sellStack>=3||side===-1&&flow.buyStack>=3)){side=0;why='Delta/Stacked Imbalance ngược hướng';}
+  const setup=side?plan(m,side,'structure'):null;if(side&&!setup)why+='; thiếu mốc RR hợp lệ';
+  return {side,plan:setup,why,reason:'Biên 20 nến · '+(rejectLow?'quét đáy':rejectHigh?'quét đỉnh':up?'phá đỉnh':down?'phá đáy':'chưa phá biên')+' · RVOL '+rvol.toFixed(2)+'x'};
  }
  function compare(original,a,b){
   const s=original.side,valid=x=>x&&[1,-1].includes(x.side);
+  if((valid(a)&&a.side!==s)||(valid(b)&&b.side!==s))return 'MÂU THUẪN · không ép đồng thuận';
   if(!valid(a)||!valid(b))return 'CHỜ · thiếu đồng thuận hướng';
-  if(a.side!==b.side||a.side!==s)return 'MÂU THUẪN · không ép đồng thuận';
   if(!a.plan||!b.plan)return 'CÙNG HƯỚNG · chưa đủ mốc giá độc lập';
   return '3/3 CÙNG HƯỚNG · 3 kịch bản riêng';
  }
@@ -78,7 +82,7 @@ export function consensusBrowserR149(make,makeStudy){
   const register=(name,x,plan)=>{if(!plan||!x.side)return;const q={...p,side:x.side,id,price:m.price};studies[name].register(q,plan,regime,score,'GOC',now);};
   register('GOC',p,p);register('AI',a,a.plan);register('REVIEW',b,b.plan);
   schedule();
-  return {brief:[line('AI',a),line('PB',b),'Tổng hợp: '+verdict].join('\n'),verdict};
+  return {brief:[line('AI',a)+' · '+(a.why||a.reason),line('PB',b)+' · '+(b.why||b.reason),'Tổng hợp: '+verdict].join('\n'),verdict};
  }
  function stats(){return Object.fromEntries(names.map(n=>[n,E.summarize(studies[n].serialize())]));}
  function schedule(){if(panel?.open&&!timer)timer=setTimeout(()=>{timer=0;paint()},1000);}

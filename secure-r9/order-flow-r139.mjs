@@ -44,6 +44,17 @@ export function orderFlowEngine(){
   const footprint={poc,buy,sell,buyStack:complete?buyStack:null,sellStack:complete?sellStack:null,quality:complete?'SAMPLE_OK':'PARTIAL'};
   return {footprint,at:now,last:last.t,price:last.p,delta,move,complete,count:sorted.length,absorption,width,levels:[...levels.values()].sort((a,b)=>(b.b+b.s)-(a.b+a.s)).slice(0,8).sort((a,b)=>b.price-a.price)};
  }
+ async function collect(get,sym,clock=Date.now){
+  const path='/fapi/v1/aggTrades?symbol='+encodeURIComponent(sym)+'&limit=1000';
+  function normalize(raw){if(!Array.isArray(raw)||!raw.length||raw.length>1000)return null;const rows=[];for(const z of raw){if(!Number.isSafeInteger(z.a)||z.a<0||typeof z.m!=='boolean'||!Number.isFinite(+z.T)||!(+z.p>0)||!(+z.q>0))return null;rows.push({id:z.a,t:+z.T,p:+z.p,b:z.m?0:+z.p*+z.q,s:z.m?+z.p*+z.q:0});}rows.sort((a,b)=>a.id-b.id);if(rows.some((r,i)=>i&&(r.id!==rows[i-1].id+1||r.t<rows[i-1].t)))return null;return rows;}
+  let rows=normalize(await get(path));if(!rows)return null;
+  let partial=rows.length===1000&&rows[0].t>clock()-30000,pages=1;
+  if(partial&&rows[0].id>0){const first=rows[0].id,prev=normalize(await get(path+'&fromId='+Math.max(0,first-1000)));pages++;
+   if(prev){const before=prev.filter(z=>z.id<first);if(before.length&&before.at(-1).id===first-1){rows=before.concat(rows);partial=rows[0].t>clock()-30000;}}
+  }
+  const now=clock(),v=tape(rows,now,partial);if(v){v.pages=pages;v.spanMs=Math.max(0,v.last-Math.max(now-30000,rows[0].t));v.truncated=partial;}
+  return v;
+ }
  function read(s,now){
   const fresh=s.prev&&now-s.at<=5000&&now>=s.at;
   const recent=fresh?s.ofi.filter(z=>z.at>=now-30000):[],den=sum(recent.map(z=>z.n));
@@ -57,7 +68,7 @@ export function orderFlowEngine(){
   const matrix=rank.map(x=>({price:x.k*s.width,values:heat.map(z=>z.levels[x.k]||0),side:x.k>center?'ASK':x.k<center?'BID':'MID'}));
   return {ofi,events:recent.length,bookAt:fresh?s.at:null,mid,spread:fresh?100*(s.prev.bestA.p-s.prev.bestB.p)/mid:null,heat:matrix,times:heat.map(z=>z.at),flow:f};
  }
- return {book,increment,state,update,tape,read};
+ return {book,increment,state,update,tape,collect,read};
 }
 export function orderFlowBrowser(make){
  const states=new Map();let panel=null,timer=0,selected='';

@@ -118,7 +118,7 @@ async function privateRelay09(env,key,body){
 
 function configuredBrain(env){return /^[a-f0-9]{64}$/i.test(env.BRAIN_RELAY_KEY||'')&&/^[0-9]{5,20}:[A-Za-z0-9_-]{20,100}$/.test(env.BRAIN_TELEGRAM_TOKEN||'')&&/^-?[0-9]{1,20}$/.test(env.BRAIN_TELEGRAM_CHAT_ID||'')}
 export function brainIdentity(data){
- const text=data?.text;if(!/^brain:[a-f0-9]{64}$/.test(data?.id||'')||typeof text!=='string'||!/^VIET SUPER BRAIN R14[1234567](?:\.[12])? · PHẢN BIỆN\n/.test(text)||text.length>3500)return null;
+ const text=data?.text;if(!/^brain:[a-f0-9]{64}$/.test(data?.id||'')||typeof text!=='string'||!/^VIET SUPER BRAIN (?:R14[1234567](?:\.[12])?|R149\.2) · PHẢN BIỆN\n/.test(text)||text.length>3500)return null;
  const lines=text.split('\n'),head=/^([A-Z0-9_]{2,30}USDT) · ([A-Z0-9]+) · (BOT0[1-9]|BOT10) · (?:🟢 |🔴 )?(LONG|SHORT)$/.exec(lines[1]||''),status=lines.find(x=>x.startsWith('KẾT LUẬN: '));
  if(head&&status){
   const val=(prefix)=>{const l=lines.find(x=>x.startsWith(prefix));const x=Number(l?.slice(prefix.length).trim().split(/\s/)[0]);return Number.isFinite(x)&&x>0?Number(x.toPrecision(7)):null;};

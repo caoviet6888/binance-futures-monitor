@@ -43,6 +43,17 @@ export function orderFlowEngine(){
   const footprint={poc,buy,sell,buyStack:complete?buyStack:null,sellStack:complete?sellStack:null,quality:complete?'SAMPLE_OK':'PARTIAL'};
   return {footprint,at:now,last:last.t,price:last.p,delta,move,complete,count:sorted.length,absorption,width,levels:[...levels.values()].sort((a,b)=>(b.b+b.s)-(a.b+a.s)).slice(0,8).sort((a,b)=>b.price-a.price)};
  }
+ async function collect(get,sym,clock=Date.now){
+  const path='/fapi/v1/aggTrades?symbol='+encodeURIComponent(sym)+'&limit=1000';
+  function normalize(raw){if(!Array.isArray(raw)||!raw.length||raw.length>1000)return null;const rows=[];for(const z of raw){if(!Number.isSafeInteger(z.a)||z.a<0||typeof z.m!=='boolean'||!Number.isFinite(+z.T)||!(+z.p>0)||!(+z.q>0))return null;rows.push({id:z.a,t:+z.T,p:+z.p,b:z.m?0:+z.p*+z.q,s:z.m?+z.p*+z.q:0});}rows.sort((a,b)=>a.id-b.id);if(rows.some((r,i)=>i&&(r.id!==rows[i-1].id+1||r.t<rows[i-1].t)))return null;return rows;}
+  let rows=normalize(await get(path));if(!rows)return null;
+  let partial=rows.length===1000&&rows[0].t>clock()-30000,pages=1;
+  if(partial&&rows[0].id>0){const first=rows[0].id,prev=normalize(await get(path+'&fromId='+Math.max(0,first-1000)));pages++;
+   if(prev){const before=prev.filter(z=>z.id<first);if(before.length&&before.at(-1).id===first-1){rows=before.concat(rows);partial=rows[0].t>clock()-30000;}}
+  }
+  const now=clock(),v=tape(rows,now,partial);if(v){v.pages=pages;v.spanMs=Math.max(0,v.last-Math.max(now-30000,rows[0].t));v.truncated=partial;}
+  return v;
+ }
  function read(s,now){
   const fresh=s.prev&&now-s.at<=5000&&now>=s.at;
   const recent=fresh?s.ofi.filter(z=>z.at>=now-30000):[],den=sum(recent.map(z=>z.n));
@@ -56,7 +67,7 @@ export function orderFlowEngine(){
   const matrix=rank.map(x=>({price:x.k*s.width,values:heat.map(z=>z.levels[x.k]||0),side:x.k>center?'ASK':x.k<center?'BID':'MID'}));
   return {ofi,events:recent.length,bookAt:fresh?s.at:null,mid,spread:fresh?100*(s.prev.bestA.p-s.prev.bestB.p)/mid:null,heat:matrix,times:heat.map(z=>z.at),flow:f};
  }
- return {book,increment,state,update,tape,read};
+ return {book,increment,state,update,tape,collect,read};
 }
 export function orderFlowSelfTest(){
  const E=orderFlowEngine(),s=E.state(),b=(q,a=2)=>[{p:100,b:q*100,s:0},{p:101,b:0,s:a*101}];
@@ -83,20 +94,14 @@ export function createFootprintReader({fetcher=fetch,clock=Date.now,onUpdate=()=
   attempts.set(sym,at);if(attempts.size>5)attempts.delete(attempts.keys().next().value);
   const g=generation,own=new AbortController();controller=own;busy=true;const timer=setTimeout(()=>own.abort(),4500);
   try{
-   const r=await fetcher('https://fapi.binance.com/fapi/v1/aggTrades?symbol='+encodeURIComponent(sym)+'&limit=500',{cache:'no-store',credentials:'omit',signal:own.signal});
-   if(g!==generation)return;
-   if(r.status===418||r.status===429){pause=clock()+Math.max(120000,(Number(r.headers.get('Retry-After'))||0)*1000);return;}
-   if(!r.ok)return;
-   const raw=await r.json(),t=clock();if(g!==generation||!Array.isArray(raw)||!raw.length||raw.length>500)return;
-   const ids=new Set(),rows=[];for(const z of raw){if(!Number.isSafeInteger(z.a)||ids.has(z.a)||typeof z.m!=='boolean'||!Number.isFinite(+z.T)||!(+z.p>0)||!(+z.q>0))return;ids.add(z.a);rows.push({t:+z.T,p:+z.p,b:z.m?0:+z.p*+z.q,s:z.m?+z.p*+z.q:0});}
-   const f=E.tape(rows,t,raw.length>=500&&Math.min(...rows.map(z=>z.t))>t-30000);
+   const f=await E.collect(async path=>{const r=await fetcher('https://fapi.binance.com'+path,{cache:'no-store',credentials:'omit',signal:own.signal});if(g!==generation)throw Error('cancelled');if(r.status===418||r.status===429)pause=clock()+Math.max(120000,(Number(r.headers.get('Retry-After'))||0)*1000);if(!r.ok)throw Error('HTTP '+r.status);return r.json();},sym,clock);if(g!==generation)return;
    if(f){cache.set(sym,f);if(cache.size>5)cache.delete(cache.keys().next().value);}
   }catch{}finally{clearTimeout(timer);if(controller===own)controller=null;busy=false;if(g===generation)onUpdate();}
  }
  return {sample,snapshot,reset};
 }
 export function footprintBrief(f,side){
- if(!f?.complete||!f.footprint)return 'FP30s: thiếu mẫu mới/đủ · không kết luận';
+ if(!f?.complete||!f.footprint)return f?'FP30s: '+f.count+' mẫu / '+((f.spanMs||0)/1000).toFixed(1)+'s · '+(f.truncated?'chạm giới hạn mẫu':'chưa đủ thời lượng')+' · không kết luận':'FP30s: chưa có mẫu mới';
  const x=f.footprint,abs=f.absorption==='BUY_ABSORPTION_CANDIDATE'?' · nghi hấp thụ bán':f.absorption==='SELL_ABSORPTION_CANDIDATE'?' · nghi hấp thụ mua':'';
  const context=side===1||side===-1?' · Delta '+(side*f.delta>20?'cùng chiều':side*f.delta< -20?'ngược chiều':'trung tính'):'';
  return 'FP30s Δ '+f.delta.toFixed(1)+'% · POC '+Number(x.poc.toPrecision(7))+' · Stack M/B '+x.buyStack+'/'+x.sellStack+abs+context+' · quan sát';
