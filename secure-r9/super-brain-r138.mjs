@@ -59,7 +59,7 @@ export function brainBrowser(make){
  function publish(sym,tf,v,rows,now){
   if(!/^[A-Z0-9_]{2,30}USDT$/.test(sym)||!E.spans[tf]||!v||v.tf!==tf||v.at!==now||!Number.isFinite(now)||now>Date.now()+5000||Date.now()-now>15000)return;
   const key=sym+'|'+tf,old=cache.get(key);if(old&&old.at>now)return;
-  bounded(cache,key,{...v,sym,source:'BRAIN147.1'});try{window.vietOutcomeR145?.bars(sym,tf,rows,now)}catch{}schedulePaint();
+  bounded(cache,key,{...v,sym,source:'BRAIN147.1'});try{window.vietOutcomeR145?.bars(sym,tf,rows,now)}catch{}try{window.vietConsensusR149?.publish(sym,tf,rows,now)}catch{}schedulePaint();
  }
  function paperSeen(sym,plans,now,active){try{if(!active||!Array.isArray(plans)||!plans.length||!/^[A-Z0-9_]{2,40}USDT$/.test(sym))return;if(now-(paper.get(sym)||0)<3000)return;bounded(paper,sym,now);schedulePaint();}catch{}}
  function snapshot(sym,tf,now=Date.now()){const v=cache.get(sym+'|'+tf);if(!v||now-v.at>Math.min(E.spans[tf],120000))return null;const higher=['15m','1h','4h','1d'].filter(t=>E.spans[t]>E.spans[tf]).map(t=>cache.get(sym+'|'+t)).filter(z=>z&&now-z.at<=120000);return {...v,mtf:higher.length?Math.round(higher.reduce((s,z)=>s+z.longScore,0)/higher.length):null,mtfCount:higher.length};}
