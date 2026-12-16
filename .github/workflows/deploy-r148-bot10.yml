@@ -1,7 +1,7 @@
-name: Deploy R151 isolated development
+name: Deploy R157 isolated development
 on:
   push:
-    branches: [r148-bot10-pilot]
+    branches: [r157-mobile-dev]
     paths:
       - 'secure-r9/**'
       - '.github/workflows/deploy-r148-bot10.yml'
@@ -11,11 +11,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: viet-robot-r151-dev
+  group: viet-robot-r157-dev
   cancel-in-progress: false
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/r148-bot10-pilot'
+    if: github.ref == 'refs/heads/r157-mobile-dev'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -27,7 +27,7 @@ jobs:
           node-version: '22'
       - name: Verify isolated target and regression suite
         run: |
-          node -e 'const c=JSON.parse(require("fs").readFileSync("secure-r9/wrangler.jsonc","utf8"));if(c.name!=="viet-robot-r151-dev")throw Error("Wrong deployment target");if(c.ratelimits[0].namespace_id!=="901851")throw Error("Wrong rate limit namespace")'
+          node -e 'const c=JSON.parse(require("fs").readFileSync("secure-r9/wrangler.jsonc","utf8"));if(c.name!=="viet-robot-r157-dev")throw Error("Wrong deployment target");if(c.ratelimits[0].namespace_id!=="901857")throw Error("Wrong rate limit namespace")'
           node --check secure-r9/tradfi52-r1.mjs
           node --check secure-r9/worker.mjs
           node secure-r9/test-tradfi52-r1.mjs
@@ -77,7 +77,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          url='https://viet-robot-r151-dev.trump6888.workers.dev'
+          url='https://viet-robot-r157-dev.trump6888.workers.dev'
           code=$(curl --retry 3 --retry-delay 2 --max-time 20 -sS -o /tmp/bot09-entry -w '%{http_code}' "$url/")
           case "$code" in
             200) grep -q 'Nhập mật khẩu' /tmp/bot09-entry || { echo "::error::Expected protected login"; exit 1; }; echo "Protected login verified." ;;

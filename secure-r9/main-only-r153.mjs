@@ -92,7 +92,7 @@ function mainRankSidesR156(prior,tf){
   // AI ranking occurs before chart construction; final confirmation belongs to MAIN only.
   const e=entries.find(z=>z.tf===tf&&z.side===side),same=e&&['entry','tp1','sl'].every(k=>e[k]===p[k]);let status=same?e.status:'CHỜ ENTRY · giữ kế hoạch đã khóa';
   if(!same&&p.from)try{status=bot07React12(p,x,live,st.prevLive12,now,true)}catch{}
-  return [{...p,status,lifeR18:r.lifeR18,aiR156:v,mainOKR156:mainConfirmR156(p,live.price,x)}];
+  return [{...p,status,lifeR18:r.lifeR18,aiR156:v,mainOKR156:mainConfirmR156(p,live.price,x),regimeR157:mainBrainSnapshotR153(st,tf,now)?.regime,priceR157:live.price}];
  })`);
  one("msg=bot07MsgR119(st.sym,e,x,live.price);","msg=bot07MsgR119(st.sym,e,x,live.price).replace(\"\\nChỉ tham chiếu\",\"\\nAI FIRST \"+e.aiR156.label+\" · \"+(Number.isFinite(e.aiR156.score)?e.aiR156.score+'/100':'chưa đủ điểm')+\" · MAIN \"+(e.mainOKR156?'CẤU TRÚC HỢP LỆ':'CHỜ XÁC MINH')+\"\\nChỉ tham chiếu\");");
  // Gate only alert emission, not the independent scan or visible candidate board.
@@ -102,10 +102,17 @@ function mainRankSidesR156(prior,tf){
  one('valid=new Set();for(const tf of st.selected){const x=st.zones.get(tf);','valid=new Set(),aiFirstR156=mainPreScanR156(st,now);for(const tf of mainRankFramesR156(st,aiFirstR156)){const x=st.zones.get(tf);');
  one('for(const side of [1,-1]){if(!configAllowed(side,tf)||pending)continue;','for(const side of mainRankSidesR156(aiFirstR156,tf)){if(!configAllowed(side,tf)||pending)continue;');
  one("if(!es.length)lines.push(tf.toUpperCase()+' · '+(frameStates[tf]||'CHƯA ĐỌC')+' · CHỜ KỊCH BẢN HỢP LỆ');","if(!es.length)lines.push(tf.toUpperCase()+' · '+(frameStates[tf]||'CHƯA ĐỌC')+' · CHỜ KỊCH BẢN HỢP LỆ');for(const side of [1,-1]){const v=aiFirstR156.get(tf+'|'+side);if(v)lines.push('AI FIRST '+tf.toUpperCase()+' '+(side===1?'LONG':'SHORT')+' · '+v.label+' · '+(v.score??'—')+'/100');}");
+ one('st.plansR4=activeEntriesR120.length;','try{window.vietPerformanceR157?.main(st.sym,activeEntriesR120,st.cache,now)}catch{}st.plansR4=activeEntriesR120.length;');
  // Use frozen, namespaced copies in MAIN calculation and lifecycle, leaving BOT07 untouched.
  main=main.replace(/\bbot07(BandR116|PlanR116|TP3R119|StepR119)\b/g,'mainCopy$1');
  // MAIN calculations remain separate; prior BOT07 functions outside this scope are byte-identical.
- const out=html.slice(0,start)+main+html.slice(end);
+ let out=html.slice(0,start)+main+html.slice(end);
+ const tick=out.indexOf('function tick(id){if(!running||session!==id)return;',end),stop=tick<0?-1:out.indexOf('async function start(config){',tick);
+ if(tick<0||stop<=tick)throw Error('R157 MAIN scheduler scope');
+ let scheduler=out.slice(tick,stop),sort='.sort((a,b)=>a.nextAt-b.nextAt)';
+ if(scheduler.split(sort).length!==2)throw Error('R157 MAIN scheduler sort');
+ scheduler=scheduler.replace(sort,()=>'.sort((a,b)=>(a.nextAt-Math.min(3,a.aiPriorityR156||0)*500)-(b.nextAt-Math.min(3,b.aiPriorityR156||0)*500))');
+ out=out.slice(0,tick)+scheduler+out.slice(stop);
  if(!out.includes('mainLockR153')||!out.includes('aiFirstR156=mainPreScanR156'))throw Error('R156 injection missing');
  return out;
 }
