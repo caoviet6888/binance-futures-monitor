@@ -56,7 +56,7 @@ function mainFilterR153(st,e,price,now){
   if(!same&&p.from)try{status=bot07React12(p,x,live,st.prevLive12,now,true)}catch{}
   return [{...p,status,lifeR18:r.lifeR18,aiR153:v}];
  })`);
- one('msg=bot07MsgR119(st.sym,e,x,live.price);','msg=bot07MsgR119(st.sym,e,x,live.price).replace("\\nChỉ tham chiếu","\\nAI "+(e.aiR153.ok?'DUYỆT':e.aiR153.status==='REJECT'?'CẢNH BÁO':'CHỜ DUYỆT')+" · "+(Number.isFinite(e.aiR153.score)?e.aiR153.score+'/100':'chưa đủ điểm')+" · điểm hội tụ, không phải xác suất thắng\\nChỉ tham chiếu");');
+ one("msg=bot07MsgR119(st.sym,e,x,live.price);","msg=bot07MsgR119(st.sym,e,x,live.price).replace(\"\\nChỉ tham chiếu\",\"\\nAI \"+(e.aiR153.ok?'DUYỆT':e.aiR153.status==='REJECT'?'CẢNH BÁO':'CHỜ DUYỆT')+\" · \"+(Number.isFinite(e.aiR153.score)?e.aiR153.score+'/100':'chưa đủ điểm')+\" · điểm hội tụ, không phải xác suất thắng\\nChỉ tham chiếu\");");
  // Gate only alert emission, not the independent scan or visible candidate board.
  one('if(!ready&&planEligibleR4(e,x,live.price,now,st.sym))','if(e.aiR153.ok&&!ready&&planEligibleR4(e,x,live.price,now,st.sym))');
  one("if(k&&ui?.querySelector('[data-tg]')?.checked){","if(e.aiR153.ok&&k&&ui?.querySelector('[data-tg]')?.checked){");
