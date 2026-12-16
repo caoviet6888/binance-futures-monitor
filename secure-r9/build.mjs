@@ -298,9 +298,30 @@ html=applyQualityR1501(html);
 html=applyTelegram07QueueR1511(html);
 html=applyRecoveryR1514(html);
 html=applyMainR153(html);
-html=html.replace(/<title>[^<]*<\/title>/,'<title>VIET MONITOR PRO R156 MOBILE</title>');
+html=html.replace(/<title>[^<]*<\/title>/,'<title>VIET MONITOR PRO R156.1 MOBILE</title>');
 html=html.replace('<body','<body');
-html+='<style>#vietRelease1491{position:relative;display:block;padding:6px;color:#c1f8e3;font-weight:700;text-align:center}</style><script id="vietRelease1491Script">(()=>{function label(){if(document.getElementById("vietRelease1491"))return;const el=document.createElement("div");el.id="vietRelease1491";el.textContent="VIET MONITOR PRO R156 MOBILE · AI FIRST + MAIN CONFIRM";document.body.prepend(el)}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",label,{once:true});else label()})();</script>';
+html+='<style>#vietRelease1491{position:relative;display:block;padding:6px;color:#c1f8e3;font-weight:700;text-align:center}</style><script id="vietRelease1491Script">(()=>{function label(){if(document.getElementById("vietRelease1491"))return;const el=document.createElement("div");el.id="vietRelease1491";el.textContent="VIET MONITOR PRO R156.1 MOBILE · AI FIRST + MAIN CONFIRM";document.body.prepend(el)}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",label,{once:true});else label()})();</script>';
+// R156.1: release badges only. Preserve internal engine versions, controls and all bot logic.
+html+='<style id="vietReleaseBadgeR1561Style">.vietReleaseBadgeR1561{display:inline-block;vertical-align:middle;margin:3px 5px;padding:2px 6px;border:1px solid #52786e;border-radius:5px;color:#c1f8e3;background:#203b36;font:600 10px/1.4 system-ui;white-space:normal;pointer-events:none}</style>';
+html+= '<script id="vietReleaseBadgeR1561Script">('+function(){
+ const release='R156.1 MOBILE';
+ const mark=(host,label)=>{
+  if(!host)return;
+  let badge=Array.from(host.children).find(e=>e.classList.contains('vietReleaseBadgeR1561'));
+  if(!badge){badge=document.createElement('span');badge.className='vietReleaseBadgeR1561';host.appendChild(badge);}
+  const value=release+' · '+label;if(badge.textContent!==value)badge.textContent=value;
+ };
+ function render(){
+  document.querySelectorAll('[data-bot-r46]').forEach(cell=>{
+   const id=cell.getAttribute('data-bot-r46');if(!/^0[1-7]$/.test(id||''))return;
+   mark(cell,'BOT '+id+(id==='01'?' · AI FIRST':''));
+  });
+  for(const [sel,label] of [['#main07R1Results','BOT 01 · AI FIRST'],['#bot07Outside18','BOT 07 · engine bảo toàn'],['#autoTradeR1','BOT 08 · PAPER'],['#vrBot09TradFi52 > summary','BOT 09 · TradFi'],['#vietBot10R148','BOT 10'],['#vietBrainDockR140','AI / PHẢN BIỆN']])mark(document.querySelector(sel),label);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',render,{once:true});else render();
+ // Bounded low-rate UI-only refresh covers lazy mounts; never alters a switch or bot state.
+ setInterval(()=>{if(!document.hidden)render();},3000);
+}.toString()+')();</script>';
 const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
 for(const m of scripts){if(m[0].includes('id="vrGlobalPasswordLockR6"')||m[1].includes('function relayURL(path)'))new Function(m[1])}
 fs.mkdirSync('secure-r9/dist',{recursive:true});fs.writeFileSync('secure-r9/dist/index.html',html);fs.copyFileSync('top10-v2.0.29-price-cursor.js','secure-r9/dist/top10-v2.0.29-price-cursor.js');fs.cpSync('secure-r9/bot10-public','secure-r9/dist/bot10',{recursive:true});
