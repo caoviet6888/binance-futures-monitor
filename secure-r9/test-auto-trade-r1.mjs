@@ -7,7 +7,7 @@ const feed=(a,es=[e],price=100.4,meta={active:true},t=n)=>a.snapshot07('BTCUSDT'
 const a=mk();assert.equal(a.ingest('main','BTCUSDT',[e],q,n),0);assert.equal(feed(a).n,1);const o=a.s.orders[0];assert.equal(o.leverage,100);assert(o.margin<=100);assert.equal(o.mode,'LIMIT');assert.equal(feed(a).n,0);a.tick('BTCUSDT',100,n+1,n+1);assert.equal(o.state,'OPEN');a.tick('BTCUSDT',101,n+2,n+2);assert.equal(o.next,1);a.stop(n+3);a.tick('BTCUSDT',103,n+4,n+4);assert.equal(o.state,'CLOSED');assert.equal(o.next,3);
 const b=mk();feed(b,[e],99.9);assert.equal(b.s.orders[0].mode,'STOP');b.tick('BTCUSDT',99.95,n+1,n+1);assert.equal(b.s.orders[0].state,'WAIT');b.tick('BTCUSDT',100,n+2,n+2);assert.equal(b.s.orders[0].state,'OPEN');
 const c=mk();feed(c);feed(c,[],100.4,{active:true,invalid:[{tf:'1h',side:1}]},n+1);assert.equal(c.s.orders[0].state,'CANCEL');
-const d=mk();feed(d);feed(d,[],100.4,{active:true},n+1);d.tick('BTCUSDT',100,n+2,n+2);assert.equal(d.s.orders[0].state,'OPEN');
+const d=mk();feed(d);feed(d,[],100.4,{active:true},n+1);d.tick('BTCUSDT',100,n+2,n+2);assert.equal(d.s.orders[0].state,'WAIT');feed(d,[e],100.4,{active:true},n+3);d.tick('BTCUSDT',100,n+4,n+4);assert.equal(d.s.orders[0].state,'OPEN');
 const k=mk();feed(k,[{...e,sl:95}]);k.tick('BTCUSDT',100,n+1,n+1);k.tick('BTCUSDT',99,n+2,n+2);assert.equal(k.s.orders[0].reason,'LIQ EST');
 const reload=paperEngineR1(a.s);assert.equal(reload.s.enabled,false);
 const h=fs.readFileSync('secure-r9/dist/index.html','utf8');assert(h.includes('AUTO TRADE R1.13 · BOT07 + BOT10 x100 PAPER'));assert(h.includes('window.autoTradeR1?.feed("bot07"'));assert(!h.includes('window.autoTradeR1?.feed("main"'));assert(!h.includes('PAPER AUX'));assert(h.includes('autoTradeVisibleR11'));assert(h.includes('autoTradeLaunchR11'));assert(h.includes('Kết quả lọc BOT07 / BOT10 → TRADE'));
@@ -36,7 +36,7 @@ const emptyFrames=mk();emptyFrames.setFrames([],n);assert.equal(feed(emptyFrames
 assert(h.includes('NGẮN M1–M5'));assert(h.includes('data-trade-frame')||h.includes('dataset.tradeFrame'));assert(h.includes('frames:st.selected'));
 console.log('R1.6 separate Trade timeframe selection, no excluded pending fills, preserve open positions and persistence passed');
 
-const late=mk();feed(late);feed(late,[],100.4,{active:true},n+25000);late.tick('BTCUSDT',100,n+26000,n+26000,1);assert.equal(late.s.orders[0].state,'OPEN');
+const late=mk();feed(late);feed(late,[],100.4,{active:true},n+25000);late.tick('BTCUSDT',100,n+26000,n+26000,1);assert.equal(late.s.orders[0].state,'WAIT');
 late.tick('BTCUSDT',101,n+26000,n+26000,2);assert.equal(late.s.orders[0].next,1);late.tick('BTCUSDT',103,n+26000,n+26000,2);assert.equal(late.s.orders[0].next,1);late.tick('BTCUSDT',103,n+26000,n+26000,3);assert.equal(late.s.orders[0].state,'CLOSED');
 const expired=mk();feed(expired);expired.tick('BTCUSDT',100,n+120001,n+120001,1);assert.equal(expired.s.orders[0].state,'CANCEL');
 const gap=mk();feed(gap);gap.tick('BTCUSDT',99,n+1,n+1,1);assert.equal(gap.s.orders[0].state,'CANCEL');
@@ -162,3 +162,21 @@ for(const [tf,span] of [['3m',180000],['5m',300000],['1h',3600000],['4h',1440000
 }
 const missing1512=mk();feed(missing1512,[p18]);const m1512=missing1512.s.orders[0];feed(missing1512,[],100.4,{active:true},n+1);assert.equal(m1512.scanOK,false);missing1512.tick('BTCUSDT',100,n+2,n+2,1);assert.equal(m1512.state,'WAIT');
 console.log('R151.2 actual emitted lock: stale chart SL/TP, no resurrection, expiry, pending retention and paper snapshot guard passed');
+
+
+// R151.3: penetration, recovery, and new same-area setup after a later structural pivot.
+for(const side of [1,-1]){
+ const n3=1800000000000,span=180000,quote={atr:1,at:n3,closedAt:n3-1,price:100+side*2};
+ const p={tf:'3m',side,entry:100,sl:100-side*3,tp1:100+side*8,netRR:2,sourceR115:'A',from:{low:99.5,high:100.5,t:n3-span}};
+ let r=api18.lock(null,p,quote,quote.price,true,n3,'',api18.step,true),id=r.lifeR18;
+ r=api18.lock(r,null,quote,100-side,false,n3+1000,'',api18.step,true);assert.equal(r.entryPhaseR1513,'XUYÊN ENTRY');assert(r.touched);
+ r=api18.lock(r,p,{...quote,at:n3+2000},100+side,true,n3+2000,'',api18.step,true);assert.equal(r.entryPhaseR1513,'HỒI QUA ENTRY');assert.equal(r.lifeR18,id);
+ r=api18.lock(r,null,quote,p.sl,false,n3+3000,'',api18.step,true);assert.equal(r.state,'HẾT HIỆU LỰC');
+ const p2={...p,entry:100+side*.05,from:{...p.from,t:n3+span}};
+ const x2={...quote,at:n3+2*span,closedAt:n3+2*span-1};
+ r=api18.lock(r,p2,x2,quote.price,true,x2.at,'',api18.step,true);assert.equal(r.state,'HẾT HIỆU LỰC');assert(r.pending);
+ r=api18.lock(r,p2,{...x2,at:x2.at+1000},quote.price,true,x2.at+1000,'',api18.step,true);assert.equal(r.lifeR18,id);
+ const x3={...x2,at:x2.at+span,closedAt:x2.closedAt+span};
+ r=api18.lock(r,p2,x3,quote.price,true,x3.at,'',api18.step,true);assert.equal(r.state,'ĐANG ĐƯỢC BỘ LỌC XÁC NHẬN');assert.notEqual(r.lifeR18,id);
+}
+console.log('R151.3 observed entry penetration and fresh same-area pivot rearm passed');
