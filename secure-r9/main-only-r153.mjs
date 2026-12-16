@@ -1,4 +1,5 @@
 // R154 MAIN ONLY: frozen independent source copies.
+import {mainAlertQualityR161,mainAlertCandidateR161,mainMessageR161,mainAlertSelfTestR161} from './main-alert-r161.mjs';
 import {adaptivePriorityR158,adaptiveSelfTestR160} from './adaptive-r160.mjs';
 import {lockedPlanR18,brainEngine,decisionEngine,frozenStructureR154} from './main-engine-copy-r154.mjs';
 
@@ -51,13 +52,13 @@ export function mainFirstSelfTestR156(){
 }
 
 export function applyMainR153(html){
- mainSelfTestR153();mainFirstSelfTestR156();adaptiveSelfTestR160();
+ mainSelfTestR153();mainFirstSelfTestR156();adaptiveSelfTestR160();mainAlertSelfTestR161();
  const start=html.indexOf('function mainStableR120(st,entries,now,ok){'),end=html.indexOf('async function job(st,id){',start);
  if(start<0||end<=start||html.indexOf('function mainStableR120(st,entries,now,ok){',start+1)>=0)throw Error('R153 MAIN scope');
  let main=html.slice(start,end);
  const one=(a,b)=>{if(main.split(a).length!==2)throw Error('R153 MAIN marker '+a.slice(0,100)+' count '+(main.split(a).length-1));main=main.replace(a,()=>b)};
  const lock=lockedPlanR18.toString().replace('function lockedPlanR18(','function mainLockR153(');
- const inject=frozenStructureR154+'\n'+lock+'\nconst mainBrainR153=('+brainEngine.toString()+')(),mainCacheR153=new WeakMap();\n'+mainOpportunityR156.toString()+'\n'+adaptivePriorityR158.toString()+'\n'+mainConfirmR156.toString()+`
+ const inject=frozenStructureR154+'\n'+lock+'\nconst mainBrainR153=('+brainEngine.toString()+')(),mainCacheR153=new WeakMap();\n'+mainOpportunityR156.toString()+'\n'+adaptivePriorityR158.toString()+'\n'+mainConfirmR156.toString()+'\n'+mainAlertQualityR161.toString()+'\n'+mainAlertCandidateR161.toString()+'\n'+mainMessageR161.toString()+`
 function mainBrainSnapshotR153(st,tf,now){
  let cache=mainCacheR153.get(st);if(!cache){cache=new Map();mainCacheR153.set(st,cache);}
  const read=t=>{
@@ -73,7 +74,7 @@ function mainBrainSnapshotR153(st,tf,now){
 function mainPreScanR156(st,now){
  const result=new Map(),flow=window.vietOrderFlowR139?.snapshot(st.sym,now),fp=window.vietLiveFootprintR150?.snapshot(st.sym,now)?.['30s'];
  const evidence=fp?.complete?{...flow,flow:fp}:flow;
- for(const tf of st.selected){let b=null;try{b=mainBrainSnapshotR153(st,tf,now)}catch{}for(const side of [1,-1])if(configAllowed(side,tf))result.set(tf+'|'+side,adaptivePriorityR158(mainOpportunityR156(b,evidence,side,now),b,side));}
+ for(const tf of st.selected){let b=null;try{b=mainBrainSnapshotR153(st,tf,now)}catch{}for(const side of [1,-1])if(configAllowed(side,tf))result.set(tf+'|'+side,{...adaptivePriorityR158(mainOpportunityR156(b,evidence,side,now),b,side),brainAt:b?.at,chartAt:b?.chart?.at,chartEvent:b?.chart?.event});}
  try{window.vietPerformanceR157?.priority(st.sym,result,now)}catch{}st.aiFirstR156=result;st.aiPriorityR156=Math.max(0,...[...result.values()].map(v=>v.tier));return result;
 }
 function mainRankFramesR156(st,prior){
@@ -93,21 +94,38 @@ function mainRankSidesR156(prior,tf){
   // AI ranking occurs before chart construction; final confirmation belongs to MAIN only.
   const e=entries.find(z=>z.tf===tf&&z.side===side),same=e&&['entry','tp1','sl'].every(k=>e[k]===p[k]);let status=same?e.status:'CHỜ ENTRY · giữ kế hoạch đã khóa';
   if(!same&&p.from)try{status=bot07React12(p,x,live,st.prevLive12,now,true)}catch{}
-  return [{...p,status,lifeR18:r.lifeR18,aiR156:v,mainOKR156:mainConfirmR156(p,live.price,x),regimeR157:v.regime,priceR157:live.price}];
+  const row={...p,status,lifeR18:r.lifeR18,aiR156:v,mainOKR156:mainConfirmR156(p,live.price,x),regimeR157:v.regime,priceR157:live.price};row.qualityR161=mainAlertQualityR161(row,x,v,now);return [row];
  })`);
  one("msg=bot07MsgR119(st.sym,e,x,live.price);","msg=bot07MsgR119(st.sym,e,x,live.price).replace(\"\\nChỉ tham chiếu\",\"\\nAI FIRST \"+e.aiR156.label+\" · \"+(Number.isFinite(e.aiR156.score)?e.aiR156.score+'/100':'chưa đủ điểm')+\" · MAIN \"+(e.mainOKR156?'CẤU TRÚC HỢP LỆ':'CHỜ XÁC MINH')+\"\\nChỉ tham chiếu\");");
  // Gate only alert emission, not the independent scan or visible candidate board.
- one('if(!ready&&planEligibleR4(e,x,live.price,now,st.sym))','if(e.mainOKR156&&!ready&&planEligibleR4(e,x,live.price,now,st.sym))');
- one("if(k&&ui?.querySelector('[data-tg]')?.checked){","if(e.mainOKR156&&k&&ui?.querySelector('[data-tg]')?.checked){");
+ one('if(!ready&&planEligibleR4(e,x,live.price,now,st.sym))','if(e.qualityR161.ok&&!ready&&planEligibleR4(e,x,live.price,now,st.sym))');
+ one("if(k&&ui?.querySelector('[data-tg]')?.checked){","if(e.qualityR161.ok&&k&&ui?.querySelector('[data-tg]')?.checked){");
  // AI ranking is computed once before chart construction; all tiers remain eligible for scans.
  one('valid=new Set();for(const tf of st.selected){const x=st.zones.get(tf);','valid=new Set(),aiFirstR156=mainPreScanR156(st,now);for(const tf of mainRankFramesR156(st,aiFirstR156)){const x=st.zones.get(tf);');
  one('for(const side of [1,-1]){if(!configAllowed(side,tf)||pending)continue;','for(const side of mainRankSidesR156(aiFirstR156,tf)){if(!configAllowed(side,tf)||pending)continue;');
  one("if(!es.length)lines.push(tf.toUpperCase()+' · '+(frameStates[tf]||'CHƯA ĐỌC')+' · CHỜ KỊCH BẢN HỢP LỆ');","if(!es.length)lines.push(tf.toUpperCase()+' · '+(frameStates[tf]||'CHƯA ĐỌC')+' · CHỜ KỊCH BẢN HỢP LỆ');for(const side of [1,-1]){const v=aiFirstR156.get(tf+'|'+side);if(v)lines.push('AI FIRST '+tf.toUpperCase()+' '+(side===1?'LONG':'SHORT')+' · '+v.label+' · '+(v.score??'—')+'/100 · '+(v.strategy||'CHỜ DỮ LIỆU'));}");
  one('st.plansR4=activeEntriesR120.length;','try{window.vietPerformanceR157?.main(st.sym,activeEntriesR120,st.cache,now)}catch{}st.plansR4=activeEntriesR120.length;');
+ one("lines.push((ready?'✓ XÁC NHẬN · ':'')+msg.split('\\n').slice(0,-1).join('\\n'));","lines.push((ready?'✓ XÁC NHẬN · ':'')+msg.split('\\n').slice(0,-1).join('\\n')+'\\nTELEGRAM R161 · '+e.qualityR161.reason);");
+ one("candidatesR4.push({tf,side:e.side,e,x,msg,distance:","candidatesR4.push({tf,side:e.side,e,x,msg:mainMessageR161(msg,e),distance:");
+ one("tgLifeR9.candidate('main07',st.sym,e,x,'entry',now)","mainAlertCandidateR161(st.sym,e,'entry')");
+ one("offer(st,c.id,msg.replace(","offer(st,c.id,mainMessageR161(msg,e).replace(");
  // Use frozen, namespaced copies in MAIN calculation and lifecycle, leaving BOT07 untouched.
  main=main.replace(/\bbot07(BandR116|PlanR116|TP3R119|StepR119)\b/g,'mainCopy$1');
  // MAIN calculations remain separate; prior BOT07 functions outside this scope are byte-identical.
  let out=html.slice(0,start)+main+html.slice(end);
+ const offerStart=out.lastIndexOf('function offerPlanR4(st,candidates,valid,now){',start),offerEnd=out.indexOf('function tgStatusR3()',offerStart);
+ if(offerStart<0||offerEnd<=offerStart)throw Error('R161 MAIN plan scope');
+ let plan=out.slice(offerStart,offerEnd);
+ const oldCandidate="tgLifeR9.candidate('main07',st.sym,p.e,p.x,'plan',now)";
+ if(plan.split(oldCandidate).length!==2)throw Error('R161 plan identity anchor');
+ plan=plan.replace(oldCandidate,()=> "mainAlertCandidateR161(st.sym,p.e,'plan')");
+ out=out.slice(0,offerStart)+plan+out.slice(offerEnd);
+ const flushStart=out.lastIndexOf('async function flush(st,valid,now,id){',start),flushEnd=out.indexOf('function dispatchR3(now,id)',flushStart);
+ if(flushStart<0||flushEnd<=flushStart)throw Error('R161 MAIN queue scope');
+ let flush=out.slice(flushStart,flushEnd),ack='tgLifeR9.ack(first[0]);';
+ if(flush.split(ack).length!==2)throw Error('R161 MAIN ACK anchor');
+ flush=flush.replace(ack,()=> "if(!first[0].startsWith('main07:'))tgLifeR9.ack(first[0]);");
+ out=out.slice(0,flushStart)+flush+out.slice(flushEnd);
  const tick=out.indexOf('function tick(id){if(!running||session!==id)return;',end),stop=tick<0?-1:out.indexOf('async function start(config){',tick);
  if(tick<0||stop<=tick)throw Error('R157 MAIN scheduler scope');
  let scheduler=out.slice(tick,stop),sort='.sort((a,b)=>a.nextAt-b.nextAt)';
