@@ -145,3 +145,20 @@ console.log('R1.12 exact plan, 72 independent lanes, capital/risk caps, duplicat
 // R148: distinct bot lanes and durable realized accounting, confirmed signals only.
 {const z=mk(),p={...e,pivot:90000,previousPivot:60000,method:'FAST'};assert.equal(feed(z).n,1);assert.equal(z.snapshot10('BTCUSDT','1h',[p],q,n).n,1);assert.equal(z.s.orders.length,2);assert.equal(z.snapshot10('BTCUSDT','1h',[p],q,n).n,0);assert.equal(z.snapshot10('HYPEUSDT','1h',[{...p,provisional:true}],{...q,sym:'HYPEUSDT'},n).n,0);assert.equal(z.snapshot10('HYPEUSDT','1h',[p],{...q,sym:'HYPEUSDT',at:n-16000},n).n,0);z.tick('BTCUSDT',100,n+1,n+1,1);assert.equal(z.s.sourceTotalsR148.bot07.fills,1);assert.equal(z.s.sourceTotalsR148.bot10.fills,1);z.tick('BTCUSDT',103,n+2,n+2,2);assert.equal(z.s.sourceTotalsR148.bot10.wins,1);assert(Math.abs(z.s.sourceTotalsR148.bot07.net+z.s.sourceTotalsR148.bot10.net-(z.s.balance-z.s.initial))<1e-7);assert.equal(paperEngineR1(z.s).s.sourceTotalsR148.bot10.closed,1);const y=mk();assert.equal(y.snapshot10('HYPEUSDT','1h',[p],{...q,sym:'HYPEUSDT'},n).n,1);y.pauseSource10(n+1);assert.equal(y.s.orders[0].state,'CANCEL');}
 assert(h.includes('PNL THEO BOT'));assert(h.includes('VIET_BOT10_TRADE_R148'));console.log('R148 confirmed BOT10 paper admission, independent lanes, per-source net PNL and persistence PASS');
+
+
+// R151.2: reproduce the actual reported core defects against emitted browser logic.
+for(const [tf,span] of [['3m',180000],['5m',300000],['1h',3600000],['4h',14400000]])for(const side of [1,-1]){
+ const q={atr:1,at:n,closedAt:n-1,price:100+side*5},p={tf,side,entry:100,sl:100-side*2,tp1:100+side*10,netRR:4,sourceR115:'A',from:{low:99.5,high:100.5}};
+ const candidate={...p,entry:100+side*3,sl:100+side,tp1:100+side*12,from:{low:100+side*3-.5,high:100+side*3+.5}};
+ const initial=()=>api18.lock(null,p,q,q.price,true,n,'',api18.step,true);
+ let r=initial(),id=r.lifeR18;r=api18.lock(r,null,q,p.sl,false,n+1000,'',api18.step,true);assert.equal(r.state,'HẾT HIỆU LỰC');r=api18.lock(r,null,{...q,at:n+2000},q.price,true,n+2000,'',api18.step,true);assert.equal(r.state,'HẾT HIỆU LỰC');assert.equal(r.lifeR18,id);
+ r=api18.lock(initial(),null,q,p.tp1,false,n+1000,'',api18.step,true);assert.equal(r.state,'HẾT HIỆU LỰC');
+ r=api18.lock(initial(),null,q,p.sl,false,n+1000,'',api18.step,false);assert.equal(r.state,'CHỜ DỮ LIỆU MỚI');
+ r=api18.lock(initial(),null,{...q,at:n+24*span},q.price,true,n+24*span,'',api18.step,true);assert.equal(r.state,'HẾT HIỆU LỰC');
+ r=api18.lock(initial(),candidate,{...q,at:n+1000},q.price,true,n+1000,'',api18.step,true);assert(r.pending);
+ r=api18.lock(r,null,q,q.price,false,n+2000,'',api18.step,true);assert(r.pending);
+ r=api18.lock(r,candidate,{...q,at:n+span,closedAt:q.closedAt+span},q.price,true,n+span,'',api18.step,true);assert.equal(r.entry,candidate.entry);
+}
+const missing1512=mk();feed(missing1512,[p18]);const m1512=missing1512.s.orders[0];feed(missing1512,[],100.4,{active:true},n+1);assert.equal(m1512.scanOK,false);missing1512.tick('BTCUSDT',100,n+2,n+2,1);assert.equal(m1512.state,'WAIT');
+console.log('R151.2 actual emitted lock: stale chart SL/TP, no resurrection, expiry, pending retention and paper snapshot guard passed');

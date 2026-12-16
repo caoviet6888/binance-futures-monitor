@@ -27,7 +27,7 @@ export function applyTelegram07QueueR1511(html){
  const terminal=!!(row&&row.lifeR18===life&&row.state==='HẾT HIỆU LỰC'||row?.lifeR18&&life&&row.lifeR18!==life);
  const selected=tgSelected07(st,isSOS?'sos':'trade');
  const allowed=isSOS||sym===current&&(!window.b07Allowed1320||window.b07Allowed1320(Number(side),tf,current))&&(a.kind!=='plan'||planToggle07.checked);
- return queueReasonR1511({kind:a.kind,age:now-a.at,selected,allowed,phaseOK:isSOS?sosMonitorR123(st):['loading','reading'].includes(st.phase),fresh:now-(st.validAtR124||0)<=20000,valid:!!st.validR124?.has(id),priceOK:isSOS||tgPriceOK4911(a.body,st.priceLive,current,now),terminal});
+ return queueReasonR1511({kind:a.kind,age:now-a.at,selected,allowed,phaseOK:isSOS?sosMonitorR123(st):['loading','reading'].includes(st.phase),fresh:now-(st.validAtR124||0)<=20000,valid:!!st.validR124?.has(id)&&(isSOS||!!row&&row.lifeR18===life&&row.state==='ĐANG ĐƯỢC BỘ LỌC XÁC NHẬN'),priceOK:isSOS||tgPriceOK4911(a.body,st.priceLive,current,now),terminal});
  }
  function tgQueueLogR1511(st,id,state){if(!st.tgReasons1511)st.tgReasons1511=new Map();if(st.tgReasons1511.get(id)!==state){st.tgReasons1511.set(id,state);if(st.tgReasons1511.size>32)st.tgReasons1511.delete(st.tgReasons1511.keys().next().value);}}
  function tgQueuePruneR1511(st,id,a,now){const state=tgQueueStateR1511(st,id,a,now);tgQueueLogR1511(st,id,state);if(state.startsWith('DROP_')){st.alerts18.delete(id);st.drop4911=(st.drop4911||0)+1;}return state;}
