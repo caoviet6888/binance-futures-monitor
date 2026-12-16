@@ -37,7 +37,7 @@ assert(h.includes('NGẮN M1–M5'));assert(h.includes('data-trade-frame')||h.in
 console.log('R1.6 separate Trade timeframe selection, no excluded pending fills, preserve open positions and persistence passed');
 
 const late=mk();feed(late);feed(late,[],100.4,{active:true},n+25000);late.tick('BTCUSDT',100,n+26000,n+26000,1);assert.equal(late.s.orders[0].state,'WAIT');
-late.tick('BTCUSDT',101,n+26000,n+26000,2);assert.equal(late.s.orders[0].next,1);late.tick('BTCUSDT',103,n+26000,n+26000,2);assert.equal(late.s.orders[0].next,1);late.tick('BTCUSDT',103,n+26000,n+26000,3);assert.equal(late.s.orders[0].state,'CLOSED');
+feed(late,[e],100.4,{active:true},n+26001);late.tick('BTCUSDT',100,n+26002,n+26002,2);assert.equal(late.s.orders[0].state,'OPEN');late.tick('BTCUSDT',101,n+26002,n+26002,3);assert.equal(late.s.orders[0].next,1);late.tick('BTCUSDT',103,n+26002,n+26002,3);assert.equal(late.s.orders[0].next,1);late.tick('BTCUSDT',103,n+26002,n+26002,4);assert.equal(late.s.orders[0].state,'CLOSED');
 const expired=mk();feed(expired);expired.tick('BTCUSDT',100,n+120001,n+120001,1);assert.equal(expired.s.orders[0].state,'CANCEL');
 const gap=mk();feed(gap);gap.tick('BTCUSDT',99,n+1,n+1,1);assert.equal(gap.s.orders[0].state,'CANCEL');
 assert(h.includes("priceTick(code,p,t,n,id)"));assert(h.includes("onTradeR11(scope,p,t,now,q,side,id)"));assert(h.includes("wss://fstream.binance.com/market/ws/"));assert(h.includes('data-trade-feed'));
