@@ -3,10 +3,10 @@ import {lockedPlanR18,brainEngine,decisionEngine,frozenStructureR154} from './ma
 
 export function mainQualityR153(engine,sym,p,price,now,brain,flow){
  const a=engine.normalize('BOT01',sym,p,price,now);
- if(!a||!brain||!Number.isFinite(brain.at)||now-brain.at>120000||brain.at>now+1000)return {ok:false,why:'CHỜ AI · thiếu dữ liệu mới'};
+ if(!a||!brain||!Number.isFinite(brain.at)||now-brain.at>120000||brain.at>now+1000)return {ok:false,status:'WAIT',why:'CHỜ AI · thiếu dữ liệu mới'};
  const r=engine.evaluate(a,brain,flow);
  const ok=['KEEP','ADJUST'].includes(r.status)&&r.score>=60&&r.coverage>=75&&r.originalRR>=1.5&&r.distance<=3&&r.stopAtr>=.35;
- return {ok,why:'AI '+r.status+' · '+(Number.isFinite(r.score)?r.score+'/100':'chưa đủ điểm')+' · '+(r.notes||[]).slice(0,3).join(' / '),score:r.score,coverage:r.coverage};
+ return {ok,status:r.status,why:'AI '+r.status+' · '+(Number.isFinite(r.score)?r.score+'/100':'chưa đủ điểm')+' · '+(r.notes||[]).slice(0,3).join(' / '),score:r.score,coverage:r.coverage};
 }
 export function mainSelfTestR153(){
  const E=decisionEngine(),n=1800000000000,p={tf:'3m',side:1,entry:100,sl:98,tp1:106};
@@ -15,7 +15,7 @@ export function mainSelfTestR153(){
  for(const bad of [null,{...x,mtf:null},{...x,longScore:20},{...x,at:n-120001},{...x,regime:'VOLATILE'}])if(mainQualityR153(E,'BTCUSDT',p,101,n,bad,null).ok)throw Error('R153 fail closed');
  if(mainQualityR153(E,'BTCUSDT',p,107,n,x,null).ok)throw Error('R153 invalid price');
  const q={...p,side:-1,sl:102,tp1:94};if(!mainQualityR153(E,'BTCUSDT',q,99,n,{...x,price:99,longScore:20,mtf:25,regime:'TREND_DOWN'},null).ok)throw Error('R153 short');
- const S=new Function(frozenStructureR154+';return {band:bot07BandR116,plan:bot07PlanR116,step:bot07StepR119}')();
+ const S=new Function(frozenStructureR154+';return {band:mainCopyBandR116,plan:mainCopyPlanR116,step:mainCopyStepR119}')();
  const a={atr:2,lines10:[{side:1,v:100,t:n,slope:0,until:n+60000,touches:3,kind:'CHÍNH'},{side:-1,v:110,t:n,slope:0,until:n+60000,touches:3,kind:'CHÍNH'}],price:104,closedAt:n-1,span12:60000};
  const q0=S.band(a,104,n);if(!q0?.inside||!S.plan(q0,1,2,104,a).plan)throw Error('R154 copied structure');
  return true;
@@ -50,13 +50,18 @@ function mainFilterR153(st,e,price,now){
  one("if(r){r=tgLifeR9.sync07(st.sym,tf,side,r,e,x,now,'main07');mem.set(key,r);out.push({tf,side,r})}","if(r){mem.set(key,r);out.push({tf,side,r})}");
  one('activeEntriesR120=entries.filter(e=>bot07EligibleSyncR119(stableRowsR120,e,st.zones.get(e.tf)))',`activeEntriesR120=stableRowsR120.flatMap(({tf,side,r})=>{
   const x=st.zones.get(tf),p=r.planR18;if(!ok||!p||r.state!=='ĐANG ĐƯỢC BỘ LỌC XÁC NHẬN'||!bot07Fresh13(x,tf,now,st.sym))return [];
-  const v=mainFilterR153(st,p,live.price,now);(x.whyR115||(x.whyR115={}))[side===1?'long':'short']=v.why;
-  if(!v.ok)return [];
+  let v;try{v=mainFilterR153(st,p,live.price,now)}catch(err){v={ok:false,status:'WAIT',why:'AI tạm thiếu dữ liệu · '+String(err?.message||err).slice(0,80)};}(x.whyR115||(x.whyR115={}))[side===1?'long':'short']=v.why;
+  // AI is advisory on the results board; unapproved plans cannot send trade alerts.
   const e=entries.find(z=>z.tf===tf&&z.side===side),same=e&&['entry','tp1','sl'].every(k=>e[k]===p[k]);let status=same?e.status:'CHỜ ENTRY · giữ kế hoạch đã khóa';
   if(!same&&p.from)try{status=bot07React12(p,x,live,st.prevLive12,now,true)}catch{}
   return [{...p,status,lifeR18:r.lifeR18,aiR153:v}];
  })`);
- one('msg=bot07MsgR119(st.sym,e,x,live.price);','msg=bot07MsgR119(st.sym,e,x,live.price).replace("\\nChỉ tham chiếu","\\nAI "+e.aiR153.score+"/100 · điểm hội tụ, không phải xác suất thắng\\nChỉ tham chiếu");');
+ one('msg=bot07MsgR119(st.sym,e,x,live.price);','msg=bot07MsgR119(st.sym,e,x,live.price).replace("\\nChỉ tham chiếu","\\nAI "+(e.aiR153.ok?'DUYỆT':e.aiR153.status==='REJECT'?'CẢNH BÁO':'CHỜ DUYỆT')+" · "+(Number.isFinite(e.aiR153.score)?e.aiR153.score+'/100':'chưa đủ điểm')+" · điểm hội tụ, không phải xác suất thắng\\nChỉ tham chiếu");');
+ // Gate only alert emission, not the independent scan or visible candidate board.
+ one('if(!ready&&planEligibleR4(e,x,live.price,now,st.sym))','if(e.aiR153.ok&&!ready&&planEligibleR4(e,x,live.price,now,st.sym))');
+ one("if(k&&ui?.querySelector('[data-tg]')?.checked){","if(e.aiR153.ok&&k&&ui?.querySelector('[data-tg]')?.checked){");
+ // Use frozen, namespaced copies in MAIN calculation and lifecycle, leaving BOT07 untouched.
+ main=main.replace(/\bbot07(BandR116|PlanR116|TP3R119|StepR119)\b/g,'mainCopy$1');
  // MAIN calculations remain separate; prior BOT07 functions outside this scope are byte-identical.
  const out=html.slice(0,start)+main+html.slice(end);
  if(!out.includes('mainLockR153')||!out.includes('mainFilterR153'))throw Error('R153 injection missing');
