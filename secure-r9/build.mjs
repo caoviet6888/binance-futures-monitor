@@ -288,6 +288,9 @@ html=applyDecisionR141(html);
 html=applyTelegramAutoR146(html);
 html=applyBot10R148(html);
 html=applyIndependentChartR1481(html);
+html=html.replace(/<title>[^<]*<\/title>/,'<title>VIET ROBOT R149.1</title>');
+html=html.replace('<body','<body');
+html+='<style>#vietRelease1491{position:relative;display:block;padding:6px;color:#c1f8e3;font-weight:700;text-align:center}</style><script id="vietRelease1491Script">(()=>{function label(){if(document.getElementById("vietRelease1491"))return;const el=document.createElement("div");el.id="vietRelease1491";el.textContent="VIET ROBOT R149.1 · TELEGRAM FIX";document.body.prepend(el)}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",label,{once:true});else label()})();</script>';
 const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
 for(const m of scripts){if(m[0].includes('id="vrGlobalPasswordLockR6"')||m[1].includes('function relayURL(path)'))new Function(m[1])}
 fs.mkdirSync('secure-r9/dist',{recursive:true});fs.writeFileSync('secure-r9/dist/index.html',html);fs.copyFileSync('top10-v2.0.29-price-cursor.js','secure-r9/dist/top10-v2.0.29-price-cursor.js');fs.cpSync('secure-r9/bot10-public','secure-r9/dist/bot10',{recursive:true});

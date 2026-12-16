@@ -38,6 +38,7 @@ jobs:
           node secure-r9/test-telegram-4911.mjs
           node secure-r9/test-auto-trade-r1.mjs
           node secure-r9/test-bot10-r148.mjs
+          node --input-type=module -e 'import {queueSelfTestR1491} from "./secure-r9/bot10-public/telegram-queue-r1491.mjs"; await queueSelfTestR1491()'
           node --input-type=module -e 'import {orderFlowSelfTest} from "./secure-r9/bot10-public/footprint-r1483.mjs"; orderFlowSelfTest()'
           node secure-r9/test-independent-chart-r1481.mjs
           node --input-type=module -e 'import {consensusSelfTestR149} from "./secure-r9/independent-consensus-r149.mjs"; consensusSelfTestR149()'

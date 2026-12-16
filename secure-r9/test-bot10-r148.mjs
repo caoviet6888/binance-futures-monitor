@@ -10,7 +10,7 @@ console.log('BOT10 limit, RSI, EMA, LONG/SHORT divergence, fixed entry, independ
 
 assert.equal(resolveSymbol('Xau',new Set(['XAUUSDT'])),'XAUUSDT');assert.equal(resolveSymbol('Hype',new Set(['HYPEUSDT'])),'HYPEUSDT');assert.equal(resolveSymbol('CL',new Set(['BTCUSDT'])),null);assert.deepEqual(normalizeSymbols(['btc','BTCUSDT','eth','xau','hype','sol','bnb']),['BTCUSDT','ETHUSDT','XAUUSDT','HYPEUSDT','SOLUSDT']);
 
-import fs from 'node:fs';const h=fs.readFileSync('secure-r9/dist/index.html','utf8');assert(h.includes('VIET ROBOT R148 · BOT10 DIVERGENCE PILOT'));assert(h.includes('VIET_BOT10_SCENARIOS_R148'));assert(h.includes('BOT10 · RSI / MACD / CVD PHÂN KỲ'));assert(fs.existsSync('secure-r9/dist/bot10/scanner.mjs'));console.log('R148 dock and isolated asset build PASS');
+import fs from 'node:fs';const h=fs.readFileSync('secure-r9/dist/index.html','utf8');assert(h.includes('VIET ROBOT R149.1 · BOT10 DIVERGENCE PILOT'));assert(h.includes('VIET_BOT10_SCENARIOS_R148'));assert(h.includes('BOT10 · RSI / MACD / CVD PHÂN KỲ'));assert(fs.existsSync('secure-r9/dist/bot10/scanner.mjs'));console.log('R148 dock and isolated asset build PASS');
 
 // Minimal DOM integration fixture: mount BOT10 directly after the native BOT09 control, not in the chart host.
 import {bot10DockBrowser} from './bot10-dock-r148.mjs';
@@ -30,7 +30,7 @@ assert(ui148.includes('id="toggleResults"'));assert(ui148.includes('id="resultBo
 const countsFn=app148.slice(app148.indexOf('function countResults('),app148.indexOf('function updateSummary('));const countFn=new Function(countsFn+';return countResults')();assert.deepEqual(countFn(new Map([['BTC|1h',{watch:[{}],plans:[{state:'WAIT'},{state:'END'}]}],['ETH|5m',{watch:[{},{}],plans:[]}]])),{active:1,early:0,watch:3,ended:1,log:2});
 const paintFn=app148.slice(app148.indexOf('function paint(){'),app148.indexOf('worker.onmessage='));
 for(const [hidden,outer] of [[true,false],[false,true]]){let summary=null;new Function('resultsHidden','dockHidden','rows','countResults','updateSummary','let lastPaint=0,running=true;'+paintFn+';paint()')(hidden,outer,new Map([['BTC|1h',{watch:[{}],plans:[{state:'WAIT'}]}]]),countFn,v=>summary=v);assert.deepEqual(summary,{active:1,early:0,watch:1,ended:0,log:1})}
-assert(app148.includes('for(const p of x.plans)void notify(x.sym,p);'));assert(h.includes('VIET_BOT10_VISIBILITY_R148'));console.log('R1.3.1 hidden render gate, live counts and independent alerts PASS');
+assert(app148.includes('for(const p of x.plans)void notify(x.sym,p,false,x.at);'));assert(h.includes('VIET_BOT10_VISIBILITY_R148'));console.log('R1.3.1 hidden render gate, live counts and independent alerts PASS');
 
 assert(ui148.includes('id="saveKey"'));assert(ui148.includes('id="tgBadge"'));assert(app148.includes('restoreTelegram();'));assert(app148.includes("localStorage.setItem(keyKey,key)"));assert(app148.includes("relay('test',{})"));console.log('BOT10 Telegram persistent Key and automatic restore wiring PASS');
 

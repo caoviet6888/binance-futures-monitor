@@ -23,7 +23,7 @@ async function loop(g){if(!running||g!==generation)return;const now=Date.now();c
    for(const p of available){if(updated.some(z=>swingKey(z)===swingKey(p))||term.has(swingKey(p)))continue;const fast=fastProof(drafts.get(target)?.get(swingKey(p)),p,series,at);if(!fast)continue;
     const proposed=mergePlans(updated,[fast],series.get('1m').price,at,null,[]);if(!proposed.some(z=>z.id===fast.id&&z.method==='FAST'))continue;updated=proposed;track(j.sym,fast,'FAST');
    }
-   if(updated!==priorPlans){state.set(target,updated);const remaining=cache.watch.filter(p=>!updated.some(z=>swingKey(z)===swingKey(p)));cache.watch=remaining;cache.plans=remaining.filter(p=>p.provisional&&!p.expired);postMessage({kind:'row',sym:j.sym,tf,at:cache.at,price:series.get('1m').price,candles:cache.candles,watch:remaining,plans:updated})}
+   if(updated!==priorPlans){state.set(target,updated);const remaining=cache.watch.filter(p=>!updated.some(z=>swingKey(z)===swingKey(p)));cache.watch=remaining;cache.plans=remaining.filter(p=>p.provisional&&!p.expired);postMessage({kind:'row',sym:j.sym,tf,at,price:series.get('1m').price,candles:cache.candles,watch:remaining,plans:updated})}
   }
  }
 

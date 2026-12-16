@@ -202,7 +202,7 @@ export default {async fetch(req,env){
   if(await limited(req,env,'bot10-relay'))return json({ok:false,error:'BOT10 relay rate limit'},429);
   return bot10Relay.fetch(req,env);
  }
- if(['/bot10','/bot10/','/bot10/index.html','/bot10/app.mjs','/bot10/scanner.mjs','/bot10/engine.mjs','/bot10/footprint-r1483.mjs'].includes(path)){
+ if(['/bot10','/bot10/','/bot10/index.html','/bot10/app.mjs','/bot10/scanner.mjs','/bot10/engine.mjs','/bot10/footprint-r1483.mjs','/bot10/telegram-queue-r1491.mjs'].includes(path)){
   if(!['GET','HEAD'].includes(req.method))return json({ok:false,error:'Method not allowed'},405);
   // Cloudflare auto-trailing-slash redirects index.html to the directory URL.
   // Never rewrite the canonical directory back to index.html (redirect loop).
