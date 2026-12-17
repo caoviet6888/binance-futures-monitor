@@ -1,12 +1,12 @@
 import {forwardEngineR185,forwardTestsR185} from './forward-paper-r185.mjs';
 export function forwardBrowserR185(make){
  const key='viet-forward-paper-r185.v1';let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')}catch{}
- const engine=make(saved),s=engine.s;let panel=null,dirty=false,lastPaint=0;const sockets=new Map(),retry=new Map();
+ const engine=make(saved),s=engine.s;let panel=null,dirty=false,lastPaint=0;const sockets=new Map(),retry=new Map(),pending=new Map();
  function save(){try{localStorage.setItem(key,JSON.stringify(s));dirty=false;return true}catch{s.enabled=false;s.error='Không lưu được sổ PAPER; đã dừng nhận lệnh mới';return false}}
  function record(source,sym,p,q,now){if(engine.record(source,sym,p,q,now)){dirty=true;save();return true}return false}
- function tick(sym,p,t){if(engine.tick(sym,p,t,Date.now())){dirty=true;save()}}
+ function tick(sym,p,t){const now=Date.now();if(engine.tick(sym,p,t,now)){dirty=true;save()}if(!s.enabled||!Number.isFinite(t)||now-t>5000||t>now+1000)return;for(const [id,x] of pending){if(x.sym!==sym||t<x.received)continue;pending.delete(id);if(now<=x.expires)record(x.source,sym,x.plan,{sym,price:p,at:t},now);}}
  function sync(){
-  const wanted=new Set(s.records.filter(engine.active).map(r=>r.sym)),now=Date.now();
+  const now=Date.now();for(const [id,x] of pending)if(now>x.expires||!s.enabled)pending.delete(id);const wanted=new Set([...s.records.filter(engine.active).map(r=>r.sym),...Array.from(pending.values(),x=>x.sym)]);
   for(const [sym,ws] of sockets)if(!wanted.has(sym)){sockets.delete(sym);ws.close()}
   for(const sym of wanted){if(sockets.size>=100)break;if(sockets.has(sym)||now<(retry.get(sym)||0))continue;
    try{const ws=new WebSocket('wss://fstream.binance.com/market/ws/'+sym.toLowerCase()+'@aggTrade');sockets.set(sym,ws);
@@ -22,13 +22,14 @@ export function forwardBrowserR185(make){
    record(source,sym,{...p,id},q,now);
   }
  }
- window.vietForwardR185={enabled:()=>s.enabled,record,full,pause10:()=>{if(engine.cancelSource('bot10',Date.now()))save()},stats:()=>engine.stats()};
+ function queue(source,sym,plan,now){if(!s.enabled||pending.size>=300||!Number.isFinite(now)||Math.abs(Date.now()-now)>5000||!plan?.id)return;const id=[source,sym,plan.tf,plan.side,plan.id].join('|');if(s.records.some(r=>r.id===id)||pending.has(id))return;pending.set(id,{source,sym,plan,received:now,expires:now+30000})}
+ window.vietForwardR185={enabled:()=>s.enabled,record,full,queue,pause10:()=>{if(engine.cancelSource('bot10',Date.now()))save()},stats:()=>engine.stats()};
  const money=n=>Number(n).toFixed(2);
  function mount(){
   const host=document.getElementById('autoTradeR1');if(!host)return;
   if(!panel){
    panel=document.createElement('section');panel.id='vietForwardR185Panel';panel.style.cssText='border:1px solid #5aa99c;border-radius:8px;padding:8px;margin:8px 0;background:#182a2b;color:#e1f5ef';
-   panel.innerHTML='<details open><summary>R185 · TRADE KIỂM CHỨNG · BOT 04–07 / 10</summary><p>PAPER x1 · mỗi BOT tài khoản ảo riêng · không tiền thật. 04/05/06 dùng SL AI + TP theo RR thử nghiệm; 07/10 dùng TP1 nguồn. Không trùng ID, không chặn trùng mã/khung.</p><label>Vốn ảo mỗi BOT <input data-cap type="number" min="10000" max="100000000" style="width:120px"></label> <label>Vị thế mỗi lệnh <input data-notional type="number" min="10" max="100000" style="width:90px"></label> <label>RR <input data-rr type="number" min="1" max="5" step=".1" style="width:65px"></label><div><button data-config>LƯU VỐN</button><button data-on>BẬT KIỂM CHỨNG</button><button data-off>DỪNG NHẬN</button><button data-export>XUẤT JSON</button></div><small data-state></small><pre data-stats style="white-space:pre-wrap"></pre><details><summary>Chi tiết lệnh mới nhất</summary><pre data-list style="white-space:pre-wrap;max-height:320px;overflow:auto"></pre></details></details>';
+   panel.innerHTML='<details open><summary>R185 · TRADE KIỂM CHỨNG · 10 NGUỒN R186</summary><p>PAPER x1 · mỗi BOT tài khoản ảo riêng · không tiền thật. 04/05/06 dùng SL AI + RR; 09 dùng mốc cấu trúc + RR; 01/02/03/07/10 và BRAIN dùng TP nguồn nếu có. BRAIN chờ tick giá mới. Không trùng ID, không chặn trùng mã/khung.</p><label>Vốn ảo mỗi BOT <input data-cap type="number" min="10000" max="100000000" style="width:120px"></label> <label>Vị thế mỗi lệnh <input data-notional type="number" min="10" max="100000" style="width:90px"></label> <label>RR <input data-rr type="number" min="1" max="5" step=".1" style="width:65px"></label><div><button data-config>LƯU VỐN</button><button data-on>BẬT KIỂM CHỨNG</button><button data-off>DỪNG NHẬN</button><button data-export>XUẤT JSON</button></div><small data-state></small><pre data-stats style="white-space:pre-wrap"></pre><details><summary>Chi tiết lệnh mới nhất</summary><pre data-list style="white-space:pre-wrap;max-height:320px;overflow:auto"></pre></details></details>';
    const q=x=>panel.querySelector(x);q('[data-cap]').value=s.initial;q('[data-notional]').value=s.notional;q('[data-rr]').value=s.rr;
    q('[data-config]').onclick=()=>{s.error='';if(!engine.configure({initial:+q('[data-cap]').value,notional:+q('[data-notional]').value,rr:+q('[data-rr]').value,feeBps:s.feeBps,slipBps:s.slipBps}))s.error='Dừng, hoàn tất lệnh và nhập cấu hình hợp lệ';save();paint()};
    q('[data-on]').onclick=()=>{s.error='';if(s.records.length>=3000)s.error='Sổ đã đầy';else s.enabled=true;save();paint()};
@@ -38,7 +39,7 @@ export function forwardBrowserR185(make){
   const anchor=host.querySelector('[data-trade-summary-r182]');if(anchor){if(anchor.nextElementSibling!==panel)anchor.after(panel)}else if(panel.parentNode!==host)host.prepend(panel);
  }
  function paint(){mount();if(!panel)return;const q=x=>panel.querySelector(x),active=s.records.filter(engine.active),unmonitored=new Set(active.filter(r=>sockets.get(r.sym)?.readyState!==1).map(r=>r.sym)).size;
-  q('[data-state]').textContent=(s.enabled?'ĐANG NHẬN':'ĐÃ DỪNG NHẬN')+' · '+s.records.length+'/3000 tín hiệu · '+sockets.size+' luồng giá · '+unmonitored+' mã chưa có WS · '+(s.error||'');
+  q('[data-state]').textContent=(s.enabled?'ĐANG NHẬN':'ĐÃ DỪNG NHẬN')+' · '+s.records.length+'/3000 tín hiệu · '+pending.size+' chờ giá BRAIN · '+sockets.size+' luồng giá · '+unmonitored+' mã chưa có WS · '+(s.error||'');
   q('[data-stats]').textContent=engine.stats().map(r=>r.source.toUpperCase()+' · nhận '+r.signals+' · chờ '+r.wait+' · mở '+r.open+' · đóng '+r.closed+' · khác '+r.other+'\nPnL đóng '+money(r.net)+' USDT · vốn còn '+money(r.available)+' · thắng '+(r.closed?(r.wins/r.closed*100).toFixed(1)+'%':'—')).join('\n\n');
   if(q('[data-list]').closest('details').open)q('[data-list]').textContent=s.records.slice(-50).reverse().map(r=>r.source+' '+r.sym+' '+r.tf+' '+(r.side===1?'LONG':'SHORT')+' '+r.state+'\nE '+r.entry+' SL '+r.sl+' TP '+r.tp+' · '+r.method+' · '+(r.reason||'')+' · PnL '+money(r.net)+'\n'+new Date(r.created).toLocaleString()).join('\n\n');
  }
@@ -57,4 +58,20 @@ export function applyForwardR185(html){
  one("function pauseSource10(){for(const v of inbox.values())","function pauseSource10(){window.vietForwardR185?.pause10();for(const v of inbox.values())");
  const js='('+forwardBrowserR185.toString()+')('+forwardEngineR185.toString()+');';new Function(js);
  return html+'<script id="vietForwardR185Script">'+js+'</script>';
+}
+
+export function applyForwardSourcesR186(html){
+ const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R186 anchor '+a.slice(0,100)+' count '+(html.split(a).length-1));html=html.replace(a,()=>b)};
+ // MAIN: only the original confirmed, quality-passing plans; do not gate on Telegram.
+ one("st.plansR4=activeEntriesR120.length;","try{if(ok&&live&&window.vietForwardR185?.enabled())window.vietForwardR185.full('bot01',st.sym,activeEntriesR120.filter(e=>e.qualityR161?.ok),{sym:st.sym,price:live.price,at:live.at},now)}catch(e){console.warn('R186 MAIN',e)}st.plansR4=activeEntriesR120.length;");
+ // BOT02/03: hook the existing native locked entry dispatch, before the analysis gate.
+ const anchor="if(map[owner]&&(z.owners251||[z.kind.toLowerCase()]).includes(owner)&&dirAllowed267(owner,z.side)&&route274(owner,z.sym,z.tf))window.vietDecisionR141?.ingest";
+ one(anchor,"if(['macd','ema'].includes(owner)&&(z.owners251||[z.kind.toLowerCase()]).includes(owner)&&dirAllowed267(owner,z.side)&&route274(owner,z.sym,z.tf)&&botMask249.has(owner))window.vietForwardR185?.record(owner==='macd'?'bot02':'bot03',z.sym,{tf:z.tf,side:z.side,entry:z.entry,sl:z.sl,tp1:z.targets239?.[0]?.p,id:crossIdentity248(z),signalAt:z.lockedAt},{sym:z.sym,price:quote.p,at:quote.at},now);"+anchor);
+ // BOT09: only native confirmed direction. Experimental stop across the source level with 0.1% buffer.
+ const mark="return {side:dir>0?'LONG':'SHORT',reason:outside?'Hai nến qua mốc, dòng tiền và cấu trúc đồng thuận':'Phản ứng lấy lại/từ chối mốc, dòng tiền và cấu trúc đồng thuận'};";
+ one(mark,"try{if(typeof window!=='undefined'&&window.vietForwardR185?.enabled()){const sl=level*(1-dir*.001);if(dir*(r.price-sl)>0)window.vietForwardR185.record('bot09',r.sym,{id:[event,level,z.at].join(':'),tf,side:dir,entry:r.price,sl,signalAt:now,methodLabel:'LEVEL_BUFFER_0.1%_RR_TEST'},{sym:r.sym,price:r.price,at:r.quoteAt},now)}}catch(e){console.warn('R186 BOT09',e)}"+mark);
+ // BRAIN: final KEEP/ADJUST only, with parent identity. Actual subsequent quote required.
+ const finish="const sig=E.signature(r),last=sentLanes.get(lane);count(source,'reviewed');";
+ one(finish,"try{if(!a.approach&&['KEEP','ADJUST'].includes(r.status)&&r.revised&&window.vietForwardR185?.enabled()){const p=r.revised;window.vietForwardR185.queue('brain',sym,{id:source+'|'+a.id,tf:a.tf,side:a.side,entry:p.entry,sl:p.sl,tp1:p.targets?.[0],parentSource:source,parentId:a.id,signalAt:now,methodLabel:'BRAIN_'+r.status},now)}}catch(e){console.warn('R186 BRAIN',e)}"+finish);
+ return html;
 }
