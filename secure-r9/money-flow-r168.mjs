@@ -5,7 +5,7 @@ export function quoteChooseR176(native,radar,now){
 
 export function batchLimitR176(frames,last,enabled){
  if(!enabled||!Number.isInteger(frames)||frames<=0||!last||last.error||last.limited||last.ms>60000)return 60;
- return frames<=2&&last.ms<=30000?120:frames<=3?100:60;
+ return last.ms<=30000&&frames<=4?120:last.ms<=45000&&frames<=4?100:60;
 }
 
 export function depthFlowR176(st,event,now){
@@ -38,7 +38,7 @@ export function createDepthR176(){
   ws.onclose=()=>{if(id!==gen)return;ws=null;states.clear();retry=Date.now()+15000};ws.onerror=()=>{try{ws?.close()}catch{}};
  }
  function sync(symbols,now){
-  const next=[...new Set(symbols)].filter(s=>typeof s==='string'&&/^[A-Z0-9_]{2,32}$/.test(s)).slice(0,3).sort(),sig=next.join('|');
+  const next=[...new Set(symbols)].filter(s=>typeof s==='string'&&/^[A-Z0-9_]{2,32}$/.test(s)).slice(0,10).sort(),sig=next.join('|');
   if(sig!==signature&&(!signature||!next.length||now-lastChange>=60000)){close();wanted=next;signature=sig;lastChange=now;retry=0;}
   connect(now);
  }
@@ -48,7 +48,7 @@ export function createDepthR176(){
 export function liveSelfTestR176(){
  const now=1800000000000,n={p:10,at:now-200},r={p:11,at:now-100};
  if(quoteChooseR176(n,r,now)!==n||quoteChooseR176({...n,at:now-6000},r,now).source!=='RADAR_TICKER'||quoteChooseR176(null,{...r,at:now-6000},now)!==null||quoteChooseR176(null,{...r,at:now+2000},now)!==null)throw Error('R176 quote freshness');
- if(batchLimitR176(2,{ms:20000},true)!==120||batchLimitR176(3,{ms:40000},true)!==100||batchLimitR176(4,{ms:20000},true)!==60||batchLimitR176(1,{ms:1000,error:1},true)!==60||batchLimitR176(1,{ms:1000},false)!==60)throw Error('R176 bounded batch');
+ if(batchLimitR176(2,{ms:20000},true)!==120||batchLimitR176(3,{ms:40000},true)!==100||batchLimitR176(4,{ms:20000},true)!==120||batchLimitR176(1,{ms:1000,error:1},true)!==60||batchLimitR176(4,{ms:50000},true)!==60||batchLimitR176(1,{ms:1000},false)!==60)throw Error('R176 bounded batch');
  const st={at:0,seq:-1,prev:null,events:[]};
  for(let i=0;i<4;i++)if(!depthFlowR176(st,{e:'depthUpdate',E:now+i*500,u:i,b:[[100,10+i]],a:[[101,10]]},now+i*500))throw Error('R176 depth');
  if(depthSnapshotR176(st,now+1500)?.ofi!==100||depthSnapshotR176(st,now+7000)!==null||depthFlowR176(st,{e:'depthUpdate',E:now+2000,u:1,b:[[100,10]],a:[[101,10]]},now+2000))throw Error('R176 OFI freshness');
@@ -63,7 +63,7 @@ export function triFocusR176(now){
   const record=moneyPlansR168.get(crossIdentity248(z));if(record?.ended)continue;
   seen.add(z.sym);out.push({sym:z.sym,at:z.lockedAt||z.detectedAt||0,locked:!!record?.plan});
  }
- return out.sort((a,b)=>Number(b.locked)-Number(a.locked)||b.at-a.at).slice(0,6).map(x=>x.sym);
+ return out.sort((a,b)=>Number(b.locked)-Number(a.locked)||b.at-a.at).slice(0,10).map(x=>x.sym);
 }
 
 export function triQuoteR176(sym,now,native){
@@ -261,8 +261,8 @@ export function moneyWatchR168(rows,now){
  const hub=window.vietLiveFootprintR150;
  if(hub&&now-moneyWatchAtR168>=60000){
   moneyWatchAtR168=now;
-  const focus=triFocusR176(now),keep=rows.filter(r=>moneyWatchedR175.has(r.sym)&&!focus.includes(r.sym)).slice(0,2),pool=[...focus.slice(0,3).map(sym=>({sym})),...keep,...rows.filter(r=>r.quiet&&!keep.some(k=>k.sym===r.sym)).slice(0,1),...rows.filter(r=>!keep.some(k=>k.sym===r.sym))];
-  const next=new Set();for(const r of pool){if(next.has(r.sym))continue;next.add(r.sym);if(next.size>=5)break;}
+  const focus=triFocusR176(now),keep=rows.filter(r=>moneyWatchedR175.has(r.sym)&&!focus.includes(r.sym)).slice(0,2),pool=[...focus.slice(0,6).map(sym=>({sym})),...keep,...rows.filter(r=>r.quiet&&!keep.some(k=>k.sym===r.sym)).slice(0,1),...rows.filter(r=>!keep.some(k=>k.sym===r.sym))];
+  const next=new Set();for(const r of pool){if(next.has(r.sym))continue;next.add(r.sym);if(next.size>=10)break;}
   for(const sym of moneyWatchedR175)if(!next.has(sym))hub.release('TRI175:'+sym);
   moneyWatchedR175=new Set();for(const sym of next)if(hub.watch(sym,'TRI175:'+sym,100000))moneyWatchedR175.add(sym);
  }
@@ -284,7 +284,7 @@ export function moneyPinsR168(now){
 export function moneyPaintR168(){
  if(!triRadarEngineR166)return;const now=Date.now();if(now-moneyPaintAtR168>=5000){moneyPaintAtR168=now;moneyLastR168=moneyRankR168(triRadarEngineR166.info(now,true,true),now);moneyWatchR168(moneyLastR168,now);}
  for(const id of ['smartmacd','smartema','boll']){const cell=botButtons249.get(id)?.parentElement;if(!cell)continue;let d=cell.querySelector('[data-money-r168]');if(!d){d=document.createElement('details');d.setAttribute('data-money-r168','');const h=document.createElement('summary'),pre=document.createElement('pre');h.textContent='R176 · AI DÒNG TIỀN / RADAR';pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;font-size:11px';d.append(h,pre);cell.append(d)}
- if(!d.open)continue;const rows=moneyLastR168.filter(r=>botUniverse274.get(id)?.has(r.sym)),f=rows.filter(r=>r.flow.side),good=f.filter(r=>r.flow.qualified),lines=['R176 · AI DÒNG TIỀN','OFI riêng '+depthHubR176.status().ready+' · '+depthHubR176.status().watch+'/3 mã · giữ ứng viên '+triFocusR176(now).length,'Có hướng '+f.length+'/'+rows.length+' · đa nguồn đạt '+good.length+' · theo dõi FP '+moneyWatchedR175.size,'Đa nguồn LONG '+good.filter(r=>r.flow.side===1).length+' / SHORT '+good.filter(r=>r.flow.side===-1).length+' · sơ bộ '+(f.length-good.length),'Điểm sức mạnh không phải xác suất. KL 24h chỉ là proxy; N/A không cộng điểm.'];
+ if(!d.open)continue;const rows=moneyLastR168.filter(r=>botUniverse274.get(id)?.has(r.sym)),f=rows.filter(r=>r.flow.side),good=f.filter(r=>r.flow.qualified),lines=['R176 · AI DÒNG TIỀN','OFI riêng '+depthHubR176.status().ready+' · '+depthHubR176.status().watch+'/10 mã · giữ ứng viên '+triFocusR176(now).length,'Có hướng '+f.length+'/'+rows.length+' · đa nguồn đạt '+good.length+' · theo dõi FP '+moneyWatchedR175.size,'Đa nguồn LONG '+good.filter(r=>r.flow.side===1).length+' / SHORT '+good.filter(r=>r.flow.side===-1).length+' · sơ bộ '+(f.length-good.length),'Điểm sức mạnh không phải xác suất. KL 24h chỉ là proxy; N/A không cộng điểm.'];
  for(const r of rows.slice(0,12)){const x=r.flow,fmt=v=>Number.isFinite(v)?v.toFixed(1)+'%':'N/A';lines.push(r.sym+' · '+(x.side===1?'MUA':x.side===-1?'BÁN':'SƠ LỌC')+' · '+(x.qualified?'ĐA NGUỒN':'SƠ BỘ')+' · sức mạnh '+(x.strength??'N/A')+'/100 · DL '+x.coverage+'% · '+x.independent+'/3 nguồn\nFP '+fmt(x.live)+' / CVD '+fmt(x.bar)+' / OFI '+fmt(x.book)+' / OI '+fmt(x.oi)+' / Funding '+fmt(x.funding)+'\nRVOL '+(Number.isFinite(x.rvol)?x.rvol.toFixed(2)+'x':'N/A')+' · gia tốc '+fmt(x.acceleration)+' · độ bền '+fmt(Number.isFinite(x.persistence)?x.persistence*100:null)+' · nến '+(x.frames.join('/')||'N/A')+' · FP '+x.fpFrames+'/4 cửa sổ'+(x.conflict?' · XUNG ĐỘT':'')+(x.absorption?' · '+x.absorption:'')+(x.divergence?' · '+x.divergence:'')+(x.balance?' · '+x.balance:'')+(r.quiet?' · NÉN GIÁ?':''))}
  const txt=lines.join('\n');if(d.lastElementChild.textContent!==txt)d.lastElementChild.textContent=txt;}
 }

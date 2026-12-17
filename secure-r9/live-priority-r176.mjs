@@ -25,7 +25,7 @@ export function applyLiveR176(html){
  html=html.slice(0,start)+s+html.slice(end);
  one("const snap=emaLive265b.get(key);if(!snap||item.lastBoll266===snap.at)return;item.lastBoll266=snap.at;","const snap=emaLive265b.get(key);if(!snap){bollAuditR176(key,'CHỜ WS NẾN LIVE',Date.now());return}if(item.lastBoll266===snap.at)return;item.lastBoll266=snap.at;");
  one("candidate=bollSignal266(item.closed252,snap,now,atr);","candidate=bollSignal266(item.closed252,snap,now,atr,(reason,side)=>bollAuditR176(key,reason,now,side));");
- return applyEarlyR177(html);
+ return applyRecoveryR178(applyEarlyR177(html));
 }
 
 
@@ -125,4 +125,93 @@ export function applyEarlyR177(html){
  html=html.replaceAll("life.label+(ai?' · '+ai.reason:'')","(z.early177?'R177 · '+(z.valid252?'NẾN DÒNG TIỀN':'MẤT XÁC NHẬN LIVE')+' · RVOL '+z.early177.rv.toFixed(2)+'x · Delta '+z.early177.delta.toFixed(1)+'%':life.label)+(ai?' · '+ai.reason:'')");
  one("moneyPlansR168.clear();","moneyPlansR168.clear();for(const c of lowerPendingR177.values())c.abort();lowerPendingR177.clear();lowerCacheR177.clear();lowerLastR177=0;");
  return html.replaceAll('R176 · AI DÒNG TIỀN','R177 · AI DÒNG TIỀN');
+}
+
+
+export function freshQuoteR178(now,...sources){
+ return sources.filter(q=>q&&Number.isFinite(q.p)&&q.p>0&&Number.isFinite(q.at)&&q.at<=now+1000&&now-q.at<=5000).sort((a,b)=>b.at-a.at)[0]||null;
+}
+export function previewR178(z,price){
+ const w=z?.early177,d=z?.side;if(!w||![1,-1].includes(d)||![w.h,w.l,price,z.wick,z.atr].every(Number.isFinite)||w.h<=w.l||z.atr<=0||z.wick<=0||price<=0||d*(price-z.wick)<=0)return null;
+ const vals=[.382,.5,.618].map(f=>d===1?w.h-(w.h-w.l)*f:w.l+(w.h-w.l)*f).filter(e=>d*(e-z.wick)>0);
+ if(!vals.length)return null;
+ const entry=vals[Math.floor(vals.length/2)],targets=[];
+ for(const v of [...(z.resistance||[]),...(z.targets239||[]).map(x=>x.p)].filter(v=>Number.isFinite(v)&&v>0&&d*(v-price)>0&&d*(v-entry)>0).sort((a,b)=>d*(a-b))){if(!targets.some(t=>Math.abs(t-v)<.15*z.atr))targets.push(v);if(targets.length===3)break}
+ const rr=targets.length?(d*(targets[0]-entry)-entry*.0014)/(d*(entry-z.wick)+entry*.0014):null;
+ return {zone:[Math.min(...vals),Math.max(...vals)],entry,sl:z.wick,targets,rr,at:w.at,reference:price};
+}
+export function lowerFramesR178(tf){return ({'3m':['1m'],'5m':['3m','1m'],'15m':['5m','3m','1m'],'30m':['15m','5m','3m'],'1h':['15m','5m','3m'],'2h':['30m','15m','5m'],'4h':['1h','15m','5m'],'6h':['1h','30m','15m'],'8h':['2h','30m','15m'],'12h':['4h','1h','15m'],'1d':['4h','1h'],'1w':['1d','4h'],'1M':['1w','1d']})[tf]||[]}
+export function lowerMultiR178(z,now,price){
+ const frames=lowerFramesR178(z.tf),out=[],entries=[],stops=[];
+ for(const tf of frames){
+  const key=z.sym+' '+tf,span=span239(tf),native=cache.get(key)?.closed252,old=lowerCacheR177.get(key),raw=native?.length&&now- +native.at(-1)[6]<=span+5000?native:old?.raw;
+  if((!raw?.length||now- +raw.at(-1)[6]>span+5000)&&active&&now>=apiPause&&lowerPendingR177.size<2&&now-lowerLastR177>=2000&&now-(old?.attempt||0)>=30000&&!lowerPendingR177.has(key)){
+   const controller=new AbortController(),gen=epoch;lowerPendingR177.set(key,controller);lowerLastR177=now;lowerCacheR177.set(key,{raw:old?.raw,attempt:now});
+   candles237(z.sym,tf,controller.signal).then(rows=>{if(active&&gen===epoch&&Array.isArray(rows)){lowerCacheR177.set(key,{raw:rows.filter(r=>+r[6]<Date.now()),attempt:now});if(lowerCacheR177.size>180)lowerCacheR177.delete(lowerCacheR177.keys().next().value)}}).catch(()=>{}).finally(()=>{if(lowerPendingR177.get(key)===controller)lowerPendingR177.delete(key)});
+  }
+  const result=lowerEntryR177(raw,z.pivot,span,z.side,now,price,z.atr);
+  const loaded=!!(raw?.length&&now- +raw.at(-1)[6]<=2*span);
+  out.push({tf,ready:result.ready,loaded});entries.push(...result.entries);stops.push(...result.stops);
+ }
+ return {ready:out.some(x=>x.ready),entries:[...new Set(entries)],stops:[...new Set(stops)],tf:out.filter(x=>x.loaded).map(x=>x.tf).join('/')||frames.join('/'),frames:out};
+}
+export function reviewEarlyR178(z,now){
+ const b=triBrainR166(z.sym,z.tf,now),f=moneySnapshotR168(z.sym,now,b),threshold=window.vietThresholdR173?.(z.boll266?'boll':crossingOwner262(z.kind))??65;
+ const id=crossIdentity248(z),q=freshQuoteR178(now,triQuoteR176(z.sym,now,quotes.get(z.sym)),z.bollQuote266),raw=cache.get(z.sym+' '+z.tf)?.closed252,expiry=z.detectedAt+Math.min(2*span239(z.tf),1800000);
+ const price=q?.p??z.early177.p;
+ let record=moneyPlansR168.get(id),diag={reason:'THIẾU DỮ LIỆU CẤU TRÚC'},plan=null;
+ const lower=now<expiry&&!record?.ended?lowerMultiR178(z,now,price):{frames:[],entries:[],stops:[],ready:false,tf:''};
+ const preview=previewR178(z,price);
+ if(!record&&now<expiry&&preview){plan=moneyPlanR168({...z,lower177:lower},raw,b,price,diag);
+  const v=qualityR177(z,b,null,f,z.side,plan,threshold);
+  if(q&&plan&&v.ok&&moneyLifeR168(plan,z.side,z.atr,q,now,expiry)!=='TOUCHED'){record={plan,expires:expiry,ended:false};moneyPlansR168.set(id,record);if(moneyPlansR168.size>2000)moneyPlansR168.delete(moneyPlansR168.keys().next().value);}
+ }
+ const v=qualityR177(z,b,null,f,z.side,record?.plan||plan,threshold);
+ const life=record?moneyLifeR168(record.plan,z.side,z.atr,q,now,record.expires):'NONE';
+ if(record&&life==='ENDED')record.ended=true;
+ const ended=now>=expiry||!!record?.ended||!!(q&&z.side*(q.p-z.wick)<=0);
+ const ok=!ended&&!!record&&!!q&&v.ok&&['NEAR','WAIT_ENTRY'].includes(life);
+ const reason=ended?'KỊCH BẢN HẾT HIỆU LỰC':!q?'GIÁ LIVE CŨ · CHỈ NGHIÊN CỨU':!z.valid252?'MẤT XÁC NHẬN LIVE':!record&&!plan?diag.reason:!v.ok?v.reason:life==='WAIT_FAR'?'CHỜ GIÁ GẦN ENTRY':life==='TOUCHED'?'ĐÃ QUA ENTRY · CHỜ XÁC NHẬN':ok?(life==='WAIT_ENTRY'?'ĐẠT AI · CHỜ ENTRY':'ĐẠT AI · GẦN ENTRY'):'CHƯA KHÓA KỊCH BẢN';
+ return {...v,ok,life:ended?'ENDED':life,reason,plan:record?.plan||plan,preview,locked:!!record,lower:lower.frames,quoteSource:q?.source|| (q?'NATIVE':'NẾN THAM CHIẾU'),quoteAge:q?Math.max(0,now-q.at):null};
+}
+export function earlyWarningR178(now){
+ if(!active||!q('vr234tg').checked||!validRelayKey()||alertBusy||bot07RelayBusy18||pending.size||now<earlyAfterR178||now<alertAfter)return;
+ const rows=[];
+ for(const z of crossHits248.values()){
+  if(!z.early177||!z.valid252||now-z.detectedAt>90000||now-z.early177.at>5000)continue;
+  const id=z.boll266?'boll':crossingOwner262(z.kind);
+  if(!alertPrefs249.has(id)||!botMask249.has(id)||!dirTFAllowedR44(id,z.side,z.tf)||!route274(id,z.sym,z.tf))continue;
+  try{if(localStorage.getItem('vietEarlyTG178:'+id)==='0')continue}catch{}
+  const key=['early178',id,z.sym,z.tf,z.side,z.pivot].join(':');if(wasSent237(key)||earlySeenR178.has(key))continue;
+  const r=reviewEarlyR178(z,now);if(r.ok||r.life==='ENDED'||r.flow?.side!==z.side||r.coverage<50||r.score<45)continue;
+  rows.push({z,id,key,r});
+ }
+ rows.sort((a,b)=>b.r.score-a.r.score||b.z.early177.rv-a.z.early177.rv);
+ if(!rows.length)return;
+ const {z,id,key,r}=rows[0],e=z.early177,p=r.preview,fmt178=v=>Number.isFinite(v)?String(Number(v.toPrecision(7))):'—';
+ const msg='R178 · CẢNH BÁO SỚM · CHỈ THEO DÕI\nBOT '+({smartmacd:'04',smartema:'05',boll:'06'}[id])+' · '+z.sym+' '+z.tf+' '+(z.side===1?'LONG':'SHORT')+'\nRVOL '+e.rv.toFixed(2)+'x · Delta '+e.delta.toFixed(1)+'% · AI '+r.score+'/100 · DL '+r.coverage+'%\n'+(p?'Vùng hồi tham khảo '+p.zone.map(fmt178).join(' – ')+'\n':'')+r.reason+'\nCHƯA DUYỆT GIAO DỊCH · KHÔNG GỬI BOT TRADE';
+ earlyAfterR178=now+20000;alertBusy=true;earlySeenR178.add(key);if(earlySeenR178.size>1500)earlySeenR178.delete(earlySeenR178.values().next().value);
+ sendRelay(key,msg).then(()=>{rememberAlert(key);const s=earlyStatsR178.get(id)||{sent:0,error:0};s.sent++;earlyStatsR178.set(id,s)}).catch(()=>{const s=earlyStatsR178.get(id)||{sent:0,error:0};s.error++;earlyStatsR178.set(id,s);earlyAfterR178=Date.now()+60000}).finally(()=>{alertBusy=false});
+}
+export function selfTestR178(){
+ const now=1800000000000,q={p:100,at:now-100},k={p:101,at:now-20,source:'KLINE_WS'};
+ if(freshQuoteR178(now,q,k)!==k||freshQuoteR178(now,{p:100,at:now-6000})!==null||freshQuoteR178(now,{p:100,at:now+2000})!==null)throw Error('R178 quote');
+ const z={early177:{h:110,l:100,at:now},side:1,wick:99,atr:5,resistance:[115,120]};
+ const p=previewR178(z,110);if(!p||p.entry!==105||p.targets.length!==2||p.zone[0]>=p.zone[1]||previewR178(z,98))throw Error('R178 preview');
+ const sh=previewR178({...z,side:-1,wick:111,resistance:[95,90]},100);if(sh.entry!==105||sh.targets[0]!==95)throw Error('R178 short');
+ if(lowerFramesR178('15m').join(',')!=='5m,3m,1m')throw Error('R178 frames');return true;
+}
+export function applyRecoveryR178(html){
+ selfTestR178();
+ const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R178 anchor '+a.slice(0,100)+' count '+(html.split(a).length-1));html=html.replace(a,()=>b)};
+ const js=[freshQuoteR178,previewR178,lowerFramesR178,lowerMultiR178,reviewEarlyR178,earlyWarningR178].map(f=>f.toString()).join('\n')+'\nconst klineQuotesR178=new Map(),earlySeenR178=new Set(),earlyStatsR178=new Map();let earlyAfterR178=0;\n';
+ one('function impulseR177(closed,snap,now,atr){',js+'function impulseR177(closed,snap,now,atr){');
+ one('return quoteChooseR176(native,triRadarEngineR166?.quote?.(sym,now),now);','return freshQuoteR178(now,native,triRadarEngineR166?.quote?.(sym,now),klineQuotesR178.get(sym));');
+ one('const item=cache.get(key);if(item&&Date.now()-(item.emaEval265b||0)>=1000){item.emaEval265b=Date.now();evalEma265b(key,item,id);evalBoll266(key,item,id)}','const t=+data.E,p=+k.c,oldQuote=klineQuotesR178.get(k.s);if(Number.isFinite(p)&&p>0&&t<=Date.now()+1000&&Date.now()-t<=5000&&(!oldQuote||t>=oldQuote.at)){klineQuotesR178.set(k.s,{p,at:t,source:"KLINE_WS"});if(klineQuotesR178.size>1000)klineQuotesR178.delete(klineQuotesR178.keys().next().value)}const item=cache.get(key);if(item&&Date.now()-(item.emaEval265b||0)>=1000){item.emaEval265b=Date.now();evaluateLive252(key,item,id)}');
+ one('if(item.lastQuote252===qv.at&&item.lastPrice252===qv.p)return;','if(item.lastQuote252===qv.at&&item.lastPrice252===qv.p&&item.lastKlineR178===emaLive265b.get(key)?.at)return;item.lastKlineR178=emaLive265b.get(key)?.at;');
+ one('function moneyReviewR168(z,now){','function moneyReviewR168(z,now){if(z?.early177)return reviewEarlyR178(z,now);');
+ one('moneyPlansR168.clear();','moneyPlansR168.clear();klineQuotesR178.clear();');
+ // Preserve current technical candidates in pins and show actual accumulated coverage.
+ one('function collectAlerts(){','function collectAlerts(){try{earlyWarningR178(Date.now())}catch(e){console.warn("R178 early warning",e)}');
+ return html.replaceAll('R177 · AI DÒNG TIỀN','R178 · AI DÒNG TIỀN');
 }
