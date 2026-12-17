@@ -199,13 +199,28 @@ export default {async fetch(req,env){
   if(req.method==='GET'&&(path==='/'||path==='/index.html'))return login();
   return json({ok:false,code:'APP_SESSION_REQUIRED',error:'Yêu cầu đăng nhập lại VIET ROBOT'},401);
  }
+ // R184: authenticated, bounded read-only Binance public candles; no keys forwarded.
+ if(path==='/bot11/history'){
+  if(req.method!=='GET')return json({ok:false,error:'Method not allowed'},405);
+  const p=url.searchParams,symbol=p.get('symbol')||'',interval=p.get('interval')||'',start=Number(p.get('startTime')),end=Number(p.get('endTime')),limit=Number(p.get('limit'));
+  const spans={'1m':60000,'3m':180000,'5m':300000,'15m':900000,'30m':1800000,'1h':3600000,'2h':7200000,'4h':14400000,'6h':21600000,'8h':28800000,'12h':43200000,'1d':86400000},span=Object.hasOwn(spans,interval)?spans[interval]:0;
+  if(!/^[A-Z0-9_]{2,30}USDT$/.test(symbol)||!span||![start,end,limit].every(Number.isSafeInteger)||limit<1||limit>1000||start<0||start%span||end!==start+limit*span-1||end>=Date.now())return json({ok:false,error:'Invalid candle query'},400);
+  if(await limited(req,env,'bot11-history'))return json({ok:false,error:'BOT11 giới hạn tải; thử lại sau 60 giây'},429,{'Retry-After':'60'});
+  const upstream=new URL('https://fapi.binance.com/fapi/v1/klines');upstream.search=new URLSearchParams({symbol,interval,startTime:String(start),endTime:String(end),limit:String(limit)}).toString();
+  try{
+   const r=await fetch(upstream,{method:'GET',redirect:'error',signal:AbortSignal.timeout(15000)});
+   if(!r.ok)return json({ok:false,error:'Binance HTTP '+r.status},r.status===429?429:502);
+   const data=await r.json();if(!Array.isArray(data)||data.length>limit)return json({ok:false,error:'Binance response invalid'},502);
+   return json(data);
+  }catch{return json({ok:false,error:'Không kết nối được nguồn nến Binance'},502)}
+ }
  // R183: authenticated isolated offline BOT11 assets; no market/exchange/Telegram access.
- if(['/bot11','/bot11/','/bot11/index.html','/bot11/ui.mjs','/bot11/replay-worker.mjs','/bot11/batch.mjs','/bot11/replay.mjs'].includes(path)){
+ if(['/bot11','/bot11/','/bot11/index.html','/bot11/ui.mjs','/bot11/replay-worker.mjs','/bot11/batch.mjs','/bot11/replay.mjs','/bot11/history.mjs'].includes(path)){
   if(!['GET','HEAD'].includes(req.method))return json({ok:false,error:'Method not allowed'},405);
   if(path==='/bot11'||path==='/bot11/index.html')return res('',307,{'Location':'/bot11/'+url.search});
   const asset=await env.ASSETS.fetch(req),headers=new Headers(asset.headers);
   for(const [k,v] of Object.entries(base))headers.set(k,v);
-  headers.set('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; worker-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+  headers.set('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; worker-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");
   return new Response(asset.body,{status:asset.status,headers});
  }
  // R183 lab must not send production alerts, even if a copied browser setting is present.
