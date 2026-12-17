@@ -1,5 +1,5 @@
 {
-  "name": "viet-robot-r157-dev",
+  "name": "viet-robot-r183-backtest",
   "main": "worker.mjs",
   "compatibility_date": "2026-12-11",
   "workers_dev": true,
@@ -12,17 +12,11 @@
   "ratelimits": [
     {
       "name": "AUTH_LIMIT",
-      "namespace_id": "901857",
+      "namespace_id": "901883",
       "simple": {
         "limit": 8,
         "period": 60
       }
-    }
-  ],
-  "services": [
-    {
-      "binding": "TELEGRAM_RELAY",
-      "service": "viet-robot-alert"
     }
   ],
   "durable_objects": {
