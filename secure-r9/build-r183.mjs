@@ -7,10 +7,11 @@ if(cfg.name!=='viet-robot-r183-backtest'||cfg.services?.length||cfg.ratelimits[0
 console.log(testBatch());
 console.log(historyTests());
 console.log(archiveTests());
+await import('./test-public-fetch-r1842.mjs');
 await import('./build.mjs');
 const path='secure-r9/dist/index.html';
 let html=fs.readFileSync(path,'utf8');
-html=html.replaceAll('R182.2 MOBILE DEV','R184.1 BACKTEST LAB');
+html=html.replaceAll('R182.2 MOBILE DEV','R184.2 BACKTEST LAB');
 // Mount inside the visible AI dock, with a root fallback; never touch inherited bot state.
 function mountBot11(){
  let panel=null,observer=null,scheduled=false;
@@ -43,7 +44,7 @@ const mountCode='('+mountBot11.toString()+')();';
 new Function(mountCode);
 html+='<style id="r183Bot11Style">html body #r183Bot11Panel{display:block!important;visibility:visible!important;position:relative!important;grid-column:1/-1!important;width:100%;box-sizing:border-box;margin:6px 0;padding:7px;border:1px solid #5aa99c;border-radius:7px;background:#172d32;color:#c1f8e3}#r183Bot11Open{display:flex!important;align-items:center;justify-content:center;min-height:44px;padding:5px;border-radius:5px;background:#24654f;color:#fff!important;font:700 13px system-ui;text-align:center;text-decoration:none;touch-action:manipulation}#r183Bot11Panel small{display:block;font:11px system-ui;margin-top:4px}</style><script id="r183Bot11Mount">'+mountCode+'</script>';
 // Secondary shortcut in the established brain dock source, regardless of mount timing.
-html=html.replaceAll('VIET MONITOR PRO R176 MOBILE DEV · AI / PHẢN BIỆN + TRADE PAPER','VIET MONITOR PRO R184.1 BACKTEST LAB · AI / PHẢN BIỆN + TRADE PAPER');
+html=html.replaceAll('VIET MONITOR PRO R176 MOBILE DEV · AI / PHẢN BIỆN + TRADE PAPER','VIET MONITOR PRO R184.2 BACKTEST LAB · AI / PHẢN BIỆN + TRADE PAPER');
 fs.writeFileSync(path,html);
 fs.cpSync('bot11-backtest','secure-r9/dist/bot11',{recursive:true});
 console.log('R183 isolated build complete');
