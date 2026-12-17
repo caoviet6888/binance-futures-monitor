@@ -2,7 +2,7 @@
 export function brainDockBrowser(){
  let dock=null,shortcut=null;
  function make(){
-  const d=document.createElement('section');d.id='vietBrainDockR140';d.setAttribute('aria-label','SUPER BRAIN');d.innerHTML='<header><strong>VIET MONITOR PRO R170 MOBILE DEV · AI / PHẢN BIỆN + TRADE PAPER</strong><small data-brain-state role="status">Đang kiểm tra bộ não...</small></header><div data-brain-controls><button type="button" data-open-brain="vietSuperBrainR138">PHÂN TÍCH AI</button><button type="button" data-open-brain="vietOrderFlowR139">ORDER FLOW / HEATMAP</button></div><div data-brain-panels></div>';
+  const d=document.createElement('section');d.id='vietBrainDockR140';d.setAttribute('aria-label','SUPER BRAIN');d.innerHTML='<header><strong>VIET MONITOR PRO R171 MOBILE DEV · AI / PHẢN BIỆN + TRADE PAPER</strong><small data-brain-state role="status">Đang kiểm tra bộ não...</small></header><div data-brain-controls><button type="button" data-open-brain="vietSuperBrainR138">PHÂN TÍCH AI</button><button type="button" data-open-brain="vietOrderFlowR139">ORDER FLOW / HEATMAP</button></div><div data-brain-panels></div>';
   for(const b of d.querySelectorAll('[data-open-brain]'))b.onclick=()=>open(b.dataset.openBrain,false);
   return d;
  }
