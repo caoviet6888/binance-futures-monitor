@@ -20,7 +20,17 @@ try{
  assert(!/not defined|find variable|initialization|unexpected success/i.test(relay),relay);assert(/key|relay|bận/i.test(relay),relay);
  console.log('PASS R174 five actual dashboard snapshots, LONG/SHORT rendering, independent score control, relay callback scope');
  await page.evaluate(()=>document.querySelector('[data-results-r171="boll"]>button').click());
-
+ // R182.1: fold UI only, keep engine, controls, stored state and launcher intact.
+ const trade=page.locator('#autoTradeR1'),fold=trade.locator('[data-trade-toggle-r182]'),panel=trade.locator('[data-trade-panel-r182]');
+ await fold.waitFor({state:'visible'});assert(await panel.isVisible());
+ const tradeBefore=await page.evaluate(()=>({enabled:window.autoTradeR1.enabled(),saved:localStorage.getItem('viet-auto-paper-r1')}));
+ const originalPanel=await panel.elementHandle();await fold.click();assert.equal(await fold.getAttribute('aria-expanded'),'false');assert(!(await panel.isVisible()));assert(await trade.locator('[data-trade-summary-r182]').isVisible());
+ assert.equal(await page.evaluate(()=>localStorage.getItem('vietTradePanelOpenR182')),'0');
+ await page.waitForTimeout(1600);assert(!(await panel.isVisible()));assert.equal(await page.evaluate(()=>window.autoTradeR1.enabled()),tradeBefore.enabled);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('viet-auto-paper-r1')||'{}').enabled),JSON.parse(tradeBefore.saved||'{}').enabled);
+ await fold.click();assert(await panel.isVisible());assert(await originalPanel.evaluate(el=>el===document.getElementById('autoTradePanelR182')));
+ await fold.click();await page.locator('#autoTradeLaunchR11').click();assert(await panel.isVisible());assert.equal(await fold.getAttribute('aria-expanded'),'true');
+ await fold.click();await page.reload({waitUntil:'domcontentloaded'});await fold.waitFor({state:'visible'});assert(!(await panel.isVisible()));await fold.click();assert(await panel.isVisible());assert.equal(await page.evaluate(()=>localStorage.getItem('vietTradePanelOpenR182')),'1');
+ console.log('PASS R182.1 BOT TRADE fold, launcher, reload persistence, engine status unchanged');
  await page.evaluate(()=>document.getElementById('bot07OpenDock').click());
  await page.waitForFunction(()=>document.querySelectorAll('#master07entry .mc36pane').length===3);
  const old=await page.locator('#master07entry .mc36pane').first().elementHandle();const initial=await page.locator('#master07entry .mc36bar input[aria-label="Mã hợp đồng"]').evaluateAll(e=>e.map(x=>x.value));
