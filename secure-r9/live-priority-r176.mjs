@@ -25,7 +25,7 @@ export function applyLiveR176(html){
  html=html.slice(0,start)+s+html.slice(end);
  one("const snap=emaLive265b.get(key);if(!snap||item.lastBoll266===snap.at)return;item.lastBoll266=snap.at;","const snap=emaLive265b.get(key);if(!snap){bollAuditR176(key,'CHỜ WS NẾN LIVE',Date.now());return}if(item.lastBoll266===snap.at)return;item.lastBoll266=snap.at;");
  one("candidate=bollSignal266(item.closed252,snap,now,atr);","candidate=bollSignal266(item.closed252,snap,now,atr,(reason,side)=>bollAuditR176(key,reason,now,side));");
- return applyBudgetR180(applyCoreR179(applyRecoveryR178(applyEarlyR177(html))));
+ return applyQualityR181(applyBudgetR180(applyCoreR179(applyRecoveryR178(applyEarlyR177(html)))));
 }
 
 
@@ -351,4 +351,136 @@ export function applyBudgetR180(html){
 }).toString().replace('function budgetLoaderR180','function candles237')+'\n';
  one('async function candles237(sym,tf,parent){',js+'async function candlesRawR180(sym,tf,parent){');
  return html;
+}
+
+/* R181: large opposite indicator lobe, higher-frame context, reference-only Entry. */
+export function arcR181(fast,slow,side,atr,kind){
+ if(!Array.isArray(fast)||fast.length!==slow.length||fast.length<30||!(atr>0)||![1,-1].includes(side))return null;
+ const g=fast.map((v,i)=>side*(v-slow[i])/atr),n=g.length-1;if(g.slice(-42).some(v=>!Number.isFinite(v)))return null;
+ const floor=kind==='EMA'?.35:.12,eps=floor*.08;
+ let j=n-1;while(j>=n-2&&g[j]>=0)j--;
+ if(g[j]>=0)return null;
+ let start=j;while(start>Math.max(0,n-40)&&g[start-1]<0)start--;
+ const lobe=g.slice(start,j+1),depth=-Math.min(...lobe),peak=start+lobe.indexOf(-depth),bars=lobe.length;
+ const history=g.slice(-25,-1).filter(v=>Math.abs(v)>eps),crosses=history.slice(1).filter((v,i)=>v*history[i]<0).length;
+ const typical=g.slice(Math.max(0,start-40),start).map(Math.abs).filter(Number.isFinite).sort((a,b)=>a-b);
+ const baseline=typical.length>=12?typical[Math.floor(typical.length*.65)]:0,need=Math.max(floor,baseline*.75);
+ const recovery=depth>0?1+Math.min(0,g[n])/depth:0,turns=g.slice(peak+1).filter((v,i)=>v>g[peak+i]+eps*.25).length;
+ const ok=bars>=5&&depth>=need&&n-peak>=2&&turns>=2&&recovery>=.60&&crosses<=3&&side*(fast[n]-fast[n-1])>0;
+ const score=ok?Math.min(100,65+20*Math.min(1,depth/(need*2))+15*Math.min(1,recovery)):0;
+ return {ok,bars,depth,need,recovery,crosses,turns,score};
+}
+export function higherFramesR181(tf){return ({'1m':['5m','15m'],'3m':['15m','1h'],'5m':['15m','1h'],'15m':['1h','4h'],'30m':['1h','4h'],'1h':['4h','1d'],'2h':['4h','1d'],'4h':['1d'],'6h':['1d'],'8h':['1d'],'12h':['1d'],'1d':['1w'],'1w':['1M']})[tf]||[]}
+export function contextFrameR181(raw,side,now,span){
+ if(!Array.isArray(raw)||raw.length<30||!(span>0))return null;
+ const r=raw.filter(x=>+x[6]<now).slice(-30);if(r.length<30||now- +r.at(-1)[6]>span+10000)return null;
+ if(r.some((x,i)=>[0,1,2,3,4,6].some(j=>!Number.isFinite(+x[j]))||+x[3]<=0||+x[2]<Math.max(+x[1],+x[4])||+x[3]>Math.min(+x[1],+x[4])||i&&+x[0]!==+r[i-1][6]+1))return null;
+ const a=r.slice(-14).reduce((sum,x,i)=>{const p=+r[r.length-15+i][4];return sum+Math.max(+x[2]- +x[3],Math.abs(+x[2]-p),Math.abs(+x[3]-p))},0)/14;if(!(a>0))return null;
+ const w=r.slice(-20),hi=Math.max(...w.map(x=>+x[2])),lo=Math.min(...w.map(x=>+x[3])),p=+r.at(-1)[4],pos=hi>lo?(side===1?(p-lo)/(hi-lo):(hi-p)/(hi-lo)):.5;
+ const net=side*(p- +r.at(-7)[4])/a,turn=side*(p- +r.at(-3)[4])/a,room=(hi-lo)/a;
+ const conflict=net<-1.5&&turn<-.20;
+ const quality=conflict?0:Math.max(0,Math.min(100,58+Math.min(20,Math.max(-15,net*9))+Math.min(12,Math.max(-10,turn*8))+(pos<=.65?10:-10)));
+ return {conflict,score:quality,net,turn,pos,room,ok:!conflict&&room>=2};
+}
+export function contextR181(z,now){
+ const frames=higherFramesR181(z.tf),out=[];
+ for(const tf of frames){
+  const key=z.sym+' '+tf,span=span239(tf),native=cache.get(key)?.closed252,old=lowerCacheR177.get(key),raw=native?.length&&now- +native.at(-1)[6]<=span+10000?native:old?.raw,ctx=contextFrameR181(raw,z.side,now,span);
+  out.push({tf,...(ctx||{}),loaded:!!ctx});
+  if(!ctx&&active&&now>=apiPause&&lowerPendingR177.size<2&&now-lowerLastR177>=2500&&now-(old?.attempt||0)>=60000&&!lowerPendingR177.has(key)&&coreBridgeR179.fetch){
+   const controller=new AbortController(),gen=epoch;lowerPendingR177.set(key,controller);lowerLastR177=now;lowerCacheR177.set(key,{raw:old?.raw,attempt:now});
+   Promise.resolve().then(()=>coreBridgeR179.fetch(z.sym,tf,controller.signal)).then(rows=>{if(active&&gen===epoch&&Array.isArray(rows)){lowerCacheR177.set(key,{raw:rows.filter(r=>+r[6]<Date.now()),attempt:now});if(lowerCacheR177.size>180)lowerCacheR177.delete(lowerCacheR177.keys().next().value)}}).catch(e=>{if(!controller.signal.aborted)coreFaultR179("KHUNG LỚN "+tf,e)}).finally(()=>{if(lowerPendingR177.get(key)===controller)lowerPendingR177.delete(key)});
+  }
+ }
+ const loaded=out.filter(x=>x.loaded),conflict=loaded.some(x=>x.conflict);
+ return {frames:out,ok:!!out[0]?.ok&&!conflict,conflict,score:loaded.length?loaded.reduce((a,x)=>a+x.score,0)/loaded.length*(loaded.length===out.length?1:.85):null};
+}
+export function entryPlanR181(z,lower,price){
+ const d=z.side,a=z.atr,w=z.early177,stop=z.wick;if(!w||!lower?.ready||![1,-1].includes(d)||![a,stop,price,w.h,w.l,w.p].every(Number.isFinite)||a<=0||stop<=0||price<=0||d*(price-stop)<=0||w.h<=w.l)return null;
+ const confirmed=lower.confirmed||[],plans=[];
+ for(const frame of confirmed){
+  for(const e of frame.entries){
+   if(!Number.isFinite(e)||e<=0||d*(price-e)<0||Math.abs(price-e)>1.5*a||Math.abs(w.p-e)>1.5*a)continue;
+   // No unvalidated tighter stop; only intact same-frame swing, or original wick.
+   const stops=[stop,...frame.stops.filter(v=>Number.isFinite(v)&&d*(v-stop)>.15*a&&d*(price-v)>=.35*a)];
+   for(const sl of stops){const risk=d*(e-sl);if(risk<.35*a||risk>2*a||d*(price-sl)<=0)continue;
+    const zoneLo=w.l+(w.h-w.l)*.382,zoneHi=w.l+(w.h-w.l)*.618,dist=e<zoneLo?zoneLo-e:e>zoneHi?e-zoneHi:0;
+    const quality=Math.max(0,Math.min(100,90-20*dist/a-15*Math.abs(price-e)/a));
+    plans.push({entry:e,sl,targets:[],rr:null,referenceOnly:true,quality,source:'Retest '+frame.tf+' · nến đã đóng',stopSource:sl===stop?'Râu nến dòng tiền':'Swing cùng khung đã xác nhận',mode:Math.abs(price-e)<=.05*a?'ENTRY THAM CHIẾU':'CHỜ HỒI'});
+   }
+  }
+ }
+ return plans.sort((x,y)=>y.quality-x.quality||Math.abs(price-x.entry)-Math.abs(price-y.entry))[0]||null;
+}
+export function entryLifeR181(plan,side,atr,q,now,expiry){
+ if(now>=expiry)return 'ENDED';
+ if(!q||!Number.isFinite(q.at)||!Number.isFinite(q.p)||q.p<=0||now-q.at>5000||q.at>now+1000)return 'STALE';
+ if(side*(q.p-plan.sl)<=0)return 'ENDED';
+ if(side*(q.p-plan.entry)<-.05*atr)return 'TOUCHED';
+ if(Math.abs(q.p-plan.entry)>1.5*atr)return 'WAIT_FAR';
+ return Math.abs(q.p-plan.entry)>.05*atr?'WAIT_ENTRY':'NEAR';
+}
+export function entryQualityR181(z,b,f,ctx,plan,threshold,now){
+ const e=z.early177,d=z.side,finite=Number.isFinite,clamp=x=>Math.max(0,Math.min(100,x));
+ const parts=z.kind==='BOLL'?partsR180(z,b,f):[[35,e.arc181?.score??null],[25,ctx.score],[10,50+d*e.delta/2],[5,Math.min(100,e.rv*40)],[5,finite(f.live)?50+d*f.live/2:null],[15,plan?.quality??null],[5,finite(b?.longScore)?(d===1?b.longScore:100-b.longScore):null]];
+ let coverage=0,total=0;for(const [w,v] of parts)if(finite(v)){coverage+=w;total+=w*clamp(v)/100}
+ const score=Math.round(total),stale=!z.valid252||(!e.closed&&now-e.at>5000),conflict=d*e.delta<10||[f.live,f.book].some(v=>finite(v)&&d*v<-35);
+ const late=e.wave180?.stage==='LATE'||(z.kind==='BOLL'&&(e.wave180?.stage==='MID'||e.band180?.phase==='REOPEN'&&e.wave180?.bars>8));
+ const arc=z.kind==='BOLL'||!!e.arc181?.ok,contextOK=z.kind==='BOLL'||ctx.ok;
+ const ready=!!plan&&coverage>=65&&score>=threshold&&!stale&&!conflict&&!late&&arc&&contextOK;
+ const reason=!arc?'VÒNG NHỎ / NHIỄU':late?'SÓNG TIẾP DIỄN / CUỐI SÓNG':!contextOK?(ctx.conflict?'KHUNG LỚN NGƯỢC CHIỀU':'CHỜ KHUNG LỚN'):conflict?'DÒNG TIỀN NGƯỢC':stale?'MẤT XÁC NHẬN LIVE':!plan?'CHỜ NẾN NHỎ XÁC NHẬN ENTRY':coverage<65?'THIẾU DỮ LIỆU':score<threshold?'AI DƯỚI '+threshold:'ENTRY ĐẠT LỌC';
+ return {score,coverage,rr:null,ready,reason,flow:{...f,side:d,bar:e.delta}};
+}
+export function selfTestR181(){
+ const pre=Array(30).fill(.02),large=pre.concat([-.05,-.2,-.4,-.6,-.5,-.3,-.1,.02]),small=pre.concat([-.01,-.02,-.04,-.06,-.05,-.03,-.01,.002]),zeros=a=>a.map(()=>0);
+ if(!arcR181(large,zeros(large),1,1,'EMA')?.ok||arcR181(small,zeros(small),1,1,'EMA')?.ok||!arcR181(large.map(v=>-v),zeros(large),-1,1,'MACD')?.ok)throw Error('R181 large/small lobe');
+ const z={side:1,atr:1,wick:98.9,early177:{h:101,l:99,p:100}},lower={ready:true,confirmed:[{tf:'3m',entries:[100],stops:[]}]},p=entryPlanR181(z,lower,100.2);
+ if(!p||p.targets.length||p.rr!==null||!p.referenceOnly||entryPlanR181(z,{...lower,ready:false},100.2))throw Error('R181 entry without TP');
+ if(entryLifeR181(p,1,1,{p:100.2,at:1000},1000,2000)!=='WAIT_ENTRY'||entryLifeR181(p,1,1,{p:98.8,at:1000},1000,2000)!=='ENDED')throw Error('R181 lifecycle');
+ return true;
+}
+export function reviewR181(z,now){
+ const b=triBrainR166(z.sym,z.tf,now),f=moneySnapshotR168(z.sym,now,b),threshold=window.vietThresholdR173?.(z.boll266?'boll':crossingOwner262(z.kind))??65;
+ const id=crossIdentity248(z),snap=coreBridgeR179.snap(z.sym+' '+z.tf),q=freshQuoteR178(now,triQuoteR176(z.sym,now,quotes.get(z.sym)),z.bollQuote266,snap?{p:+snap.bar[4],at:snap.at,source:'KLINE_WS'}:null),expiry=z.detectedAt+Math.min(2*span239(z.tf),1800000),price=q?.p??z.early177.p;
+ const e=z.early177,eligible=now<expiry&&z.valid252&&e.wave180?.stage!=='LATE'&&!(z.kind==='BOLL'&&(e.wave180?.stage==='MID'||e.band180?.phase==='REOPEN'&&e.wave180?.bars>8));
+ const ctx=z.kind==='BOLL'?{ok:true,score:null,frames:[]}:eligible?contextR181(z,now):{ok:false,score:null,frames:[]};
+ let record=moneyPlansR168.get(id),plan=null;
+ const lower=eligible&&ctx.ok&&!record?.ended?lowerMultiR178(z,now,price):{frames:[],entries:[],stops:[],confirmed:[],ready:false,tf:''};
+ const preview=previewR178(z,price);
+ if(!record&&eligible&&q&&ctx.ok){plan=entryPlanR181(z,lower,price);const v=entryQualityR181(z,b,f,ctx,plan,threshold,now);if(v.ready&&['NEAR','WAIT_ENTRY'].includes(entryLifeR181(plan,z.side,z.atr,q,now,expiry))){record={plan,expires:expiry,ended:false};moneyPlansR168.set(id,record);if(moneyPlansR168.size>2000)moneyPlansR168.delete(moneyPlansR168.keys().next().value)}}
+ const v=entryQualityR181(z,b,f,ctx,record?.plan||plan,threshold,now),life=record?entryLifeR181(record.plan,z.side,z.atr,q,now,record.expires):'NONE';
+ if(record&&life==='ENDED')record.ended=true;
+ const ended=now>=expiry||!!record?.ended||!!(q&&z.side*(q.p-z.wick)<=0);
+ const entryReady=!ended&&!!record&&!!q&&v.ready&&['NEAR','WAIT_ENTRY'].includes(life);
+ const reason=ended?'HẾT HIỆU LỰC':!q?'GIÁ LIVE CŨ':!z.valid252?'MẤT XÁC NHẬN LIVE':entryReady?(life==='NEAR'?'ENTRY XÁC NHẬN · THAM CHIẾU':'ENTRY XÁC NHẬN · CHỜ GIÁ HỒI'):life==='TOUCHED'?'GIÁ ĐÃ QUA ENTRY · KHÔNG ĐUỔI':life==='WAIT_FAR'?'GIÁ XA ENTRY':v.reason;
+ // Deliberately do not expose ok=true to legacy trade / full-plan alert paths.
+ return {...v,ok:false,entryReady,referenceOnly:true,life:ended?'ENDED':life,reason,plan:record?.plan||plan,preview,locked:!!record,lower:lower.frames,context:ctx.frames,quoteSource:q?.source||(q?'NATIVE':'NẾN THAM CHIẾU'),quoteAge:q?Math.max(0,now-q.at):null};
+}
+export function applyQualityR181(html){
+ selfTestR181();
+ const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R181 anchor '+a.slice(0,100)+' '+(html.split(a).length-1));html=html.replace(a,()=>b)};
+ const js=[arcR181,higherFramesR181,contextFrameR181,contextR181,entryPlanR181,entryLifeR181,entryQualityR181,reviewR181].map(f=>f.toString()).join('\n')+'\n';
+ one('function impulseR177(closed,snap,now,atr){',js+'function impulseR177(closed,snap,now,atr){');
+ one('const band180=bandR180(values,p,side,atr),wave180=',"const arcs181={MACD:arcR181(dif,signal,side,atr,'MACD'),EMA:arcR181(ema(a,9),ema(a,20),side,atr,'EMA')};const band180=bandR180(values,p,side,atr),wave180=");
+ one('progress,band180,wave180,closed:','progress,band180,wave180,arcs181,closed:');
+ one('phase=e?.phases[kind];if(!phase)return null;','phase=e?.phases[kind];if(!phase)return null;if(kind!==\'BOLL\'&&!e.arcs181?.[kind]?.ok){stageAuditR179.set(kind+"|"+sym+" "+tf,{stage:"VÒNG NHỎ / NHIỄU",at:now});return null;}');
+ one('early177:{...e,phase},','early177:{...e,phase,arc181:e.arcs181?.[kind]??null},');
+ one('stageAuditR179.set(kind+"|"+sym+" "+tf,{stage,at:now});','if(stageAuditR179.get(kind+"|"+sym+" "+tf)?.at!==now||z)stageAuditR179.set(kind+"|"+sym+" "+tf,{stage,at:now});');
+ one('function moneyReviewR168(z,now){if(z?.early177)return reviewEarlyR178(z,now);','function moneyReviewR168(z,now){if(z?.early177)return reviewR181(z,now);');
+ one('const frames=lowerFramesR178(z.tf),out=[],entries=[],stops=[];','const frames=lowerFramesR178(z.tf),out=[],entries=[],stops=[],confirmed=[];');
+ one('out.push({tf,ready:result.ready,loaded});entries.push','out.push({tf,ready:result.ready,loaded});if(result.ready&&loaded)confirmed.push({tf,entries:result.entries,stops:result.stops});entries.push');
+ one('return {ready:out.some(x=>x.ready),entries:','return {ready:out.some(x=>x.ready),confirmed,entries:');
+ // For early candidates the original TP1 must no longer retire the candidate.
+ one('function crossStatus248(z,quote,now,span){if(z.early177&&(now-z.detectedAt>=Math.min(2*span,1800000)||(!z.valid252&&now>=z.pivot+span)))return {done:true,label:\'R177 · CHÂN SÓNG HẾT HIỆU LỰC\'};','function crossStatus248(z,quote,now,span){if(z.early177){const fresh=freshQuoteR178(now,triQuoteR176(z.sym,now,quote),z.bollQuote266);const done=crossRetired248.has(crossIdentity248(z))||now-z.detectedAt>=Math.min(2*span,1800000)||!!(fresh&&z.side*(fresh.p-z.wick)<=0);return {done,label:done?"R181 · HẾT HIỆU LỰC":z.valid252?"R181 · THEO DÕI ENTRY":"R181 · CHỜ XÁC NHẬN LẠI"}}');
+ // A separate Telegram path. Reference-only Entry has its own dedupe and no automatic trade dispatch.
+ one("try{if(localStorage.getItem('vietEarlyTG178:'+id)==='0')continue}catch{}\n  const key=['early178',id,z.sym,z.tf,z.side,z.pivot].join(':');if(wasSent237(key)||earlySeenR178.has(key))continue;\n  const r=reviewEarlyR178(z,now);if(r.ok||r.life==='ENDED'||r.flow?.side!==z.side||r.coverage<50||r.score<45)continue;\n  rows.push({z,id,key,r});",
+ "const r=reviewR181(z,now),ready=r.entryReady;if(!ready){try{if(localStorage.getItem('vietEarlyTG178:'+id)==='0')continue}catch{}if(z.kind!=='BOLL'&&(!z.early177.arc181?.ok||!r.context?.[0]?.ok||r.context.some(x=>x.conflict)))continue;if(r.life==='ENDED'||r.flow?.side!==z.side||r.coverage<65||r.score<(window.vietThresholdR173?.(id)??65))continue;}\n  const key=[ready?'entry-reference181':'early181',id,z.sym,z.tf,z.side,z.pivot].join(':');if(wasSent237(key)||earlySeenR178.has(key))continue;rows.push({z,id,key,r,ready});");
+ one('rows.sort((a,b)=>b.r.score-a.r.score||b.z.early177.rv-a.z.early177.rv);','rows.sort((a,b)=>Number(b.ready)-Number(a.ready)||b.r.score-a.r.score||b.z.early177.rv-a.z.early177.rv);');
+ one('const {z,id,key,r}=rows[0],e=z.early177,p=r.preview,','const {z,id,key,r,ready}=rows[0],e=z.early177,p=r.preview,');
+ one("const msg='R180 · CẢNH BÁO SỚM · CHỈ THEO DÕI\\nBOT '","const msg=(ready?'R181 · ENTRY XÁC NHẬN · THAM CHIẾU':'R181 · CẢNH BÁO SỚM · CHỈ THEO DÕI')+'\\nBOT '");
+ one("+(p?'Vùng hồi tham khảo '+p.zone.map(fmt178).join(' – ')+'\\n':'')+r.reason+'\\nCHƯA DUYỆT GIAO DỊCH · KHÔNG GỬI BOT TRADE'","+(ready?'ENTRY '+fmt178(r.plan.entry)+' | SL '+fmt178(r.plan.sl)+'\\n'+r.plan.source+'\\n':p?'Vùng hồi tham khảo '+p.zone.map(fmt178).join(' – ')+'\\n':'')+(e.arc181?'Vòng '+e.arc181.depth.toFixed(2)+' ATR · '+e.arc181.bars+' nến\\n':'')+r.reason+'\\nKHÔNG TP/RR · KHÔNG GỬI BOT TRADE'");
+ one('s.sent++;earlyStatsR178.set(id,s)','if(ready)s.entry=(s.entry||0)+1;else s.sent++;earlyStatsR178.set(id,s)');
+ // Avoid early-warning age cap blocking later verified Entry. Freshness is checked in review.
+ one('now-z.detectedAt>90000||now-z.early177.at>30000','now-z.detectedAt>=Math.min(2*span239(z.tf),1800000)');
+ return html.replaceAll('R180 · AI DÒNG TIỀN','R181 · AI DÒNG TIỀN').replaceAll('R179 cầu nến','R181 cầu nến').replaceAll('R177 · NẾN DÒNG TIỀN','R181 · NẾN DÒNG TIỀN').replaceAll("R177 · '","R181 · '");
 }
