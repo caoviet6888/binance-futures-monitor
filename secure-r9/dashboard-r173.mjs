@@ -15,10 +15,10 @@ export function auxSnapshotR173(id){
  const waves=window.vietWaveR164?.list?.()||[];
  for(const side of [1,-1]){
   const direction=side===1?'long':'short',frames=chosenSideFramesR44[id]?.[direction]||[],enabled=dirAllowed267(id,side,chosenDirs267),running=on&&enabled&&!!activeSideFramesR44[id]?.[direction]?.length;
-  const symbols=new Set(),fresh=new Set();let jobs=0;
+  const symbols=new Set(),fresh=new Set(),fallback=new Set(),bollStages={};let jobs=0;
   if(running)for(const item of cache.values()){
    const x=item?.value;if(!x?.sym||!x?.tf||!item.selected252||!route274(id,x.sym,x.tf)||!dirTFAllowedR44(id,side,x.tf)||!Array.isArray(item.closed252)||!item.closed252.length)continue;
-   symbols.add(x.sym);jobs++;const qv=quotes.get(x.sym);if(qv&&Number.isFinite(qv.at)&&now-qv.at<=5000&&qv.at<=now+1000)fresh.add(x.sym);
+   symbols.add(x.sym);jobs++;const nativeQ=quotes.get(x.sym),qv=['smartmacd','smartema','boll'].includes(id)?triQuoteR176(x.sym,now,nativeQ):nativeQ;if(qv&&Number.isFinite(qv.at)&&now-qv.at<=5000&&qv.at<=now+1000){fresh.add(x.sym);if(qv.source==='RADAR_TICKER')fallback.add(x.sym)}if(id==='boll'){const a=bollAuditMapR176.get(x.sym+' '+x.tf),reason=a&&now-a.now<=60000?(!a.side||a.side===side?a.reason:'HƯỚNG CÒN LẠI'):'CHƯA CÓ MẪU LIVE MỚI';bollStages[reason]=(bollStages[reason]||0)+1;}
   }
   const list=running?crossRowsR165(native,waves,id,side,now,(i,s,t,d)=>route274(i,s,t)&&dirTFAllowedR44(i,d,t)):[];
   const reasons={};let pass=0,scored=0;
@@ -33,7 +33,7 @@ export function auxSnapshotR173(id){
    else row.blocked=true;
    if(!row.blocked)pass++;else{const why=isWave?(w.score<threshold?'AI DƯỚI '+threshold:'CHƯA ĐẠT ĐIỀU KIỆN LIVE'):n?.ai166?.reason||'CHƯA CÓ KỊCH BẢN AI';reasons[why]=(reasons[why]||0)+1}
   }
-  sides[direction]={enabled,running,frames,loaded:symbols.size,fresh:fresh.size,jobs,raw:list.length,scored,pass,reasons,rows:list.slice(0,30)};
+  sides[direction]={enabled,running,frames,loaded:symbols.size,fresh:fresh.size,fallback:fallback.size,bollStages,jobs,raw:list.length,scored,pass,reasons,rows:list.slice(0,30)};
  }
  const stat=tgAuxStats4911.get(id)||{},waiting=[...pending.values()].filter(a=>botForType249(a.type)===id).length;
  return {id,now,threshold,on,phase:on?String(phase249):'TẮT',universe:u?.size??0,sides,warning:warnings[0]||'',telegram:{enabled:q('vr234tg').checked&&alertPrefs249.has(id),keyValid:validRelayKey(),waiting,sent:stat.sent||0,error:stat.error||0,drop:stat.drop||0,dup:stat.dup||0},radar:['smartmacd','smartema','boll'].includes(id)&&triRadarEngineR166?(()=>{const r=triRadarEngineR166.info(now,true,true);return {fresh:r.fresh,total:r.total,shortlist:r.shortlist.filter(x=>u?.has(x.sym)).length,status:triRadarSocketR166?.status()||'CHỜ'}})():null};
@@ -66,7 +66,7 @@ export function paintResultsR173(){
    const s=bridge.snapshot(id),t=s.telegram,r=s.radar;
    const line=['BOT '+num+' · '+(s.on?'ĐANG HOẠT ĐỘNG · '+s.phase:'TẮT')+' · nhóm '+s.universe+' mã','AI ≥'+s.threshold+' · RR ròng ≥1,5 · dữ liệu ≥65%','Telegram '+(t.enabled?'BẬT':'TẮT')+' · key '+(t.keyValid?'hợp lệ định dạng':'chưa hợp lệ')+' · chờ '+t.waiting+' · gửi '+t.sent+' · lỗi '+t.error+' · bỏ '+t.drop+' · trùng '+t.dup,r?'Radar '+r.status+' · ticker mới '+r.fresh+'/'+r.total+' (nhóm gộp) · ưu tiên '+r.shortlist:'Radar riêng: chưa có dữ liệu',s.warning?'Lỗi phân tích: '+s.warning:'','Cập nhật '+new Date(s.now).toLocaleTimeString()].filter(Boolean).join('\n');
    if(pre.textContent!==line)pre.textContent=line;
-   for(const side of ['long','short']){const d=shell.querySelector('[data-r173-lane="'+side+'"]'),x=s.sides[side];const title=side.toUpperCase()+' · '+(x.running?'ĐANG QUÉT':x.enabled?'CHỜ KHUNG / KHỞI CHẠY':'TẮT')+' · '+x.raw+' ứng viên / '+x.pass+' đạt';if(d.firstElementChild.textContent!==title)d.firstElementChild.textContent=title;if(!d.open)continue;const text=['Khung: '+(x.frames.join(' / ')||'chưa chọn'),'Mã có nến trong cache '+x.loaded+'/'+s.universe+' · giá LIVE '+x.fresh+' · cặp mã/khung '+x.jobs,'Đã có điểm AI '+x.scored+' · đạt '+x.pass,'Lý do chặn: '+(Object.entries(x.reasons).map(([k,v])=>k+' '+v).join(' | ')||'—'),...x.rows.map(z=>'\n'+z.sym+' · '+z.tf.toUpperCase()+' · '+z.source+'\nENTRY '+price(z.entry)+' | SL '+price(z.sl)+'\nTP1 '+price(z.targets[0])+' | TP2 '+price(z.targets[1])+' | TP3 '+price(z.targets[2])+'\nRR '+(Number.isFinite(z.rr)?'1:'+z.rr.toFixed(2):'—')+' · '+z.status+(z.blocked?' · CHƯA ĐẠT':' · ĐẠT'))].join('\n');if(d.lastElementChild.textContent!==text)d.lastElementChild.textContent=text;}
+   for(const side of ['long','short']){const d=shell.querySelector('[data-r173-lane="'+side+'"]'),x=s.sides[side];const title=side.toUpperCase()+' · '+(x.running?'ĐANG QUÉT':x.enabled?'CHỜ KHUNG / KHỞI CHẠY':'TẮT')+' · '+x.raw+' ứng viên / '+x.pass+' đạt';if(d.firstElementChild.textContent!==title)d.firstElementChild.textContent=title;if(!d.open)continue;const text=['Khung: '+(x.frames.join(' / ')||'chưa chọn'),'Mã có nến trong cache '+x.loaded+'/'+s.universe+' · giá LIVE '+x.fresh+' (Radar dự phòng '+x.fallback+') · cặp mã/khung '+x.jobs,'Đã có điểm AI '+x.scored+' · đạt '+x.pass,...(Object.keys(x.bollStages).length?['BOLL từng cặp mã/khung: '+Object.entries(x.bollStages).map(([k,v])=>k+' '+v).join(' | ')]:[]),'Lý do chặn: '+(Object.entries(x.reasons).map(([k,v])=>k+' '+v).join(' | ')||'—'),...x.rows.map(z=>'\n'+z.sym+' · '+z.tf.toUpperCase()+' · '+z.source+'\nENTRY '+price(z.entry)+' | SL '+price(z.sl)+'\nTP1 '+price(z.targets[0])+' | TP2 '+price(z.targets[1])+' | TP3 '+price(z.targets[2])+'\nRR '+(Number.isFinite(z.rr)?'1:'+z.rr.toFixed(2):'—')+' · '+z.status+(z.blocked?' · CHƯA ĐẠT':' · ĐẠT'))].join('\n');if(d.lastElementChild.textContent!==text)d.lastElementChild.textContent=text;}
   }catch(e){pre.textContent='LỖI KẾT NỐI BẢNG: '+String(e?.message||e)}
  }
 }
