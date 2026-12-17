@@ -26,22 +26,29 @@ export function forwardBrowserR185(make){
  window.vietForwardR185={enabled:()=>s.enabled,record,full,queue,pause10:()=>{if(engine.cancelSource('bot10',Date.now()))save()},stats:()=>engine.stats()};
  const money=n=>Number(n).toFixed(2);
  function mount(){
-  const host=document.getElementById('autoTradeR1');if(!host)return;
+  const host=document.getElementById('autoTradeR1');if(!host||!host.querySelector('[data-trade-panel-r182]'))return;
   if(!panel){
    panel=document.createElement('section');panel.id='vietForwardR185Panel';panel.style.cssText='border:1px solid #5aa99c;border-radius:8px;padding:8px;margin:8px 0;background:#182a2b;color:#e1f5ef';
-   panel.innerHTML='<details open><summary>R185 · TRADE KIỂM CHỨNG · 10 NGUỒN R186</summary><p>PAPER x1 · mỗi BOT tài khoản ảo riêng · không tiền thật. 04/05/06 dùng SL AI + RR; 09 dùng mốc cấu trúc + RR; 01/02/03/07/10 và BRAIN dùng TP nguồn nếu có. BRAIN chờ tick giá mới. Không trùng ID, không chặn trùng mã/khung.</p><label>Vốn ảo mỗi BOT <input data-cap type="number" min="10000" max="100000000" style="width:120px"></label> <label>Vị thế mỗi lệnh <input data-notional type="number" min="10" max="100000" style="width:90px"></label> <label>RR <input data-rr type="number" min="1" max="5" step=".1" style="width:65px"></label><div><button data-config>LƯU VỐN</button><button data-on>BẬT KIỂM CHỨNG</button><button data-off>DỪNG NHẬN</button><button data-export>XUẤT JSON</button></div><small data-state></small><pre data-stats style="white-space:pre-wrap"></pre><details><summary>Chi tiết lệnh mới nhất</summary><pre data-list style="white-space:pre-wrap;max-height:320px;overflow:auto"></pre></details></details>';
-   const q=x=>panel.querySelector(x);q('[data-cap]').value=s.initial;q('[data-notional]').value=s.notional;q('[data-rr]').value=s.rr;
-   q('[data-config]').onclick=()=>{s.error='';if(!engine.configure({initial:+q('[data-cap]').value,notional:+q('[data-notional]').value,rr:+q('[data-rr]').value,feeBps:s.feeBps,slipBps:s.slipBps}))s.error='Dừng, hoàn tất lệnh và nhập cấu hình hợp lệ';save();paint()};
-   q('[data-on]').onclick=()=>{s.error='';if(s.records.length>=3000)s.error='Sổ đã đầy';else s.enabled=true;save();paint()};
-   q('[data-off]').onclick=()=>{s.enabled=false;save();paint()};
-   q('[data-export]').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify({mode:'R185_FORWARD_PAPER_X1',...s,stats:engine.stats()},null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='R185-paper.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+   panel.innerHTML='<details data-fwd186-fold open><summary>R186.1 · TRADE KIỂM CHỨNG · 10 NGUỒN</summary><p>PAPER x1 · mỗi BOT tài khoản ảo riêng · không tiền thật. 04/05/06 dùng SL AI + RR; 09 dùng mốc cấu trúc + RR; 01/02/03/07/10 và BRAIN dùng TP nguồn nếu có. BRAIN chờ tick giá mới. Không trùng ID, không chặn trùng mã/khung.</p><label>Vốn ảo mỗi BOT <input data-fwd186-cap type="number" min="10000" max="100000000" style="width:120px"></label> <label>Vị thế mỗi lệnh <input data-fwd186-notional type="number" min="10" max="100000" style="width:90px"></label> <label>RR <input data-fwd186-rr type="number" min="1" max="5" step=".1" style="width:65px"></label><div><button data-fwd186-config>LƯU VỐN</button><button data-fwd186-on>BẬT KIỂM CHỨNG</button><button data-fwd186-off>DỪNG NHẬN</button><button data-fwd186-export>XUẤT JSON</button></div><small data-fwd186-state></small><pre data-fwd186-stats style="white-space:pre-wrap"></pre><details><summary>Chi tiết lệnh mới nhất</summary><pre data-fwd186-list style="white-space:pre-wrap;max-height:320px;overflow:auto"></pre></details></details>';
+   const q=x=>panel.querySelector(x),fold=q('[data-fwd186-fold]');try{fold.open=localStorage.getItem('vietForwardFoldR186')!=='0'}catch{}
+   fold.addEventListener('toggle',()=>{try{localStorage.setItem('vietForwardFoldR186',fold.open?'1':'0')}catch{}});
+   q('[data-fwd186-cap]').value=s.initial;q('[data-fwd186-notional]').value=s.notional;q('[data-fwd186-rr]').value=s.rr;
+   q('[data-fwd186-config]').onclick=()=>{s.error='';if(!engine.configure({initial:+q('[data-fwd186-cap]').value,notional:+q('[data-fwd186-notional]').value,rr:+q('[data-fwd186-rr]').value,feeBps:s.feeBps,slipBps:s.slipBps}))s.error='Dừng, hoàn tất lệnh và nhập cấu hình hợp lệ';save();paint()};
+   q('[data-fwd186-on]').onclick=()=>{s.error='';if(s.records.length>=3000)s.error='Sổ đã đầy';else s.enabled=true;save();paint()};
+   q('[data-fwd186-off]').onclick=()=>{s.enabled=false;save();paint()};
+   q('[data-fwd186-export]').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify({mode:'R185_FORWARD_PAPER_X1',...s,stats:engine.stats()},null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='R185-paper.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
   }
-  const anchor=host.querySelector('[data-trade-summary-r182]');if(anchor){if(anchor.nextElementSibling!==panel)anchor.after(panel)}else if(panel.parentNode!==host)host.prepend(panel);
+  const body=host.querySelector('[data-trade-panel-r182]');if(body&&panel.parentNode!==body)body.prepend(panel);
  }
- function paint(){mount();if(!panel)return;const q=x=>panel.querySelector(x),active=s.records.filter(engine.active),unmonitored=new Set(active.filter(r=>sockets.get(r.sym)?.readyState!==1).map(r=>r.sym)).size;
-  q('[data-state]').textContent=(s.enabled?'ĐANG NHẬN':'ĐÃ DỪNG NHẬN')+' · '+s.records.length+'/3000 tín hiệu · '+pending.size+' chờ giá BRAIN · '+sockets.size+' luồng giá · '+unmonitored+' mã chưa có WS · '+(s.error||'');
-  q('[data-stats]').textContent=engine.stats().map(r=>r.source.toUpperCase()+' · nhận '+r.signals+' · chờ '+r.wait+' · mở '+r.open+' · đóng '+r.closed+' · khác '+r.other+'\nPnL đóng '+money(r.net)+' USDT · vốn còn '+money(r.available)+' · thắng '+(r.closed?(r.wins/r.closed*100).toFixed(1)+'%':'—')).join('\n\n');
-  if(q('[data-list]').closest('details').open)q('[data-list]').textContent=s.records.slice(-50).reverse().map(r=>r.source+' '+r.sym+' '+r.tf+' '+(r.side===1?'LONG':'SHORT')+' '+r.state+'\nE '+r.entry+' SL '+r.sl+' TP '+r.tp+' · '+r.method+' · '+(r.reason||'')+' · PnL '+money(r.net)+'\n'+new Date(r.created).toLocaleString()).join('\n\n');
+ function paint(){mount();if(!panel||!panel.isConnected)return;
+  const q=x=>panel.querySelector(x),fold=q('[data-fwd186-fold]'),outer=panel.closest('[data-trade-panel-r182]');
+  if(outer?.hidden||!fold?.open||document.hidden||window.vrUiScrollingR110?.())return;
+  const active=s.records.filter(engine.active),unmonitored=new Set(active.filter(r=>sockets.get(r.sym)?.readyState!==1).map(r=>r.sym)).size;
+  const put=(selector,value)=>{const el=q(selector);if(el&&el.textContent!==value)el.textContent=value};
+  put('[data-fwd186-state]',(s.enabled?'ĐANG NHẬN':'ĐÃ DỪNG NHẬN')+' · '+s.records.length+'/3000 tín hiệu · '+pending.size+' chờ giá BRAIN · '+sockets.size+' luồng giá · '+unmonitored+' mã chưa có WS · '+(s.error||''));
+  const on=q('[data-fwd186-on]'),off=q('[data-fwd186-off]');on.dataset.atrState=s.enabled?'on':'idle';off.dataset.atrState=s.enabled?'idle':'off';on.disabled=s.enabled;off.disabled=!s.enabled;on.setAttribute('aria-pressed',String(s.enabled));off.setAttribute('aria-pressed',String(!s.enabled));
+  put('[data-fwd186-stats]',engine.stats().map(r=>r.source.toUpperCase()+' · nhận '+r.signals+' · chờ '+r.wait+' · mở '+r.open+' · đóng '+r.closed+' · khác '+r.other+'\nPnL đóng '+money(r.net)+' USDT · vốn còn '+money(r.available)+' · thắng '+(r.closed?(r.wins/r.closed*100).toFixed(1)+'%':'—')).join('\n\n'));
+  if(q('[data-fwd186-list]').closest('details').open)put('[data-fwd186-list]',s.records.slice(-50).reverse().map(r=>r.source+' '+r.sym+' '+r.tf+' '+(r.side===1?'LONG':'SHORT')+' '+r.state+'\nE '+r.entry+' SL '+r.sl+' TP '+r.tp+' · '+r.method+' · '+(r.reason||'')+' · PnL '+money(r.net)+'\n'+new Date(r.created).toLocaleString()).join('\n\n'));
  }
  setInterval(()=>{if(engine.expire(Date.now()))save();sync();if(Date.now()-lastPaint>=2000&&!document.hidden){lastPaint=Date.now();paint()}},1000);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',paint,{once:true});else paint();
