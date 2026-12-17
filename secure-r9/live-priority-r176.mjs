@@ -25,7 +25,7 @@ export function applyLiveR176(html){
  html=html.slice(0,start)+s+html.slice(end);
  one("const snap=emaLive265b.get(key);if(!snap||item.lastBoll266===snap.at)return;item.lastBoll266=snap.at;","const snap=emaLive265b.get(key);if(!snap){bollAuditR176(key,'CHỜ WS NẾN LIVE',Date.now());return}if(item.lastBoll266===snap.at)return;item.lastBoll266=snap.at;");
  one("candidate=bollSignal266(item.closed252,snap,now,atr);","candidate=bollSignal266(item.closed252,snap,now,atr,(reason,side)=>bollAuditR176(key,reason,now,side));");
- return applyQualityR181(applyBudgetR180(applyCoreR179(applyRecoveryR178(applyEarlyR177(html)))));
+ return applyQualityR182(applyQualityR181(applyBudgetR180(applyCoreR179(applyRecoveryR178(applyEarlyR177(html))))));
 }
 
 
@@ -483,4 +483,138 @@ export function applyQualityR181(html){
  // Avoid early-warning age cap blocking later verified Entry. Freshness is checked in review.
  one('now-z.detectedAt>90000||now-z.early177.at>30000','now-z.detectedAt>=Math.min(2*span239(z.tf),1800000)');
  return html.replaceAll('R180 · AI DÒNG TIỀN','R181 · AI DÒNG TIỀN').replaceAll('R179 cầu nến','R181 cầu nến').replaceAll('R177 · NẾN DÒNG TIỀN','R181 · NẾN DÒNG TIỀN').replaceAll("R177 · '","R181 · '");
+}
+
+/* R182 quality-first, reference-only. No invented targets or automated trade. */
+export function arcR182(fast,slow,side,atr,kind){
+ if(!Array.isArray(fast)||fast.length!==slow.length||fast.length<80||!(atr>0)||![1,-1].includes(side))return null;
+ const g=fast.map((v,i)=>side*(v-slow[i])/atr),n=g.length-1,min=kind==='EMA'?.50:.18,eps=min*.08;
+ if(g.slice(-101).some(v=>!Number.isFinite(v)))return null;
+ let j=n-1;while(j>=n-2&&g[j]>=0)j--;if(j<0||g[j]>=0)return null;
+ let start=j;while(start>Math.max(0,n-100)&&g[start-1]<0)start--;
+ const clipped=start===Math.max(0,n-100)&&start>0&&g[start-1]<0;
+ const lobe=g.slice(start,j+1),depth=-Math.min(...lobe),peak=start+lobe.indexOf(-depth),bars=lobe.length;
+ const prior=g.slice(Math.max(0,start-60),start).map(Math.abs).sort((a,b)=>a-b),need=Math.max(min,prior.length>=15?prior[Math.floor(prior.length*.7)]*.85:0);
+ const signs=g.slice(-41,-1).filter(v=>Math.abs(v)>eps),crosses=signs.slice(1).filter((v,i)=>v*signs[i]<0).length;
+ const tail=g.slice(peak),turns=tail.slice(1).filter((v,i)=>v-tail[i]>eps*.25).length,ratio=turns/Math.max(1,tail.length-1);
+ const recovery=depth>0?1+Math.min(0,g[n])/depth:0,area=lobe.reduce((a,v)=>a-v,0),sustain=lobe.filter(v=>-v>=need*.5).length;
+ const trend=side*(fast[n]-fast[n-1])>0&&side*(fast[n]-fast[Math.max(0,n-2)])>0;
+ const ok=!clipped&&bars>=7&&depth>=need&&sustain>=3&&area>=need*3&&n-peak>=3&&turns>=3&&ratio>=.55&&recovery>=.70&&crosses<=3&&trend;
+ const score=ok?Math.min(100,65+15*Math.min(1,depth/(need*2))+10*Math.min(1,recovery)+10*ratio):0;
+ return {ok,bars,depth,need,recovery,crosses,turns,score,area,sustain,clipped};
+}
+export function waveGateR182(e,kind){
+ return !!e&&['ORIGIN','EARLY'].includes(e.wave180?.stage)&&!(kind==='BOLL'&&(e.band180?.age>2||!e.band180?.open||e.band180?.phase==='REOPEN'&&e.wave180?.bars>8));
+}
+export function retestR182(raw,start,span,side,now,price,atr){
+ const empty={ready:false,entries:[],stops:[],pairs:[],noise:null};
+ if(!Array.isArray(raw)||!Number.isFinite(span)||span<=0||!(atr>0)||![1,-1].includes(side))return empty;
+ const r=raw.filter(x=>Array.isArray(x)&&+x[6]<now).slice(-40);
+ if(r.length<14||now- +r.at(-1)[6]>span+5000||r.some((x,i)=>[0,1,2,3,4,6].some(j=>!Number.isFinite(+x[j]))||+x[3]<=0||+x[2]<Math.max(+x[1],+x[4])||+x[3]>Math.min(+x[1],+x[4])||+x[6]- +x[0]+1!==span||i&&+x[0]!==+r[i-1][6]+1))return empty;
+ const ranges=r.slice(-12).map((x,i)=>{const p=+r[r.length-13+i][4];return Math.max(+x[2]- +x[3],Math.abs(+x[2]-p),Math.abs(+x[3]-p))}).sort((a,b)=>a-b);
+ const noise=ranges[6],tol=Math.max(.12*atr,.35*noise),ix=side===1?3:2,opp=side===1?2:3,pairs=[];
+ if(!(noise>0))return empty;
+ for(let i=Math.max(3,r.length-10);i<r.length-1;i++){
+  if(+r[i][0]<start)continue;
+  const base=r.slice(i-3,i).map(x=>+x[opp]),level=side===1?Math.max(...base):Math.min(...base);
+  if(side*(+r[i][4]-level)<.10*noise||side*(+r[i][4]- +r[i][1])<=0)continue;
+  for(let j=i+1;j<r.length;j++){
+   const x=r[j],wick=+x[ix];if(Math.abs(wick-level)>tol||side*(+x[4]-level)<.15*noise||side*(+x[4]- +x[1])<=0)continue;
+   if(r.slice(i+1,j).some(y=>side*(+y[4]-level)<-tol)||r.slice(j+1).some(y=>side*(+y[ix]-wick)<0)||side*(price-wick)<=0)continue;
+   pairs.push({entry:level,swing:wick,at:+x[6],noise});
+  }
+ }
+ return {ready:pairs.length>0,entries:pairs.map(x=>x.entry),stops:pairs.map(x=>x.swing),pairs,noise};
+}
+export function entryPlanR182(z,lower,price){
+ const d=z.side,a=z.atr,w=z.early177;if(!w||!lower?.ready||![1,-1].includes(d)||![a,z.wick,price,w.h,w.l,w.p].every(Number.isFinite)||a<=0||price<=0||w.h<=w.l||d*(price-z.wick)<=0)return null;
+ const plans=[];
+ for(const frame of lower.confirmed||[])for(const p of frame.pairs||[]){
+  const e=p.entry;if(![e,p.swing,p.noise].every(Number.isFinite)||p.noise<=0||e<=0||d*(price-e)<0||Math.abs(price-e)>a||Math.abs(w.p-e)>1.5*a)continue;
+  const buffer=Math.max(.10*a,.25*p.noise),minRisk=Math.max(.50*a,1.5*p.noise,.0025*e);
+  const stops=[{v:p.swing-d*buffer,src:'Swing retest + đệm nhiễu'},{v:z.wick-d*buffer,src:'Râu nến gốc + đệm nhiễu'}];
+  for(const stop of stops){
+   const sl=stop.v,risk=d*(e-sl);if(sl<=0||risk<minRisk||risk>2.5*a||d*(price-sl)<=0)continue;
+   const zoneLo=w.l+(w.h-w.l)*.382,zoneHi=w.l+(w.h-w.l)*.618,dist=e<zoneLo?zoneLo-e:e>zoneHi?e-zoneHi:0;
+   const quality=Math.max(0,Math.min(100,98-18*dist/a-15*Math.abs(price-e)/a-8*Math.max(0,risk/a-1.5)));
+   plans.push({entry:e,sl,targets:[],rr:null,referenceOnly:true,quality,noise:p.noise,minRisk,source:'Break + retest '+frame.tf+' · nến đóng',stopSource:stop.src,mode:Math.abs(price-e)<=.05*a?'ENTRY THAM CHIẾU':'CHỜ HỒI'});
+  }
+ }
+ return plans.sort((x,y)=>y.quality-x.quality||Math.abs(price-x.entry)-Math.abs(price-y.entry))[0]||null;
+}
+export function cancelReasonR182(rec,q,now,review){
+ if(q&&Number.isFinite(q.p)&&now-q.at<=5000&&q.at<=now+1000&&rec.side*(q.p-rec.sl)<=0)return 'GIÁ ĐÃ VƯỢT SL THAM CHIẾU';
+ if(now>=rec.expires)return 'HẾT THỜI HẠN THEO DÕI';
+ if(review?.conflict182)return 'DÒNG TIỀN / KHUNG LỚN NGƯỢC CHIỀU';
+ if(review?.life==='ENDED')return 'CẤU TRÚC GỐC KHÔNG CÒN HỢP LỆ';
+ if(review?.life==='TOUCHED')return 'GIÁ ĐÃ QUA ENTRY · KHÔNG ĐUỔI GIÁ';
+ return null;
+}
+export function selfTestR182(){
+ const pre=Array(85).fill(.03),g=pre.concat([-.05,-.2,-.4,-.65,-.8,-.7,-.55,-.35,-.15,.03]),zero=g.map(()=>0);
+ if(!arcR182(g,zero,1,1,'EMA')?.ok||arcR182(g.map(x=>x*.1),zero,1,1,'EMA')?.ok)throw Error('R182 arc');
+ if(waveGateR182({wave180:{stage:'MID'}},'EMA')||!waveGateR182({wave180:{stage:'EARLY'}},'EMA'))throw Error('R182 stage');
+ const z={side:1,atr:1,wick:98.9,early177:{h:101,l:99,p:100}},lower={ready:true,confirmed:[{tf:'3m',pairs:[{entry:100,swing:99.5,noise:.3}]}]},p=entryPlanR182(z,lower,100.2);
+ if(!p||p.targets.length||p.rr!==null||!p.referenceOnly||p.entry-p.sl<.5||entryPlanR182(z,{ready:true,confirmed:[{tf:'3m',pairs:[]}]},100.2))throw Error('R182 protected retest');
+ if(cancelReasonR182({side:1,sl:99,expires:2000},{p:98,at:1000},1000,null)!=='GIÁ ĐÃ VƯỢT SL THAM CHIẾU'||cancelReasonR182({side:1,sl:99,expires:2000},null,1500,null)!==null)throw Error('R182 cancel');
+ return true;
+}
+export function applyQualityR182(html){
+ selfTestR182();
+ const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R182 anchor '+a.slice(0,100)+' '+(html.split(a).length-1));html=html.replace(a,()=>b)};
+ const js=[arcR182,waveGateR182,retestR182,entryPlanR182,cancelReasonR182].map(f=>f.toString()).join('\n')+'\nconst sentEntryR182=new Map();\n';
+ one('function impulseR177(closed,snap,now,atr){',js+'function impulseR177(closed,snap,now,atr){');
+ one("const arcs181={MACD:arcR181(dif,signal,side,atr,'MACD'),EMA:arcR181(ema(a,9),ema(a,20),side,atr,'EMA')}","const arcs181={MACD:arcR182(dif,signal,side,atr,'MACD'),EMA:arcR182(ema(a,9),ema(a,20),side,atr,'EMA')}");
+ one('const result=lowerEntryR177(raw,z.pivot,span,z.side,now,price,z.atr);','const result=retestR182(raw,z.pivot,span,z.side,now,price,z.atr);');
+ one('confirmed.push({tf,entries:result.entries,stops:result.stops})','confirmed.push({tf,entries:result.entries,stops:result.stops,pairs:result.pairs,noise:result.noise})');
+ one('plan=entryPlanR181(z,lower,price);','plan=entryPlanR182(z,lower,price);');
+ one("const parts=z.kind==='BOLL'?partsR180(z,b,f):[[35,e.arc181?.score??null],[25,ctx.score],[10,50+d*e.delta/2],[5,Math.min(100,e.rv*40)],[5,finite(f.live)?50+d*f.live/2:null],[15,plan?.quality??null],[5,finite(b?.longScore)?(d===1?b.longScore:100-b.longScore):null]];","const parts=z.kind==='BOLL'?[[25,e.band180?.score??null],[20,e.wave180?.score??null],[15,ctx.score],[10,50+d*e.delta/2],[5,finite(f.live)?50+d*f.live/2:null],[5,finite(f.book)?50+d*f.book/2:null],[10,Math.min(100,e.rv*40)],[10,plan?.quality??null]]:[[40,e.arc181?.score??null],[20,e.wave180?.score??null],[15,ctx.score],[8,50+d*e.delta/2],[4,finite(f.live)?50+d*f.live/2:null],[3,finite(f.book)?50+d*f.book/2:null],[10,plan?.quality??null]];");
+ one("const late=e.wave180?.stage==='LATE'||(z.kind==='BOLL'&&(e.wave180?.stage==='MID'||e.band180?.phase==='REOPEN'&&e.wave180?.bars>8));","const late=!waveGateR182(e,z.kind);");
+ one("contextOK=z.kind==='BOLL'||ctx.ok;","contextOK=ctx.ok;");
+ one('return {score,coverage,rr:null,ready,reason,flow:{...f,side:d,bar:e.delta}};','return {score,coverage,rr:null,ready,reason,conflict182:conflict||ctx.conflict,flow:{...f,side:d,bar:e.delta}};');
+ one("const e=z.early177,eligible=now<expiry&&z.valid252&&e.wave180?.stage!=='LATE'&&!(z.kind==='BOLL'&&(e.wave180?.stage==='MID'||e.band180?.phase==='REOPEN'&&e.wave180?.bars>8));","const e=z.early177,eligible=now<expiry&&z.valid252&&waveGateR182(e,z.kind);");
+ one("const ctx=z.kind==='BOLL'?{ok:true,score:null,frames:[]}:eligible?contextR181(z,now):{ok:false,score:null,frames:[]};","const ctx=eligible?contextR181(z,now):{ok:false,score:null,frames:[]};");
+ one("return {frames:out,ok:!!out[0]?.ok&&!conflict,conflict,score:","return {frames:out,ok:out.length>0&&out.every(x=>x.loaded&&x.ok)&&!conflict,conflict,score:");
+ one("const lower=eligible&&ctx.ok&&!record?.ended?lowerMultiR178(z,now,price)","const lower=eligible&&ctx.ok&&!record?.ended?lowerMultiR178(z,now,price)");
+ one("referenceOnly:true,life:ended?'ENDED':life,reason,plan:record?.plan||plan,preview,locked:!!record","referenceOnly:true,life:ended?'ENDED':life,reason,plan:record?.plan||plan,preview:record?null:preview,locked:!!record");
+ // Replace the reference-alert function inside the relay closure, preserving existing relay and preferences.
+ const start=html.indexOf('function earlyWarningR178(now){'),end=html.indexOf('coreBridgeR179.snap=key=>',start);
+ if(start<0||end<=start||end-start>15000)throw Error('R182 relay placement');
+ const warning=(function earlyWarningR178(now){
+  if(!active||!q('vr234tg').checked||!validRelayKey()||alertBusy||bot07RelayBusy18||now<earlyAfterR178||now<alertAfter)return;
+  const candidates=[...crossHits248.values()].filter(z=>z.early177),rows=[];
+  for(const [key,rec] of sentEntryR182){
+   if(!alertPrefs249.has(rec.id))continue;
+   const z=candidates.find(x=>crossIdentity248(x)===rec.identity),snap=coreBridgeR179.snap(rec.sym+' '+rec.tf),quote=freshQuoteR178(now,triQuoteR176(rec.sym,now,quotes.get(rec.sym)),snap?{p:+snap.bar[4],at:snap.at}:null);
+   let r=null;try{if(z&&quote)r=reviewR181(z,now)}catch(e){coreFaultR179('R182 theo dõi',e)}
+   const reason=cancelReasonR182(rec,quote,now,r);
+   if(reason)rows.push({cancel:true,id:rec.id,key:'cancel:'+key,original:key,rec,reason});
+  }
+  if(!rows.length)for(const z of candidates){
+   if(!z.valid252||!waveGateR182(z.early177,z.kind)||now-z.early177.at>5000&&!z.early177.closed||now-z.detectedAt>=Math.min(2*span239(z.tf),1800000))continue;
+   const id=z.boll266?'boll':crossingOwner262(z.kind);
+   if(!alertPrefs249.has(id)||!botMask249.has(id)||!dirTFAllowedR44(id,z.side,z.tf)||!route274(id,z.sym,z.tf))continue;
+   let r;try{r=reviewR181(z,now)}catch(e){coreFaultR179('R182 xác nhận',e);continue}
+   const ready=r.entryReady,threshold=window.vietThresholdR173?.(id)??75;
+   if(r.conflict182||r.life==='ENDED'||r.life==='TOUCHED'||r.coverage<65||r.score<threshold||!r.context?.length||!r.context.every(x=>x.loaded&&x.ok)||!Number.isFinite(r.quoteAge)||r.quoteAge>5000)continue;
+   if(!ready){try{if(localStorage.getItem('vietEarlyTG178:'+id)==='0')continue}catch{}}
+   const key=[ready?'entry-reference182':'early182',id,z.sym,z.tf,z.side,z.pivot].join(':');
+   if(wasSent237(key)||earlySeenR178.has(key))continue;rows.push({z,id,key,r,ready});
+  }
+  rows.sort((a,b)=>Number(!!b.cancel)-Number(!!a.cancel)||Number(!!b.ready)-Number(!!a.ready)||(b.r?.score||0)-(a.r?.score||0));if(!rows.length)return;
+  const x=rows[0],{id,key}=x,fmt=v=>Number.isFinite(v)?String(Number(v.toPrecision(8))):'—',num=({smartmacd:'04',smartema:'05',boll:'06'}[id]);
+  let msg;if(x.cancel){msg='R182 · HỦY ENTRY THAM CHIẾU\nBOT '+num+' · '+x.rec.sym+' '+x.rec.tf+' '+(x.rec.side===1?'LONG':'SHORT')+'\nENTRY '+fmt(x.rec.entry)+' | SL '+fmt(x.rec.sl)+'\n'+x.reason+'\nKhông xác nhận khớp/đóng lệnh.';}
+  else{const {z,r,ready}=x,e=z.early177;msg='R182 · '+(ready?'ENTRY XÁC NHẬN · THAM CHIẾU':'CẢNH BÁO SỚM · THEO DÕI')+'\nBOT '+num+' · '+z.sym+' '+z.tf+' '+(z.side===1?'LONG':'SHORT')+' · '+e.wave180.stage+'\nAI '+r.score+'/100 · DL '+r.coverage+'% · RVOL '+e.rv.toFixed(2)+'x · Delta '+e.delta.toFixed(1)+'%'+(e.arc181?'\nVòng '+e.arc181.depth.toFixed(2)+' ATR · '+e.arc181.bars+' nến':e.band180?'\nBOLL mở '+e.band180.speed.toFixed(2)+'% · nến '+e.band180.age:'')+'\nKhung lớn: '+r.context.map(k=>k.tf).join('/')+'\n'+(ready?'ENTRY '+fmt(r.plan.entry)+' | SL '+fmt(r.plan.sl)+'\n'+r.plan.source:r.preview?'Vùng hồi '+r.preview.zone.map(fmt).join(' – '):'Chờ retest')+'\n'+r.reason+'\nKHÔNG TP/RR · KHÔNG GỬI BOT TRADE';}
+  earlyAfterR178=now+20000;alertBusy=true;
+  Promise.resolve().then(()=>sendRelay(key,msg)).then(()=>{
+   earlySeenR178.add(key);if(earlySeenR178.size>1500)earlySeenR178.delete(earlySeenR178.values().next().value);rememberAlert(key);
+   const st=earlyStatsR178.get(id)||{sent:0,error:0};
+   if(x.cancel){sentEntryR182.delete(x.original);st.cancel=(st.cancel||0)+1;}
+   else if(x.ready){st.entry=(st.entry||0)+1;const z=x.z,p=x.r.plan;sentEntryR182.set(key,{id,identity:crossIdentity248(z),sym:z.sym,tf:z.tf,side:z.side,entry:p.entry,sl:p.sl,expires:z.detectedAt+Math.min(2*span239(z.tf),1800000)});}
+   else st.sent++;earlyStatsR178.set(id,st);
+  }).catch(e=>{coreFaultR179('TG R182 '+id,e);const st=earlyStatsR178.get(id)||{sent:0,error:0};st.error++;earlyStatsR178.set(id,st);earlyAfterR178=Date.now()+60000}).finally(()=>{alertBusy=false});
+ }).toString();
+ html=html.slice(0,start)+warning+'\n'+html.slice(end);
+ const p=html.indexOf('<script id="vr30engine">'),e=html.indexOf('</script>',p);new Function(html.slice(html.indexOf('>',p)+1,e));
+ return html.replaceAll('R181 · AI DÒNG TIỀN','R182 · AI DÒNG TIỀN').replaceAll('R181 · NẾN DÒNG TIỀN','R182 · NẾN DÒNG TIỀN').replaceAll('R181 · THEO DÕI ENTRY','R182 · THEO DÕI ENTRY').replaceAll('R181 · HẾT HIỆU LỰC','R182 · HẾT HIỆU LỰC');
 }
