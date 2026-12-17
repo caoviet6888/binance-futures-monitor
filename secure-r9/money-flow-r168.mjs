@@ -50,12 +50,12 @@ export function moneyPlanR168(z,raw,b,price,diag={}){
  return plans.sort((x,y)=>y.rr-x.rr||Math.abs(price-x.entry)-Math.abs(price-y.entry))[0]||null;
 }
 
-export function moneyQualityR168(b,higher,f,side,plan){
+export function moneyQualityR168(b,higher,f,side,plan,threshold=65){
  const known=Number.isFinite(b?.longScore),local=known?(side===1?b.longScore:100-b.longScore):null,mtf=Number.isFinite(higher)?(side===1?higher:100-higher):null;
  let w=0,s=0;for(const [v,k] of [[local,50],[mtf,20],[f.live===null?null:50+side*f.live/2,15],[f.bar===null?null:50+side*f.bar/2,10],[f.book===null?null:50+side*f.book/2,5]])if(Number.isFinite(v)){w+=k;s+=Math.max(0,Math.min(100,v))*k}
  const score=w?Math.round(s/w):null,conflict=f.live!==null&&side*f.live<-35||f.book!==null&&side*f.book<-35||f.bar!==null&&side*f.bar<-35||mtf!==null&&mtf<35||b&&(side===1?b.breakout==='DOWN'||b.sweep==='HIGH':b.breakout==='UP'||b.sweep==='LOW');
- const ok=!!plan&&known&&w>=65&&score>=65&&!conflict;
- return {score,coverage:w,rr:plan?.rr??null,ok,reason:!plan?'CHƯA CÓ ENTRY/3 TP/SL HỢP LỆ':!known?'CHỜ AI':conflict?'DÒNG TIỀN / CẤU TRÚC NGƯỢC':w<65?'THIẾU DỮ LIỆU AI':score<65?'AI DƯỚI 65':'AI ĐẠT LỌC',flow:f,plan};
+ const ok=!!plan&&known&&w>=65&&score>=threshold&&!conflict;
+ return {score,coverage:w,rr:plan?.rr??null,ok,reason:!plan?'CHƯA CÓ ENTRY/3 TP/SL HỢP LỆ':!known?'CHỜ AI':conflict?'DÒNG TIỀN / CẤU TRÚC NGƯỢC':w<65?'THIẾU DỮ LIỆU AI':score<threshold?'AI DƯỚI '+threshold:'AI ĐẠT LỌC',flow:f,plan};
 }
 
 export function moneyLifeR168(plan,side,atr,q,now,expires){
@@ -90,13 +90,14 @@ export function moneySnapshotR168(sym,now,b){
 export function moneyReviewR168(z,now){
  if(!z?.owners251?.some(id=>['smartmacd','smartema','boll'].includes(id)))return null;
  const b=triBrainR166(z.sym,z.tf,now),hs=['15m','1h','4h','1d'].filter(tf=>span239(tf)>span239(z.tf)).map(tf=>triBrainR166(z.sym,tf,now)?.longScore).filter(Number.isFinite),f=moneySnapshotR168(z.sym,now,b);
+ const threshold=window.vietThresholdR173?.(z.boll266?'boll':crossingOwner262(z.kind))??65;
  const id=crossIdentity248(z),q=z.boll266?bollQuote266(z,quotes.get(z.sym)):quotes.get(z.sym),raw=cache.get(z.sym+' '+z.tf)?.closed252,expiry=(z.lockedAt||z.detectedAt||0)+Math.min(span239(z.tf)*2,1800000);
  let record=moneyPlansR168.get(id),preview=null,diag={reason:'LIVE CŨ / THIẾU DỮ LIỆU'};
  if(!record&&q&&now-q.at<=5000&&q.at<=now+1000&&now<expiry&&Number.isFinite(z.entry)){
-  const p=moneyPlanR168(z,raw,b,q.p,diag);preview=p;const quality=moneyQualityR168(b,hs.length?hs.reduce((a,b)=>a+b,0)/hs.length:null,f,z.side,p);
+  const p=moneyPlanR168(z,raw,b,q.p,diag);preview=p;const quality=moneyQualityR168(b,hs.length?hs.reduce((a,b)=>a+b,0)/hs.length:null,f,z.side,p,threshold);
   if(p&&quality.ok){record={plan:p,expires:expiry,ended:false};moneyPlansR168.set(id,record);if(moneyPlansR168.size>2000)moneyPlansR168.delete(moneyPlansR168.keys().next().value);}
  }
- const review=moneyQualityR168(b,hs.length?hs.reduce((a,b)=>a+b,0)/hs.length:null,f,z.side,record?.plan||preview),life=record?moneyLifeR168(record.plan,z.side,z.atr,q,now,record.expires):'NONE';
+ const review=moneyQualityR168(b,hs.length?hs.reduce((a,b)=>a+b,0)/hs.length:null,f,z.side,record?.plan||preview,threshold),life=record?moneyLifeR168(record.plan,z.side,z.atr,q,now,record.expires):'NONE';
  if(record&&life==='ENDED')record.ended=true;
  if(!record&&now<expiry)return {...review,ok:false,plan:preview,life:'NONE',reason:preview?review.reason:diag.reason};
  if(now>=expiry||record?.ended)return {...review,ok:false,reason:'KỊCH BẢN AI HẾT HIỆU LỰC',life:'ENDED'};

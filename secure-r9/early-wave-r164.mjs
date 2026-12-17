@@ -64,8 +64,8 @@ export function waveStepR164(old,c,q,now){
  return {...c,id:String(c.anchor),seen:now,created:now,expires:now+8*c.span,state:'ACTIVE',plan:wavePlanR164(c,q,now)};
 }
 
-export function waveAlertR164(w,q,now){
- if(!w||w.state!=='ACTIVE'||!w.plan||w.score<65||w.coverage<65||w.stage<2||now-w.seen>15000||now>=w.expires||!q||!Number.isFinite(q.at)||!Number.isFinite(q.p)||q.at>now+1000||now-q.at>5000)return false;
+export function waveAlertR164(w,q,now,threshold=65){
+ if(!w||w.state!=='ACTIVE'||!w.plan||w.score<threshold||w.coverage<65||w.stage<2||now-w.seen>15000||now>=w.expires||!q||!Number.isFinite(q.at)||!Number.isFinite(q.p)||q.at>now+1000||now-q.at>5000)return false;
  return Math.abs(q.p-w.plan.entry)<=.65*w.atr&&w.side*(q.p-w.plan.sl)>0&&w.side*(w.plan.targets[0]-q.p)>0;
 }
 
@@ -98,7 +98,7 @@ export function waveBrowserR164(makeBrain,makeStudy){
  function higher(raw,tf,now){try{const old=brainMemo.get(raw);if(old&&now-old.at<10000)return old.score;const score=B.analyze(raw,tf,now)?.longScore??null;brainMemo.set(raw,{at:now,score});return score}catch{return null}}
  function rows(sym,tf){return [1,-1].map(s=>waves.get(sym+'|'+tf+'|'+s)).filter(Boolean)}
  function alertId(w,stage){return ['wave164',w.sym,w.tf,w.side,w.id,stage].join(':')}
- function valid(id,kind,q,now){const [,sym,tf,side]=id.split(':'),w=waves.get(sym+'|'+tf+'|'+side);return !!w&&alertId(w,kind)===id&&waveAlertR164(w,q,now)&&kind===(w.stage>=3?'confirmed':'early')}
+ function valid(id,kind,q,now,owner){const [,sym,tf,side]=id.split(':'),w=waves.get(sym+'|'+tf+'|'+side);return !!w&&alertId(w,kind)===id&&(!owner||w.owners.includes(owner.toUpperCase()))&&waveAlertR164(w,q,now,window.vietThresholdR173?.(owner)??65)&&kind===(w.stage>=3?'confirmed':'early')}
  function reset(){waves.clear();memo.clear()}
  function paint(){
   const host=document.getElementById('vr256audit')||document.getElementById('vr249controls');if(!host)return;
@@ -119,8 +119,7 @@ export function waveCrossR164(item,qv,now,mask){
  const fp=window.vietLiveFootprintR150?.snapshot(sym,now)?.['30s'];
  api.scan(sym,tf,item.closed252,qv,now,owners,hs.length?hs.reduce((a,b)=>a+b,0)/hs.length:null,fp,(k,s)=>dirTFAllowedR44(k.toLowerCase(),s,tf));
  for(const w of api.rows(sym,tf)){
-  if(!api.eligible(w,qv,now))continue;
-  const owner=w.owners.find(k=>owners.includes(k)&&dirTFAllowedR44(k.toLowerCase(),w.side,tf)&&alertPrefs249.has(k.toLowerCase()));if(!owner)continue;
+  const owner=w.owners.find(k=>owners.includes(k)&&dirTFAllowedR44(k.toLowerCase(),w.side,tf)&&alertPrefs249.has(k.toLowerCase())&&api.eligible(w,qv,now,window.vietThresholdR173?.(k.toLowerCase())??65));if(!owner)continue;
   const phase=w.stage>=3?'confirmed':'early',type='cross-'+owner.toLowerCase()+'-wave-'+phase;
   const z={sym,tf,side:w.side,kind:owner,cross253:true,pivot:w.anchor,waveId164:api.alertId(w,phase)};
   offerAlert(z,type,'R164 · '+w.owners.join('+')+' · '+(w.side===1?'LONG':'SHORT')+' · '+(phase==='early'?'ỨNG VIÊN CHÂN SÓNG · CHƯA GIAO CẮT':'GIAO CẮT NẾN ĐÓNG · XÁC NHẬN CHỈ BÁO'),'AI '+w.score+'/100 · dữ liệu '+w.coverage+'%\nEntry tham chiếu '+fmt(w.plan.entry)+' · SL '+fmt(w.plan.sl)+'\n'+w.plan.targets.map((v,i)=>'TP'+(i+1)+': '+fmt(v)).join('\n')+'\nRR ròng 1:'+w.plan.rr.toFixed(2));
@@ -133,7 +132,7 @@ export function applyWaveR164(html){
  one('function evaluateLive252(key,item,id){',waveCrossR164.toString()+'\nfunction evaluateLive252(key,item,id){');
  one("const {sym,tf,atr,trend}=item.value,qv=quotes.get(sym),now=Date.now(),mask273=mask274(sym,tf);","const {sym,tf,atr,trend}=item.value,qv=quotes.get(sym),now=Date.now(),mask273=mask274(sym,tf);try{waveCrossR164(item,qv,now,mask273)}catch(e){}");
  one('function alertId(z,type){return','function alertId(z,type){if(z.waveId164)return z.waveId164;return');
- one("if(item.type.startsWith('cross-')){const kind=","if(item.type.includes('-wave-')){if(!window.vietWaveR164?.valid(id,item.type.endsWith('-confirmed')?'confirmed':'early',quote,now))return void pending.delete(id)}else if(item.type.startsWith('cross-')){const kind=");
+ one("if(item.type.startsWith('cross-')){const kind=","if(item.type.includes('-wave-')){if(!window.vietWaveR164?.valid(id,item.type.endsWith('-confirmed')?'confirmed':'early',quote,now,botForType249(item.type)))return void pending.delete(id)}else if(item.type.startsWith('cross-')){const kind=");
  one('for(const z of crossHits248.values()){const type=crossAlertType249(z,botMask249,alertPrefs249);','for(const z of crossHits248.values()){if(window.vietWaveR164&&z.cross253&&!z.crossing262&&!z.boll266&&["MACD","EMA"].includes(z.kind))continue;const type=crossAlertType249(z,botMask249,alertPrefs249);');
  one('function halt(){active=false;flowGeneration285++;','function halt(){window.vietWaveR164?.reset();active=false;flowGeneration285++;');
  const script='(()=>{'+[waveAnalyzeR164,wavePlanR164,waveStepR164,waveAlertR164,waveBrowserR164].map(f=>f.toString()).join('\n')+'\nwaveBrowserR164('+brainEngine.toString()+','+outcomeEngineR145.toString()+');})();';new Function(script);
