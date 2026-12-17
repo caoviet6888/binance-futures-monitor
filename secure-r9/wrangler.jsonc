@@ -17,6 +17,14 @@
         "limit": 8,
         "period": 60
       }
+    },
+    {
+      "name": "HISTORY_LIMIT",
+      "namespace_id": "901884",
+      "simple": {
+        "limit": 60,
+        "period": 60
+      }
     }
   ],
   "durable_objects": {
