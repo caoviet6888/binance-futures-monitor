@@ -7,22 +7,39 @@ await import('./build.mjs');
 const path='secure-r9/dist/index.html';
 let html=fs.readFileSync(path,'utf8');
 html=html.replaceAll('R182.2 MOBILE DEV','R183 BACKTEST LAB');
-const panel='<section id="r183Bot11Panel" style="margin:8px;padding:12px;border:1px solid #52786e;border-radius:8px;background:#182a2b;color:#c1f8e3"><details><summary style="cursor:pointer;font-weight:700">BOT 11 · BACKTEST &amp; VALIDATION</summary><p>LAB độc lập · không giao dịch thật · Telegram tạm khóa trên nhánh R183.</p><a href="/bot11/" target="_blank" rel="noopener" style="color:#a3d6ff">MỞ BẢNG BOT 11</a></details></section>';
-// Browser creates document.body even when the source omits an explicit body tag.
-// Mount only after DOM readiness, without altering inherited scripts or markup.
-function mountBot11(panelHTML){
-  function mount(){
-    if(!document.body || document.getElementById('r183Bot11Panel'))return;
-    const template=document.createElement('template');
-    template.innerHTML=panelHTML;
-    document.body.prepend(template.content);
+// Mount inside the visible AI dock, with a root fallback; never touch inherited bot state.
+function mountBot11(){
+ let panel=null,observer=null,scheduled=false;
+ function place(){
+  scheduled=false;
+  const dock=document.getElementById('vietBrainDockR140');
+  const controls=dock?.querySelector('[data-brain-controls]');
+  const root=document.getElementById('vr1');
+  if(!document.body)return;
+  if(!panel){
+   panel=document.createElement('section');panel.id='r183Bot11Panel';
+   panel.innerHTML='<a id="r183Bot11Open" href="/bot11/" target="_blank" rel="noopener">BOT 11 · MỞ BACKTEST &amp; VALIDATION</a><small>Mô phỏng độc lập · không giao dịch thật</small>';
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});
-  else mount();
+  if(controls){if(controls.nextElementSibling!==panel)controls.after(panel);}
+  else if(root){if(panel.parentNode!==root)root.prepend(panel);}
+  else if(panel.parentNode!==document.body)document.body.prepend(panel);
+ }
+ function init(){
+  place();
+  observer=new MutationObserver(()=>{if(!scheduled){scheduled=true;requestAnimationFrame(place)}});
+  observer.observe(document.body,{childList:true,subtree:true});
+  // Stop observing once the visible dock owns the shortcut. The link itself is independent.
+  const check=()=>{if(panel?.closest('#vietBrainDockR140')){observer.disconnect();clearInterval(timer)}};
+  const timer=setInterval(check,500);check();
+  setTimeout(()=>{observer.disconnect();clearInterval(timer)},30000);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 }
-const mountCode='('+mountBot11.toString()+')('+JSON.stringify(panel)+');';
+const mountCode='('+mountBot11.toString()+')();';
 new Function(mountCode);
-html+='<script id="r183Bot11Mount">'+mountCode+'</script>';
+html+='<style id="r183Bot11Style">html body #r183Bot11Panel{display:block!important;visibility:visible!important;position:relative!important;grid-column:1/-1!important;width:100%;box-sizing:border-box;margin:6px 0;padding:7px;border:1px solid #5aa99c;border-radius:7px;background:#172d32;color:#c1f8e3}#r183Bot11Open{display:flex!important;align-items:center;justify-content:center;min-height:44px;padding:5px;border-radius:5px;background:#24654f;color:#fff!important;font:700 13px system-ui;text-align:center;text-decoration:none;touch-action:manipulation}#r183Bot11Panel small{display:block;font:11px system-ui;margin-top:4px}</style><script id="r183Bot11Mount">'+mountCode+'</script>';
+// Secondary shortcut in the established brain dock source, regardless of mount timing.
+html=html.replaceAll('VIET MONITOR PRO R176 MOBILE DEV · AI / PHẢN BIỆN + TRADE PAPER','VIET MONITOR PRO R183 BACKTEST LAB · AI / PHẢN BIỆN + TRADE PAPER');
 fs.writeFileSync(path,html);
 fs.cpSync('bot11-backtest','secure-r9/dist/bot11',{recursive:true});
 console.log('R183 isolated build complete');
