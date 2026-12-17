@@ -133,9 +133,13 @@ const missing46=script46.slice(script46.indexOf('function missing276('),script46
 const verify46=new Function('chosenDirs267','chosenSideFramesR44','validGroups274',missing46+';return missing276') ;
 for(const id of ids44.slice(1)){
  const cfg={ [id]:{long:['15m'],short:[]} };
- assert.deepEqual(verify46({[id]:3},cfg,()=>['top'])(id),['khung SHORT']);
+ assert.deepEqual(verify46({[id]:3},cfg,()=>['top'])(id),[]);
  assert.deepEqual(verify46({[id]:1},cfg,()=>['top'])(id),[]);
  assert.deepEqual(verify46({[id]:2},cfg,()=>['top'])(id),['khung SHORT']);
- assert.deepEqual(verify46({[id]:3},{[id]:{long:[],short:['4h']}},()=>['top'])(id),['khung LONG']);
+ assert.deepEqual(verify46({[id]:3},{[id]:{long:[],short:['4h']}},()=>['top'])(id),[]);
+ assert.deepEqual(verify46({[id]:3},{[id]:{long:[],short:[]}},()=>['top'])(id),['khung LONG','khung SHORT']);
+ assert.deepEqual(verify46({[id]:1},{[id]:{long:[],short:['4h']}},()=>['top'])(id),['khung LONG']);
+ assert.deepEqual(verify46({[id]:3},cfg,()=>[])(id),['nhóm mã']);
+ assert.deepEqual(verify46({[id]:0},cfg,()=>['top'])(id),['LONG hoặc SHORT']);
 }
 console.log('R46 ordinal, original names, independent selectors, horizontal CSS and per-side readiness passed');

@@ -117,10 +117,10 @@ export function waveCrossR164(item,qv,now,mask){
  if(!owners.length)return;
  const hs=['15m','1h','4h','1d'].filter(t=>span239(t)>span239(tf)).map(t=>{const a=cache.get(sym+' '+t)?.closed252;return Array.isArray(a)&&a.length>80&&now- +a.at(-1)[6]<=2*span239(t)?api.higher(a,t,now):null}).filter(Number.isFinite);
  const fp=window.vietLiveFootprintR150?.snapshot(sym,now)?.['30s'];
- api.scan(sym,tf,item.closed252,qv,now,owners,hs.length?hs.reduce((a,b)=>a+b,0)/hs.length:null,fp,(k,s)=>dirAllowed267(k.toLowerCase(),s));
+ api.scan(sym,tf,item.closed252,qv,now,owners,hs.length?hs.reduce((a,b)=>a+b,0)/hs.length:null,fp,(k,s)=>dirTFAllowedR44(k.toLowerCase(),s,tf));
  for(const w of api.rows(sym,tf)){
   if(!api.eligible(w,qv,now))continue;
-  const owner=w.owners.find(k=>owners.includes(k)&&dirAllowed267(k.toLowerCase(),w.side)&&alertPrefs249.has(k.toLowerCase()));if(!owner)continue;
+  const owner=w.owners.find(k=>owners.includes(k)&&dirTFAllowedR44(k.toLowerCase(),w.side,tf)&&alertPrefs249.has(k.toLowerCase()));if(!owner)continue;
   const phase=w.stage>=3?'confirmed':'early',type='cross-'+owner.toLowerCase()+'-wave-'+phase;
   const z={sym,tf,side:w.side,kind:owner,cross253:true,pivot:w.anchor,waveId164:api.alertId(w,phase)};
   offerAlert(z,type,'R164 · '+w.owners.join('+')+' · '+(w.side===1?'LONG':'SHORT')+' · '+(phase==='early'?'ỨNG VIÊN CHÂN SÓNG · CHƯA GIAO CẮT':'GIAO CẮT NẾN ĐÓNG · XÁC NHẬN CHỈ BÁO'),'AI '+w.score+'/100 · dữ liệu '+w.coverage+'%\nEntry tham chiếu '+fmt(w.plan.entry)+' · SL '+fmt(w.plan.sl)+'\n'+w.plan.targets.map((v,i)=>'TP'+(i+1)+': '+fmt(v)).join('\n')+'\nRR ròng 1:'+w.plan.rr.toFixed(2));

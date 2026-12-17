@@ -15,7 +15,7 @@ export function crossRowsR165(native,waves,id,side,now,allowed){
 
 export function crossPanelR165(){
  if(document.hidden||typeof botButtons249==='undefined'||typeof runUI274==='undefined')return;
- const now=Date.now(),ids=['macd','ema','smartmacd','smartema','boll'],allowed=(id,sym,tf,side)=>active&&requested274.has(id)&&dirAllowed267(id,side)&&route274(id,sym,tf);
+ const now=Date.now(),ids=['macd','ema','smartmacd','smartema','boll'],allowed=(id,sym,tf,side)=>active&&requested274.has(id)&&dirTFAllowedR44(id,side,tf)&&route274(id,sym,tf);
  const native=[];for(const z of crossHits248.values()){
   if(!owner251(z))continue;const life=crossStatus248(z,quotes.get(z.sym),now,span239(z.tf));if(life.done)continue;const ai=typeof triReviewR166==='function'?triReviewR166(z,now):null;native.push({...z,ai166:ai,status165:life.label+(ai?' · '+ai.reason:'')});
  }
@@ -26,12 +26,12 @@ export function crossPanelR165(){
    const name=side===1?'LONG':'SHORT',key=id+'-'+name;
    let d=cell.querySelector('[data-lane-r165="'+key+'"]');
    if(!d){d=document.createElement('details');d.dataset.laneR165=key;d.open=true;d.style.cssText='border:1px solid #405367;border-radius:8px;padding:6px;margin-top:6px;min-width:0';const h=document.createElement('summary'),button=document.createElement('button'),list=document.createElement('div');h.style.color=side===1?'#4de1a7':'#ff858c';button.type='button';button.style.cssText='width:100%;padding:6px;margin:4px 0';button.onclick=()=>{const next=directionToggle267(chosenDirs267,id,side);setDirs267(next);if(active&&requested274.has(id)){botDirs267={...botDirs267,[id]:next[id]};for(const [k,z] of crossHits248)if(z.owners251?.includes(id)&&!dirAllowed267(id,z.side))crossHits248.delete(k);for(const [k,x] of pending)if(botForType249(x.type)===id&&!dirAllowed267(id,x.side))pending.delete(k);for(const item of cache.values()){delete item.lastQuote252;delete item.lastEma265b;delete item.lastBoll266}if(!next[id])stopBot274(id)}else if(next[id])startBot274(id);};list.style.cssText='max-height:330px;overflow:auto;overflow-wrap:anywhere;font:12px/1.5 system-ui';d.append(h,button,list);cell.append(d);}
-   const on=dirAllowed267(id,side,chosenDirs267),live=active&&requested274.has(id)&&botMask249.has(id)&&dirAllowed267(id,side),ready=live&&botUniverse274.has(id),rows=live?crossRowsR165(native,waves,id,side,now,allowed):[];
-   const [h,button,list]=d.children,label=name+' · '+(ready?'ĐANG QUÉT':live?'ĐANG KHỞI CHẠY':on?'ĐÃ CHỌN · CHƯA CHẠY':'TẮT')+' · '+rows.length+' kịch bản';
+   const on=dirAllowed267(id,side,chosenDirs267),configured=!!chosenSideFramesR44[id]?.[side===1?'long':'short']?.length,live=active&&requested274.has(id)&&botMask249.has(id)&&dirAllowed267(id,side)&&!!activeSideFramesR44[id]?.[side===1?'long':'short']?.length,ready=live&&botUniverse274.has(id),rows=live?crossRowsR165(native,waves,id,side,now,allowed):[];
+   const [h,button,list]=d.children,label=name+' · '+(ready?'ĐANG QUÉT':live?'ĐANG KHỞI CHẠY':on?(configured?'ĐÃ CHỌN · CHƯA CHẠY':'CHỜ CHỌN KHUNG'):'TẮT')+' · '+rows.length+' kịch bản';
    if(h.textContent!==label)h.textContent=label;button.textContent=on?'TẮT '+name:'BẬT '+name;button.setAttribute('aria-pressed',String(on));button.style.background=on?(side===1?'#126344':'#8b292e'):'#242a34';
    if(!d.open)continue;
    const lines=rows.slice(0,30).map(z=>z.sym+' · '+z.tf.toUpperCase()+' · '+z.source+'\nENTRY '+price(z.entry)+' | SL '+price(z.sl)+'\n'+[0,1,2].map(i=>'TP'+(i+1)+' '+price(z.targets[i])).join(' | ')+'\n'+(Number.isFinite(z.rr)?(z.source==='GỐC'?'RR gộp ':'RR ròng ')+'1:'+z.rr.toFixed(2)+' · ':'')+z.status+(z.blocked?' · CHƯA ĐẠT LỌC':''));
-   const txt=lines.length?lines.join('\n\n')+(rows.length>30?'\nHiển thị 30/'+rows.length:''):live?'Chưa có kịch bản đủ dữ liệu.':'Bật chiều và khởi chạy bot.';
+   const txt=lines.length?lines.join('\n\n')+(rows.length>30?'\nHiển thị 30/'+rows.length:''):live?'Chưa có kịch bản đủ dữ liệu.':on&&!configured?'Chưa chọn khung cho chiều này; chiều còn lại vẫn có thể chạy.':'Bật chiều và khởi chạy bot.';
    if(list.textContent!==txt){list.style.whiteSpace='pre-wrap';list.textContent=txt;}
   }
  }
@@ -46,7 +46,7 @@ export function splitEmaR165(key,item,id){
  const result=emaPreSignal265b(item.closed252,snap,now,atr);for(const reason of result.audit)count256('EMA',reason);
  let changed=false;
  for(const side of [1,-1]){
-  const ck=crossLaneR165('EMA',key,side);if(!dirAllowed267('ema',side)){changed=crossHits248.delete(ck)||changed;continue}
+  const ck=crossLaneR165('EMA',key,side);if(!dirTFAllowedR44('ema',side,tf)){changed=crossHits248.delete(ck)||changed;continue}
   const candidate=result.out.find(z=>z.side===side);if(candidate){const z={...candidate,sym,tf,trend},identity=seenKey253(z);
   if(!crossSeen253.has(identity)){const locked=buildLocked251({...z,detectedAt:now},z.entryQuote265b,now);if(Number.isFinite(locked.entry)){remember253(identity);locks251.set(ck,locked);crossHits248.set(ck,locked);count256('EMA','Tín hiệu mới');changed=true}}}
   const locked=crossHits248.get(ck),qv=result.q||quotes.get(sym);if(locked&&crossStatus248(locked,qv,now,span239(tf)).done){crossRetired248.add(crossIdentity248(locked));crossHits248.delete(ck);changed=true}
@@ -60,7 +60,7 @@ export function splitBollR165(key,item,id){
  const {sym,tf,atr,trend}=item.value,now=Date.now(),candidate=bollSignal266(item.closed252,snap,now,atr);let changed=false;
  for(const side of [1,-1]){
   const ck=crossLaneR165('BOLL',key,side),old=crossHits248.get(ck);
-  if(!dirAllowed267('boll',side)){changed=crossHits248.delete(ck)||changed;continue}
+  if(!dirTFAllowedR44('boll',side,tf)){changed=crossHits248.delete(ck)||changed;continue}
   if(old&&snap.at>=old.quoteAt&&now-snap.at<=5000&&Number.isFinite(+snap.bar[4])&&+snap.bar[4]>0){old.bollQuote266={p:+snap.bar[4],at:snap.at};if(crossStatus248(old,quotes.get(sym),now,span239(tf)).done){crossRetired248.add(crossIdentity248(old));crossHits248.delete(ck);changed=true}}
   if(!crossHits248.has(ck)&&candidate?.side===side){const z={...candidate,sym,tf,trend},identity=seenKey253(z);if(!crossSeen253.has(identity)&&!crossRetired248.has(crossIdentity248(z))){remember253(identity);locks251.set(ck,z);crossHits248.set(ck,z);changed=true}}
  }
@@ -70,11 +70,11 @@ export function splitBollR165(key,item,id){
 export function splitLoopR165(key,item,id,smart,m,e,out,found262,qv,now,sym,tf,trend,mask273){
  let changed=false;
  for(const kind of ['MACD','EMA'])for(const side of [1,-1]){
-  const owner=crossingOwner262(kind),sk=crossLaneR165('SMART-'+kind,key,side),on262=smart&&mask273.has(owner)&&dirAllowed267(owner,side);
+  const owner=crossingOwner262(kind),sk=crossLaneR165('SMART-'+kind,key,side),on262=smart&&mask273.has(owner)&&dirTFAllowedR44(owner,side,tf);
   if(on262){const z=found262.find(x=>x.kind===kind&&x.side===side);if(z){const fresh={...z,trend};if(!crossRetired248.has(crossIdentity248(fresh))){locks251.set(sk,fresh);crossHits248.set(sk,fresh);changed=true}}const locked=crossHits248.get(sk);if(locked&&crossStatus248(locked,qv,now,span239(tf)).done){crossRetired248.add(crossIdentity248(locked));crossHits248.delete(sk);changed=true}}
   else changed=crossHits248.delete(sk)||changed;
   if(kind==='EMA')continue;
-  const ck=crossLaneR165(kind,key,side),on=m&&dirAllowed267('macd',side);
+  const ck=crossLaneR165(kind,key,side),on=m&&dirTFAllowedR44('macd',side,tf);
   if(!on){changed=crossHits248.delete(ck)||changed;continue}
   const c=out.find(z=>z.kind===kind&&z.cross253&&z.side===side);
   if(c){const candidate={...c,sym,tf,trend},identity=seenKey253(candidate);if(!crossSeen253.has(identity)){remember253(identity);const z=buildLocked251({...candidate,detectedAt:now},qv,now);locks251.set(ck,z);crossHits248.set(ck,z);count256(kind,'Tín hiệu mới');changed=true}}

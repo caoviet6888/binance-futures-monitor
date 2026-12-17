@@ -44,7 +44,7 @@ export function triRadarTickR166(now){
 export function triRadarPinsR166(now){
  triRadarTickR166(now);if(!triRadarEngineR166)return [];
  const info=triRadarEngineR166.info(now,true,true),lanes=[];
- for(const id of ['smartmacd','smartema','boll'])for(const side of [1,-1])if(active&&requested274.has(id)&&botMask249.has(id)&&dirAllowed267(id,side))lanes.push(info.shortlist.filter(x=>x.side===side&&botUniverse274.get(id)?.has(x.sym)));
+ for(const id of ['smartmacd','smartema','boll'])for(const side of [1,-1])if(active&&requested274.has(id)&&botMask249.has(id)&&dirAllowed267(id,side)&&activeSideFramesR44[id]?.[side===1?'long':'short']?.length)lanes.push(info.shortlist.filter(x=>x.side===side&&botUniverse274.get(id)?.has(x.sym)));
  const out=[];for(let n=0;n<100&&out.length<12;n++){for(const lane of lanes){const s=lane[n]?.sym;if(s&&!out.includes(s)&&out.length<12)out.push(s)}}
  return out;
 }
@@ -56,7 +56,7 @@ export function triRadarPaintR166(){
   const cell=botButtons249.get(id)?.parentElement;if(!cell)continue;
   let el=cell.querySelector('[data-tri-radar]');if(!el){el=document.createElement('small');el.setAttribute('data-tri-radar','');el.style.cssText='display:block;overflow-wrap:anywhere';cell.append(el)}
   const rows=info.shortlist.filter(x=>botUniverse274.get(id)?.has(x.sym));
-  const label='RADAR '+triRadarSocketR166.status()+' · ticker mới '+info.fresh+'/'+info.total+' (nhóm gộp) · ưu tiên LONG '+(dirAllowed267(id,1)?rows.filter(x=>x.side===1).length:0)+' / SHORT '+(dirAllowed267(id,-1)?rows.filter(x=>x.side===-1).length:0);
+  const label='RADAR '+triRadarSocketR166.status()+' · ticker mới '+info.fresh+'/'+info.total+' (nhóm gộp) · ưu tiên LONG '+(dirAllowed267(id,1)&&activeSideFramesR44[id]?.long?.length?rows.filter(x=>x.side===1).length:0)+' / SHORT '+(dirAllowed267(id,-1)&&activeSideFramesR44[id]?.short?.length?rows.filter(x=>x.side===-1).length:0);
   if(el.textContent!==label)el.textContent=label;
  }
 }
