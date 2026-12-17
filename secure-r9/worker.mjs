@@ -171,6 +171,13 @@ export class SignalGuardR121{
  }
 }
 
+// R184.2: manual redirects are supported with our older compatibility date.
+// No credentials or incoming request headers forwarded; callers reject every 3xx.
+export async function publicCandleFetchR1842(url,timeout,fetcher=globalThis.fetch){
+ const u=new URL(url);
+ if(u.protocol!=='https:'||u.username||u.password||u.port||!((u.hostname==='fapi.binance.com'&&u.pathname==='/fapi/v1/klines')||(u.hostname==='data.binance.vision'&&u.pathname.startsWith('/data/futures/um/'))))throw Error('Invalid public Binance endpoint');
+ return fetcher(u.toString(),{method:'GET',redirect:'manual',signal:AbortSignal.timeout(timeout)});
+}
 export default {async fetch(req,env){
  const url=new URL(req.url),path=url.pathname;
  if(!configured(env)){const entry=req.method==='GET'&&['/','/index.html','/login'].includes(path);return res('Hệ thống chưa cấu hình mật khẩu. Truy cập bị khóa.'+(entry?'\n\nR112 BOT09 · Chẩn đoán cấu hình:\n'+authConfigIssues(env).map(x=>'• '+x).join('\n')+'\n\nChỉ hiển thị tên và yêu cầu; không hiển thị giá trị bí mật.':'') ,503,{'Content-Type':'text/plain; charset=utf-8'});}
@@ -208,7 +215,8 @@ export default {async fetch(req,env){
   if(!env.HISTORY_LIMIT||!(await env.HISTORY_LIMIT.limit({key:rateKey(req,'bot11-archive')})).success)return json({ok:false,error:'BOT11 giới hạn tải kho dữ liệu'},429,{'Retry-After':'60'});
   const upstream='https://data.binance.vision/data/futures/um/'+kind+'/klines/'+symbol+'/'+interval+'/'+symbol+'-'+interval+'-'+date+'.zip';
   try{
-   const r=await fetch(upstream,{method:'GET',redirect:'error',signal:AbortSignal.timeout(20000)});
+   const r=await publicCandleFetchR1842(upstream,20000);
+   if(r.status>=300&&r.status<400)return json({ok:false,error:'Kho Binance chuyển hướng HTTP '+r.status+' (đã chặn)'},502);
    if(r.status===404)return json({ok:false,error:'Tệp chưa có'},404);
    if(!r.ok)return json({ok:false,error:'Kho Binance HTTP '+r.status},502);
    const size=Number(r.headers.get('Content-Length'));if(size>16777216)return json({ok:false,error:'ZIP quá lớn'},502);
@@ -225,7 +233,8 @@ export default {async fetch(req,env){
   if(!env.HISTORY_LIMIT||!(await env.HISTORY_LIMIT.limit({key:rateKey(req,'bot11-history')})).success)return json({ok:false,error:'BOT11 giới hạn tải; thử lại sau 60 giây'},429,{'Retry-After':'60'});
   const upstream=new URL('https://fapi.binance.com/fapi/v1/klines');upstream.search=new URLSearchParams({symbol,interval,startTime:String(start),endTime:String(end),limit:String(limit)}).toString();
   try{
-   const r=await fetch(upstream,{method:'GET',redirect:'error',signal:AbortSignal.timeout(15000)});
+   const r=await publicCandleFetchR1842(upstream.toString(),15000);
+   if(r.status>=300&&r.status<400)return json({ok:false,error:'Binance REST chuyển hướng HTTP '+r.status+' (đã chặn)'},502);
    if(!r.ok)return json({ok:false,error:'Binance HTTP '+r.status},r.status===429?429:502);
    const data=await r.json();if(!Array.isArray(data)||data.length>limit)return json({ok:false,error:'Binance response invalid'},502);
    return json(data);
