@@ -19,6 +19,7 @@ try{
  const relay=await page.evaluate(async()=>{const k=document.getElementById('vr234key'),old=k.value;k.value='';try{await window.vietAuxResultsR173.test('boll');return 'unexpected success'}catch(e){return String(e?.message||e)}finally{k.value=old}});
  assert(!/not defined|find variable|initialization|unexpected success/i.test(relay),relay);assert(/key|relay|bận/i.test(relay),relay);
  console.log('PASS R174 five actual dashboard snapshots, LONG/SHORT rendering, independent score control, relay callback scope');
+ await page.evaluate(()=>document.querySelector('[data-results-r171="boll"]>button').click());
 
  await page.evaluate(()=>document.getElementById('bot07OpenDock').click());
  await page.waitForFunction(()=>document.querySelectorAll('#master07entry .mc36pane').length===3);
@@ -29,7 +30,7 @@ try{
  assert((await viewer.locator('canvas').first().boundingBox()).height>100);
  await viewer.locator('.mc36bar select').first().selectOption('5m');
  await page.waitForFunction(()=>window.r148IndependentViewer.panes()[0]?.tf.value==='5m'&&window.r148IndependentViewer.panes()[0]?.geom42?.a?.length>0);
- await page.evaluate(()=>window.openRadarChart233('ETHUSDT','1h'));
+ const routed=await page.evaluate(()=>({result:window.openRadarChart233('ETHUSDT','1h'),pane:window.r148IndependentViewer.panes().map(p=>({symbol:p.symbol.value,request:p.request114,tf:p.tf.value})),router:String(window.openRadarChart233).slice(0,180)}));console.log('Independent chart router:',JSON.stringify(routed));
  await page.waitForFunction(()=>window.r148IndependentViewer.panes()[0]?.active43==='ETHUSDT'&&window.r148IndependentViewer.panes()[0]?.tf.value==='1h');
  assert.deepEqual(await page.locator('#master07entry .mc36bar input[aria-label="Mã hợp đồng"]').evaluateAll(e=>e.map(x=>x.value)),initial);
  const flow=viewer.locator('[data-of191]'),filter=viewer.locator('[data-pro180]');await flow.waitFor({state:'visible'});if(await flow.getAttribute('aria-pressed')==='true'){await flow.click();await page.waitForFunction(()=>window.r148IndependentViewer.panes().every(p=>p.of196===false));}
