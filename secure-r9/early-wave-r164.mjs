@@ -38,7 +38,7 @@ export function waveAnalyzeR164(raw,tf,now,higher,foot,owners){
   const targets=[];for(let i=2;i<n-2;i++){const level=side===1?+a[i][2]:+a[i][3];if([i-2,i-1,i+1,i+2].every(k=>side*(level- +(side===1?a[k][2]:a[k][3]))>=0)&&side*(level-p[n])>0)targets.push(level);}
   targets.sort((u,v)=>side*(u-v));
   const levels=[];for(const v of targets)if(!levels.some(x=>Math.abs(v-x)<atr*.15)&&levels.length<3)levels.push(v);
-  out.push({side,stage,owners:active.map(x=>x.kind),score:Math.round(points/coverage*100),coverage,parts,anchor:+a[j][0],wick:extreme(j),atr,bar:+a[n][0],span,targets:levels,regime:Math.abs(p[n]-p[n-20])>2*atr?(p[n]>p[n-20]?'TREND_UP':'TREND_DOWN'):'RANGE'});
+  out.push({side,stage,owners:active.map(x=>x.kind),ownerStages:active,score:Math.round(points/coverage*100),coverage,parts,anchor:+a[j][0],wick:extreme(j),atr,bar:+a[n][0],span,targets:levels,regime:Math.abs(p[n]-p[n-20])>2*atr?(p[n]>p[n-20]?'TREND_UP':'TREND_DOWN'):'RANGE'});
  }
  return out;
 }
@@ -88,8 +88,8 @@ export function waveBrowserR164(makeBrain,makeStudy){
   const k=sym+'|'+tf,last=raw?.at(-1),sig=[last?.[0],last?.[4],owners.join(','),Math.floor(now/5000)].join('|');let cache=memo.get(k);
   if(cache?.sig!==sig){cache={sig,rows:waveAnalyzeR164(raw,tf,now,higher,foot,owners)};memo.set(k,cache);if(memo.size>2000)memo.delete(memo.keys().next().value);E.bars(sym,tf,raw,now)}
   for(const side of [1,-1]){
-   const lane=k+'|'+side,old=waves.get(lane),c=cache.rows.find(x=>x.side===side);
-   if(c){c.owners=c.owners.filter(owner=>allowed(owner,side));if(!c.owners.length)continue}
+   const lane=k+'|'+side,old=waves.get(lane),candidate=cache.rows.find(x=>x.side===side);let c=null;
+   if(candidate){const ownerStages=(candidate.ownerStages||[]).filter(x=>allowed(x.kind,side));if(ownerStages.length)c={...candidate,ownerStages,owners:ownerStages.map(x=>x.kind),stage:Math.max(...ownerStages.map(x=>x.stage))};}
    const w=waveStepR164(old,c,q,now);if(!w)continue;w.sym=sym;w.tf=tf;w.lane=lane;waves.set(lane,w);
    if(waveAlertR164(w,q,now)&&!w.studyRegistered){const source=w.owners.includes('MACD')?'BOT02':'BOT03',p={source,sym,tf,side,entry:w.plan.entry,sl:w.plan.sl,targets:w.plan.targets,price:q.p,id:'WAVE:'+w.id};w.studyRegistered=E.register(p,p,{regime:w.regime},w.score,'AI',now);}
   }
@@ -108,7 +108,7 @@ export function waveBrowserR164(makeBrain,makeStudy){
   const text=lines.join('\n');if(panel.lastElementChild.textContent!==text)panel.lastElementChild.textContent=text;
  }
  function save(){E.expire(Date.now());if(E.dirty())try{localStorage.setItem(key,JSON.stringify(E.serialize()));E.clean()}catch{}}
- window.vietWaveR164=Object.freeze({scan,higher,rows,valid,alertId,reset,eligible:waveAlertR164});setInterval(()=>{save();paint()},3000);window.addEventListener('pagehide',save);
+ window.vietWaveR164=Object.freeze({scan,higher,rows,valid,alertId,reset,list:()=>[...waves.values()],eligible:waveAlertR164});setInterval(()=>{save();paint()},3000);window.addEventListener('pagehide',save);
 }
 
 export function waveCrossR164(item,qv,now,mask){
