@@ -25,7 +25,7 @@ export function applyLiveR176(html){
  html=html.slice(0,start)+s+html.slice(end);
  one("const snap=emaLive265b.get(key);if(!snap||item.lastBoll266===snap.at)return;item.lastBoll266=snap.at;","const snap=emaLive265b.get(key);if(!snap){bollAuditR176(key,'CHỜ WS NẾN LIVE',Date.now());return}if(item.lastBoll266===snap.at)return;item.lastBoll266=snap.at;");
  one("candidate=bollSignal266(item.closed252,snap,now,atr);","candidate=bollSignal266(item.closed252,snap,now,atr,(reason,side)=>bollAuditR176(key,reason,now,side));");
- return applyRecoveryR178(applyEarlyR177(html));
+ return applyCoreR179(applyRecoveryR178(applyEarlyR177(html)));
 }
 
 
@@ -214,4 +214,77 @@ export function applyRecoveryR178(html){
  // Preserve current technical candidates in pins and show actual accumulated coverage.
  one('function collectAlerts(){','function collectAlerts(){try{earlyWarningR178(Date.now())}catch(e){console.warn("R178 early warning",e)}');
  return html.replaceAll('R177 · AI DÒNG TIỀN','R178 · AI DÒNG TIỀN');
+}
+
+
+export function keepCandidateR179(z,now,span){
+ return !!(z?.early177&&z.valid252&&Number.isFinite(z.detectedAt)&&Number.isFinite(span)&&span>0&&now-z.detectedAt<Math.min(span*2,1800000)&&now>=z.detectedAt);
+}
+export function scanDelayR179(limited,last,onlyTri){
+ return limited?300000:onlyTri&&last&&!last.error&&!last.limited&&last.ms<=45000?20000:60000;
+}
+export function coreFaultR179(where,e){
+ const k=String(where),v=coreDiagR179.get(k)||{count:0,last:'',at:0};v.count++;v.last=String(e?.message||e).slice(0,180);v.at=Date.now();coreDiagR179.set(k,v);
+ if(coreDiagR179.size>50)coreDiagR179.delete(coreDiagR179.keys().next().value);
+}
+export function coreSnapshotR179(id){
+ const now=Date.now(),name=id==='smartmacd'?'MACD':id==='smartema'?'EMA':id==='boll'?'BOLL':null;
+ const stages={};if(name)for(const [k,v] of stageAuditR179){if(k.startsWith(name+'|')&&now-v.at<=120000){stages[v.stage]=(stages[v.stage]||0)+1}}
+ return {stages,errors:[...coreDiagR179].map(([where,x])=>({where,...x})).sort((a,b)=>b.at-a.at).slice(0,5),scan:scanLastR176,bridge:!!coreBridgeR179.fetch,lowerPending:lowerPendingR177.size,retained:[...crossHits248.values()].filter(z=>z.owners251?.includes(id)&&keepCandidateR179(z,now,span239(z.tf))).length};
+}
+export function selfTestR179(){
+ const n=1800000000000,z={early177:{},valid252:true,detectedAt:n};
+ if(!keepCandidateR179(z,n+1000,60000)||keepCandidateR179({...z,valid252:false},n+1000,60000)||keepCandidateR179(z,n+120000,60000))throw Error('R179 retention');
+ if(scanDelayR179(true,{},true)!==300000||scanDelayR179(false,{ms:30000,error:0},true)!==20000||scanDelayR179(false,{ms:50000},true)!==60000||scanDelayR179(false,{ms:1000},false)!==60000)throw Error('R179 throttle');
+ return true;
+}
+export function applyCoreR179(html){
+ selfTestR179();
+ const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R179 anchor '+a.slice(0,100)+' count '+(html.split(a).length-1));html=html.replace(a,()=>b)};
+ const js=[keepCandidateR179,scanDelayR179,coreFaultR179,coreSnapshotR179].map(f=>f.toString()).join('\n')+'\nconst coreBridgeR179={snap:()=>null,fetch:null},coreDiagR179=new Map(),stageAuditR179=new Map();\n';
+ one('function freshQuoteR178(now,...sources){',js+'function freshQuoteR178(now,...sources){');
+ // Explicit closure bridge: outer strategies cannot directly see init-local WS and REST functions.
+ one('const snap=emaLive265b.get(sym+" "+tf),out=[];','const snap=coreBridgeR179.snap(sym+" "+tf),out=[];');
+ one('if(locked?.early177&&!z){const snap=emaLive265b.get(key);','if(locked?.early177&&!z){const snap=coreBridgeR179.snap(key);');
+ one('const z=earlyCandidateR177(kind,k,snap,now,atr,sym,tf);if(z&&dirTFAllowedR44(id,z.side,tf))out.push(z)','try{const z=earlyCandidateR177(kind,k,snap,now,atr,sym,tf),stage=!snap?"CHỜ WS":now-snap.at>5000?"WS CŨ":z?"CHÂN SÓNG "+(z.side===1?"LONG":"SHORT"):"CHƯA ĐẠT NẾN DÒNG TIỀN / GIAO CẮT";stageAuditR179.set(kind+"|"+sym+" "+tf,{stage,at:now});if(stageAuditR179.size>3000)stageAuditR179.delete(stageAuditR179.keys().next().value);if(z&&dirTFAllowedR44(id,z.side,tf))out.push(z)}catch(e){coreFaultR179(kind,e)}');
+ // Route both lower-frame loaders through the same authenticated-in-app public market-data function.
+ const needle='candles237(z.sym,tf,controller.signal)';
+ if(html.split(needle).length!==3)throw Error('R179 two lower calls');
+ html=html.replaceAll(needle,'Promise.resolve().then(()=>{if(!coreBridgeR179.fetch)throw Error("CẦU NẾN CHƯA SẴN SÀNG");return coreBridgeR179.fetch(z.sym,tf,controller.signal)})');
+ const swallow='.catch(()=>{}).finally(()=>{if(lowerPendingR177.get(key)===controller)lowerPendingR177.delete(key)})';
+ if(html.split(swallow).length!==3)throw Error('R179 lower error hooks');
+ html=html.replaceAll(swallow,'.catch(e=>{if(!controller.signal.aborted){coreFaultR179("NẾN NHỎ "+tf,e);if(/HTTP (429|418)/.test(String(e?.message||e)))apiPause=Math.max(apiPause,Date.now()+300000)}}).finally(()=>{if(lowerPendingR177.get(key)===controller)lowerPendingR177.delete(key)})');
+ // Keep early Telegram in the real relay lexical scope rather than global credentials.
+ const start=html.indexOf('<script id="vr30engine">'),end=html.indexOf('</script>',start);
+ if(start<0||end<=start)throw Error('R179 engine');
+ let part=html.slice(start,end),i=part.indexOf('function earlyWarningR178(now){'),j=part.indexOf('const klineQuotesR178=',i);
+ if(i<0||j<=i)throw Error('R179 warning scope');
+ let warning=part.slice(i,j);
+ warning=warning.replace('now-z.early177.at>5000','now-z.early177.at>30000').replace('||pending.size||','||').replace("earlySeenR178.add(key);if(earlySeenR178.size>1500)earlySeenR178.delete(earlySeenR178.values().next().value);","");
+ warning=warning.replace('sendRelay(key,msg).then(()=>{rememberAlert(key);','Promise.resolve().then(()=>sendRelay(key,msg)).then(()=>{earlySeenR178.add(key);if(earlySeenR178.size>1500)earlySeenR178.delete(earlySeenR178.values().next().value);rememberAlert(key);');
+ warning=warning.replace('.catch(()=>{const s=earlyStatsR178','.catch(e=>{coreFaultR179("TG CẢNH BÁO "+id,e);const s=earlyStatsR178');
+ warning=warning.replace("e.delta.toFixed(1)+'% · AI '","e.delta.toFixed(1)+'% · mẫu '+Math.max(0,Math.round((now-e.at)/1000))+'s trước · AI '");
+ part=part.slice(0,i)+part.slice(j);
+ const hook='paint249();restore277();',h=part.lastIndexOf(hook),init=part.indexOf("function init(){if(!q('vr200grid')");
+ if(init<0||h<=init||part.split(hook).length!==2||i>=init)throw Error('R179 init placement');
+ part=part.slice(0,h)+warning+'\ncoreBridgeR179.snap=key=>emaLive265b.get(key)||null;coreBridgeR179.fetch=(sym,tf,signal)=>candles237(sym,tf,signal);\n'+part.slice(h);
+ // Syntax + structural scope assertions: the previous syntax-only tests missed these bugs.
+ if(part.indexOf('function earlyWarningR178(now){')<part.indexOf("function init(){if(!q('vr200grid')")||!part.includes('coreBridgeR179.fetch=(sym,tf,signal)=>candles237'))throw Error('R179 lexical bridge');
+ html=html.slice(0,start)+part+html.slice(end);
+ one('console.warn("R178 early warning",e)','coreFaultR179("TG CẢNH BÁO",e)');
+ one('function paint249(){','function paint249(){try{if(active)earlyWarningR178(Date.now())}catch(e){coreFaultR179("TG NHỊP KIỂM TRA",e)}');
+ // New kline snapshots are kept for overlapping subscriptions rather than wiped on every batch.
+ one("if(signature===emaSignature265b)return;stopEma265b();emaSignature265b=signature;","if(signature===emaSignature265b)return;const keep=new Map(emaLive265b);stopEma265b();const wantedSet=new Set(wanted);for(const [k,v] of keep){const [sym,tf]=k.split(' ');if(wantedSet.has(sym.toLowerCase()+'@kline_'+tf)&&Date.now()-v.at<=5000)emaLive265b.set(k,v)}emaSignature265b=signature;");
+ // Candidate retention: bounded extra jobs, even if their symbol leaves the current market batch.
+ one('const jobs=jobs274(syms,botMask249,botFrames273,botUniverse274),expected274=','const jobs=jobs274(syms,botMask249,botFrames273,botUniverse274),keepJobsR179=new Set(jobs.map(j=>j.sym+" "+j.tf));let extraR179=0;for(const z of crossHits248.values()){const k=z.sym+" "+z.tf;if(extraR179>=24)break;if(!keepJobsR179.has(k)&&owner251(z)&&keepCandidateR179(z,Date.now(),span239(z.tf))){jobs.push({sym:z.sym,tf:z.tf});keepJobsR179.add(k);extraR179++}}const expected274=');
+ one('const delay=limited?300000:60000;next249=','const delay=scanDelayR179(limited,scanLastR176,botMask249.size>0&&[...botMask249].every(k=>["smartmacd","smartema","boll"].includes(k)));next249=');
+ one("limited?'giới hạn API, nghỉ 5 phút':'vòng tiếp theo sau 60 giây'","limited?'giới hạn API, nghỉ 5 phút':'vòng tiếp theo sau '+scanDelayR179(false,scanLastR176,botMask249.size>0&&[...botMask249].every(k=>['smartmacd','smartema','boll'].includes(k)))/1000+' giây'");
+ one('scanLastR176={ms:Date.now()-cycleStart237,error:errors,limited};','scanLastR176={ms:Date.now()-cycleStart237,error:errors,limited,cap:syms.length,jobs:jobs.length,extra:extraR179};');
+ one('evaluateLive252(key,item,id);if(++n%12===0)','try{evaluateLive252(key,item,id)}catch(e){coreFaultR179("QUÉT LIVE "+key,e)}if(++n%12===0)');
+ one("console.warn('EMA05 live',e)","coreFaultR179('WS NẾN LIVE',e)");
+ // Keep source, never turn old quote into fresh data; show errors instead of suppressing them.
+ one('z.bollQuote266),raw=cache.get(z.sym','z.bollQuote266,(()=>{const s=coreBridgeR179.snap(z.sym+" "+z.tf);return s?{p:+s.bar[4],at:s.at,source:"KLINE_WS"}:null})()),raw=cache.get(z.sym');
+ one('moneyPlansR168.clear();klineQuotesR178.clear();','moneyPlansR168.clear();klineQuotesR178.clear();stageAuditR179.clear();');
+ const p=html.indexOf('<script id="vr30engine">'),e=html.indexOf('</script>',p);new Function(html.slice(html.indexOf('>',p)+1,e));
+ return html.replaceAll('R178 · AI DÒNG TIỀN','R179 · AI DÒNG TIỀN').replaceAll('R177 · NẾN DÒNG TIỀN','R179 · NẾN DÒNG TIỀN');
 }
