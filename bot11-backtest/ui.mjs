@@ -9,7 +9,7 @@ function config(){const cfg={};for(const key of ['notional','feeBps','slipBps','
 function launch(payload,label,status){
  if(worker)return;activeStatus=status;reset();try{const cfg=config();worker=new Worker('/bot11/replay-worker.mjs',{type:'module'});busy(true);$(status).textContent='Đang chạy…';worker.onmessage=e=>{
  if(e.data.progress){$(status).textContent=e.data.progress;return}if(!e.data.ok){finish(e.data.error);return}
- report={...e.data.report,source:label,config:cfg,history:payload.history??null};
+ report={...e.data.report,source:e.data.report.source??label,config:cfg,history:payload.history??null};
  rows('groups',Object.entries(report.groups).map(([k,g])=>[k,g.signals,g.closed,g.winRate===null?'—':num(g.winRate*100),num(g.netPnl),num(g.profitFactor),num(g.expectancy)]));
  rows('results',report.results.slice(0,500).map(r=>[r.id,r.bot,r.symbol,r.side,r.status+(r.reason?' / '+r.reason:''),num(r.entryPrice),num(r.exitPrice),num(r.fees),num(r.netPnl)]));$('save').disabled=false;
  finish('Hoàn thành · '+report.signals+' tín hiệu · '+report.observations+' mẫu/nến · '+label+(report.results.length>500?' · hiển thị 500 lệnh, báo cáo có đầy đủ':''));
@@ -20,6 +20,6 @@ $('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;if(f.size>1
 $('run').onclick=()=>{if(worker)return;try{if($('data').value.length>16000000)throw Error('Dữ liệu vượt giới hạn');launch({data:JSON.parse($('data').value),bot:$('bot').value},source,'status')}catch(e){$('status').textContent=e.message}};
 $('historyRun').onclick=()=>{if(worker)return;const rr=$('rr');if(!rr.value||!rr.checkValidity()){$('historyStatus').textContent='RR không hợp lệ';return}
  const selected=id=>Array.from($(id).querySelectorAll('input:checked'),x=>x.value);
- launch({history:{symbols:$('symbols').value.toUpperCase().split(/[\s,;]+/).filter(Boolean),frames:selected('frames'),days:Number($('days').value),bots:selected('refs'),rr:Number(rr.value),now:Date.now()}},'BINANCE_CLOSED_BAR_REFERENCE','historyStatus')};
+ launch({history:{symbols:$('symbols').value.toUpperCase().split(/[\s,;]+/).filter(Boolean),frames:selected('frames'),days:Number($('days').value),source:$('historySource').value,bots:selected('refs'),rr:Number(rr.value),now:Date.now()}},'BINANCE_CLOSED_BAR_REFERENCE','historyStatus')};
 $('stop').onclick=$('historyStop').onclick=()=>finish('Đã dừng.');
-$('save').onclick=()=>{if(!report)return;const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='BOT11-R184-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('save').onclick=()=>{if(!report)return;const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='BOT11-R184.1-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
