@@ -25,5 +25,103 @@ export function applyLiveR176(html){
  html=html.slice(0,start)+s+html.slice(end);
  one("const snap=emaLive265b.get(key);if(!snap||item.lastBoll266===snap.at)return;item.lastBoll266=snap.at;","const snap=emaLive265b.get(key);if(!snap){bollAuditR176(key,'CHỜ WS NẾN LIVE',Date.now());return}if(item.lastBoll266===snap.at)return;item.lastBoll266=snap.at;");
  one("candidate=bollSignal266(item.closed252,snap,now,atr);","candidate=bollSignal266(item.closed252,snap,now,atr,(reason,side)=>bollAuditR176(key,reason,now,side));");
- return html;
+ return applyEarlyR177(html);
+}
+
+
+/* R177: real exchange kline, first impulse, no mandatory BOLL squeeze.
+   Keep legacy engine, relay routes, risk filters and BOT07 unchanged. */
+export function impulseR177(closed,snap,now,atr){
+ if(!Array.isArray(closed)||closed.length<100||!snap||snap.closed||!Number.isFinite(snap.at)||now-snap.at>5000||snap.at>now+1000||!(atr>0))return null;
+ const x=snap.bar;if(!Array.isArray(x)||[0,1,2,3,4,6,7,10].some(i=>x[i]==null||x[i]===''||!Number.isFinite(+x[i])))return null;
+ const [t,o,h,l,p,,,q]=x.map(Number),end=+x[6],buy=+x[10],span=end-t+1,progress=(snap.at-t)/span;
+ if(t!==+closed.at(-1)[6]+1||span!==+closed.at(-1)[6]- +closed.at(-1)[0]+1||progress<.03||progress>1||now>end+1000||l<=0||h<Math.max(o,p)||l>Math.min(o,p)||q<=0||buy<0||buy>q)return null;
+ const prev=closed.slice(-20),vol=prev.map(r=>+r[7]);if(vol.some(v=>!Number.isFinite(v)||v<0))return null;
+ const avg=vol.reduce((a,b)=>a+b,0)/20,rv=q/(avg*progress),delta=100*(2*buy/q-1),side=Math.sign(p-o),body=Math.abs(p-o);
+ if(!(avg>0)||q<avg*.08||rv<1.5||!side||side*delta<10||body<.15*atr||body<.4*(h-l)||side*(p- +closed.at(-1)[4])<=0)return null;
+ const prior=prev.slice(-3),run=prior.every(r=>side*(+r[4]- +r[1])>0)&&side*(p- +prior[0][1])>1.8*atr;
+ if(run||body>2.2*atr)return null;
+ const values=closed.map(r=>+r[4]);if(values.some(v=>!Number.isFinite(v)||v<=0))return null;
+ const ema=(a,k)=>{let v=a[0];return a.map(p=>(v+=(p-v)*2/(k+1)))},a=[...values,p],slow=ema(a,26),dif=ema(a,12).map((v,i)=>v-slow[i]),signal=ema(dif,9),n=a.length-1;
+ const phase=(fast,slow,limit)=>{const d=i=>side*(fast[i]-slow[i]),v=d(n),prev=d(n-1),older=d(n-2),turn=side*(fast[n]-fast[n-1])>0;if(!turn)return null;
+ if(v>0&&prev<=0)return 'crossed';
+ if(v<=0&&prev<0&&v>prev&&Math.abs(v)<=atr*limit&&(v-prev)>=Math.max(atr*.0005,Math.abs(prev)*.12))return 'near';
+ if(v>0&&prev>0&&older<=0&&v>prev)return 'first-confirmed';
+ return null;};
+ const band=a=>{const m=a.reduce((s,v)=>s+v,0)/a.length,sd=Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length);return {m,w:4.4*sd,half:2.2*sd}};
+ const b=band(values.slice(-20)),live=band(a.slice(-20)),before=band(values.slice(-21,-1)),exp=b.w>0?live.w/b.w-1:null,previous=before.w>0?b.w/before.w-1:0;
+ const boll=Number.isFinite(exp)&&exp>=.005&&previous<.05&&live.half>0&&side*(p-live.m)>=.30*live.half?'open':null;
+ const priorQ=prior.reduce((s,r)=>s+ +r[7],0),priorBuy=prior.reduce((s,r)=>s+ +r[10],0),priorDelta=priorQ>0&&Number.isFinite(priorBuy)&&priorBuy>=0&&priorBuy<=priorQ?100*(2*priorBuy/priorQ-1):null;
+ return {side,t,o,h,l,p,rv,delta,progress,priorDelta,phases:{MACD:phase(dif,signal,.15),EMA:phase(ema(a,9),ema(a,20),.4),BOLL:boll},exp,prevWidth:b.w,liveWidth:live.w,position:Math.max(0,100-30*body/atr),at:snap.at};
+}
+export function lowerEntryR177(raw,start,span,side,now,price,atr){
+ if(!Array.isArray(raw)||!span||!(atr>0))return {ready:false,entries:[],stops:[]};
+ const a=raw.filter(r=>Array.isArray(r)&&+r[6]<now&&+r[0]>=start).slice(-30);
+ if(a.length<2||now- +a.at(-1)[6]>2*span||a.some((r,i)=>[0,1,2,3,4,6].some(k=>!Number.isFinite(+r[k]))||+r[3]<=0||+r[2]<Math.max(+r[1],+r[4])||+r[3]>Math.min(+r[1],+r[4])||+r[6]- +r[0]+1!==span||i&&+r[0]-+a[i-1][0]!==span))return {ready:false,entries:[],stops:[]};
+ const last=a.at(-1),prev=a.at(-2),ix=side===1?3:2,ready=side*(+last[4]- +last[1])>0&&side*(+last[4]- +(side===1?prev[2]:prev[3]))>0&&side*(price- +last[4])>=-.15*atr;
+ const entries=[],stops=[];
+ for(let i=1;i<a.length-1;i++){const v=+a[i][ix];if(side*(+a[i-1][ix]-v)>0&&a.slice(i+1).every(r=>side*(+r[ix]-v)>0)&&side*(price-v)>.15*atr){stops.push(v);entries.push(+a[i][4]);}}
+ if(ready)entries.push(side===1?+prev[2]:+prev[3]);
+ return {ready,entries,stops};
+}
+export function qualityR177(z,b,higher,f,plan,threshold){
+ if(!z.early177)return moneyQualityR168(b,higher,f,z.side,plan,threshold);
+ const e=z.early177,d=z.side,clamp=x=>Math.max(0,Math.min(100,x)),finite=Number.isFinite;
+ const local=finite(b?.longScore)?(d===1?b.longScore:100-b.longScore):null;
+ const parts=[[15,50+d*e.delta/2],[10,finite(f.live)?50+d*f.live/2:null],[5,finite(f.book)?50+d*f.book/2:null],[20,Math.min(100,e.rv*40)],[20,local===null?null:(local+(e.phase==='near'?65:90))/2],[15,e.position],[10,finite(e.priorDelta)?clamp(50+d*(e.delta-e.priorDelta)):null],[5,finite(f.oi)?clamp(50+Math.max(0,f.oi)*10):null]];
+ let coverage=0,total=0;for(const [w,v] of parts)if(finite(v)){coverage+=w;total+=w*clamp(v)/100;}
+ const score=Math.round(total),conflict=[f.live,f.book].some(v=>finite(v)&&d*v<-35)||d*e.delta<10;
+ const ok=!!plan&&coverage>=65&&score>=threshold&&!conflict;
+ return {score,coverage,rr:plan?.rr??null,ok,reason:conflict?'DÒNG TIỀN NGƯỢC':!plan?'CHÂN SÓNG · CHỜ ENTRY/3 TP/SL':coverage<65?'THIẾU DỮ LIỆU AI':score<threshold?'AI DƯỚI '+threshold:'AI ĐẠT LỌC',flow:{...f,side:d,bar:e.delta},plan};
+}
+export function earlyCandidateR177(kind,k,snap,now,atr,sym,tf){
+ const e=impulseR177(k,snap,now,atr),phase=e?.phases[kind];if(!phase)return null;
+ const q={p:e.p,at:e.at},n=k.length,side=e.side,owner=kind==='BOLL'?'boll':crossingOwner262(kind);
+ const z=candidate252([...k,snap.bar],{kind,j:n-1,event:n,c:n,stage:kind==='BOLL'?'open':phase==='near'?'near':'crossed'},atr,side,q);
+ const wick=side===1?Math.min(e.l,+k.at(-1)[3]):Math.max(e.h,+k.at(-1)[2]);
+ const v=buildLocked251({...z,sym,tf,pivot:e.t,wick,detectedAt:now,cross253:kind==='BOLL',crossing262:kind!=='BOLL',boll266:kind==='BOLL',owners251:[owner],early177:{...e,phase},stopSource252:'R177 râu nến dòng tiền / nến trước'},q,now);
+ return {...v,bollQuote266:kind==='BOLL'?q:undefined,bollExpansion268:e.exp,bollRv266:e.rv,bollLiveWidth266:e.liveWidth,bollWidth266:e.prevWidth};
+}
+export function lowerForR177(z,now){
+ const frames={'3m':'1m','5m':'1m','15m':'3m','30m':'5m','1h':'5m','2h':'15m','4h':'15m','6h':'30m','8h':'30m','12h':'1h','1d':'1h','1w':'4h','1M':'1d'},tf=frames[z.tf];
+ if(!tf)return {ready:false,entries:[],stops:[]};
+ const key=z.sym+' '+tf,span=span239(tf),native=cache.get(key)?.closed252,old=lowerCacheR177.get(key),raw=native?.length&&now- +native.at(-1)[6]<=2*span?native:old?.raw;
+ if((!raw?.length||now- +raw.at(-1)[6]>span+5000)&&active&&now>=apiPause&&lowerPendingR177.size<2&&now-lowerLastR177>=2000&&now-(old?.attempt||0)>=30000&&!lowerPendingR177.has(key)){
+  const controller=new AbortController(),gen=epoch;lowerPendingR177.set(key,controller);lowerLastR177=now;lowerCacheR177.set(key,{raw:old?.raw,attempt:now});
+  candles237(z.sym,tf,controller.signal).then(rows=>{if(active&&gen===epoch&&Array.isArray(rows)){lowerCacheR177.set(key,{raw:rows.filter(r=>+r[6]<Date.now()),attempt:now});if(lowerCacheR177.size>120)lowerCacheR177.delete(lowerCacheR177.keys().next().value)}}).catch(()=>{}).finally(()=>{if(lowerPendingR177.get(key)===controller)lowerPendingR177.delete(key)});
+ }
+ return {...lowerEntryR177(raw,z.pivot,span,z.side,now,z.early177.p,z.atr),tf};
+}
+export function selfTestR177(){
+ const span=60000,t=1800000000000,now=t+12000,closed=Array.from({length:110},(_,i)=>{const p=100+Math.sin(i*.7)*.08;return [t-(110-i)*span,p,p+.1,p-.1,p,10,t-(109-i)*span-1,100,0,0,50]});
+ const snap={at:now,closed:false,bar:[t,100,100.7,99.95,100.6,1,t+span-1,80,0,0,64]};
+ const e=impulseR177(closed,snap,now,1);if(!e||e.side!==1||e.rv!==4||!e.phases.BOLL)throw Error('R177 first impulse no squeeze');
+ if(impulseR177(closed,{...snap,at:now-6000},now,1)||impulseR177(closed,{...snap,bar:[...snap.bar.slice(0,10),20]},now,1))throw Error('R177 stale/conflicting delta');
+ const short={...snap,bar:[t,100,100.05,99.3,99.4,1,t+span-1,80,0,0,16]};if(impulseR177(closed,short,now,1)?.side!==-1)throw Error('R177 short');
+ const raw=[[t,100,101,99,100.5,1,t+span-1],[t+span,100.5,102,100.4,101.8,1,t+2*span-1]];
+ if(!lowerEntryR177(raw,t,span,1,t+2*span,102,1).ready||lowerEntryR177(raw,t,span,1,t+span,102,1).ready)throw Error('R177 lower no lookahead');
+ return true;
+}
+export function applyEarlyR177(html){
+ selfTestR177();
+ const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R177 anchor '+a.slice(0,100)+' count '+(html.split(a).length-1));html=html.replace(a,()=>b)};
+ const helpers=[impulseR177,lowerEntryR177,qualityR177,earlyCandidateR177,lowerForR177].map(f=>f.toString()).join('\n')+'\nconst lowerCacheR177=new Map(),lowerPendingR177=new Map();let lowerLastR177=0;\n';
+ one('function crossingSignals262(k,q,now,tf,atr,sym,mask){',helpers+'function crossingSignals262(k,q,now,tf,atr,sym,mask){const snap=emaLive265b.get(sym+" "+tf),out=[];for(const kind of ["MACD","EMA"]){const id=crossingOwner262(kind);if(!mask.has(id))continue;const z=earlyCandidateR177(kind,k,snap,now,atr,sym,tf);if(z&&dirTFAllowedR44(id,z.side,tf))out.push(z)}return out;}\nfunction crossingSignalsLegacyR177(k,q,now,tf,atr,sym,mask){');
+ one("const wanted=(botMask249.has('ema')||botMask249.has('boll'))?", "const wanted=['ema','boll','smartmacd','smartema'].some(id=>botMask249.has(id))?");
+ one("['ema','boll'].some(id=>botMask249.has(id)&&route274(id,j.sym,j.tf))","['ema','boll','smartmacd','smartema'].some(id=>botMask249.has(id)&&route274(id,j.sym,j.tf))");
+ one("candidate=bollSignal266(item.closed252,snap,now,atr,(reason,side)=>bollAuditR176(key,reason,now,side));","candidate=earlyCandidateR177('BOLL',item.closed252,snap,now,atr,sym,tf);bollAuditR176(key,candidate?'CHÂN SÓNG · DÒNG TIỀN':'CHỜ DÒNG TIỀN / MỞ BIÊN SỚM',now,candidate?.side||0);");
+ // Update same-bar evidence, but never move the first observed entry or stop.
+ one("const fresh={...z,trend};if(!crossRetired248.has(crossIdentity248(fresh)))","const prior=crossHits248.get(sk),fresh=prior?.early177&&prior.pivot===z.pivot?{...prior,early177:{...z.early177,o:prior.early177.o,h:Math.max(prior.early177.h,z.early177.h),l:Math.min(prior.early177.l,z.early177.l)},valid252:true}: {...z,trend};if(!crossRetired248.has(crossIdentity248(fresh)))");
+ one("const locked=crossHits248.get(sk);if(locked&&crossStatus248", "const locked=crossHits248.get(sk);if(locked?.early177&&!z){const snap=emaLive265b.get(key);if(snap&&!snap.closed&&+snap.bar[0]===locked.pivot&&now-snap.at<=5000)locked.valid252=false;}if(locked&&crossStatus248");
+ one("if(old&&snap.at>=old.quoteAt", "if(old?.early177&&+snap.bar[0]===old.pivot){old.valid252=!!candidate&&candidate.side===side;if(old.valid252)old.early177={...candidate.early177,o:old.early177.o,h:Math.max(old.early177.h,candidate.early177.h),l:Math.min(old.early177.l,candidate.early177.l)};}if(old&&snap.at>=old.quoteAt");
+ one("const candidates=[{e:origin,source:'LIVE gốc'}];","const candidates=!z.early177||z.lower177?.ready?[{e:origin,source:z.early177?'Khung nhỏ xác nhận':'LIVE gốc'}]:[];if(z.early177){const w=z.early177;for(const f of [.382,.5,.618])candidates.push({e:d===1?w.h-(w.h-w.l)*f:w.l+(w.h-w.l)*f,source:'Hồi nến dòng tiền '+(f*100).toFixed(1)+'%'});for(const e of z.lower177?.entries||[])candidates.push({e,source:'Retest '+z.lower177.tf});}");
+ one("const plans=[],stops=[{v:stop,source:'Cực trị nhịp gốc'}];","const plans=[],stops=[{v:stop,source:'Cực trị nhịp gốc'}];for(const v of z.lower177?.stops||[])if(d*(v-stop)>.15*a)stops.push({v,source:'Swing đã đóng '+z.lower177.tf});");
+ one("const p=moneyPlanR168(z,raw,b,q.p,diag);","const p=moneyPlanR168(z.early177?{...z,lower177:lowerForR177(z,now)}:z,raw,b,q.p,diag);");
+ one("const quality=moneyQualityR168(b,hs.length?","const quality=qualityR177(z,b,hs.length?");
+ one("const review=moneyQualityR168(b,hs.length?","const review=qualityR177(z,b,hs.length?");
+ one("function crossingLabel262(z){","function crossingLabel262(z){if(z.early177)return (z.side===1?'LONG ':'SHORT ')+z.kind+' · CHÂN SÓNG '+(z.early177.phase==='near'?'SẮP GIAO CẮT':'GIAO CẮT LIVE');");
+ one("function bollLabel266(z){","function bollLabel266(z){if(z.early177)return (z.side===1?'LONG ':'SHORT ')+'BOLL · NẾN DÒNG TIỀN ĐẦU · RVOL '+z.early177.rv.toFixed(2)+'x';");
+ html=html.replaceAll("life.label+(ai?' · '+ai.reason:'')","(z.early177?'R177 · '+(z.valid252?'NẾN DÒNG TIỀN':'MẤT XÁC NHẬN LIVE')+' · RVOL '+z.early177.rv.toFixed(2)+'x · Delta '+z.early177.delta.toFixed(1)+'%':life.label)+(ai?' · '+ai.reason:'')");
+ one("moneyPlansR168.clear();","moneyPlansR168.clear();for(const c of lowerPendingR177.values())c.abort();lowerPendingR177.clear();lowerCacheR177.clear();lowerLastR177=0;");
+ return html.replaceAll('R176 · AI DÒNG TIỀN','R177 · AI DÒNG TIỀN');
 }
