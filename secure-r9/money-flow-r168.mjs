@@ -52,8 +52,9 @@ export function moneyQualityR168(b,higher,f,side,plan){
 export function moneyLifeR168(plan,side,atr,q,now,expires){
  if(!plan||!q||!Number.isFinite(q.at)||!Number.isFinite(q.p)||q.p<=0||q.at>now+1000||now-q.at>5000)return 'STALE';
  if(now>=expires||side*(q.p-plan.sl)<=0||side*(plan.targets[0]-q.p)<=0)return 'ENDED';
- if(Math.abs(q.p-plan.entry)>.65*atr)return 'WAIT_FAR';
  if(side*(q.p-plan.entry)<-.05*atr)return 'TOUCHED';
+ if(Math.abs(q.p-plan.entry)>1.5*atr)return 'WAIT_FAR';
+ if(Math.abs(q.p-plan.entry)>.65*atr)return 'WAIT_ENTRY';
  return 'NEAR';
 }
 
@@ -64,7 +65,7 @@ export function moneySelfTestR168(){
  const flat=Array.from({length:40},()=>[0,100,100.1,99.9,100]);
  const z={side:1,atr:2,wick:98,entry:100,resistance:[105,108,111],targets239:[]},p=moneyPlanR168(z,flat,null,100);
  if(!p||p.targets.length!==3||p.sl!==98||!moneyQualityR168({longScore:80},75,f,1,p).ok||moneyQualityR168({longScore:80},75,{...f,live:-60},1,p).ok)throw Error('R168 plan/quality');
- if(moneyPlanR168({...z,resistance:[105]},flat,null,100)||moneyLifeR168(p,1,2,{p:97,at:now},now,now+1000)!=='ENDED'||moneyLifeR168(p,1,2,{p:100,at:now-6000},now,now+1000)!=='STALE')throw Error('R168 no fabricated TP/life');
+ if(moneyLifeR168({...p,entry:98.5},1,2,{p:100,at:now},now,now+1000)!=='WAIT_ENTRY'||moneyLifeR168(p,1,2,{p:99.8,at:now},now,now+1000)!=='TOUCHED'||moneyPlanR168({...z,resistance:[105]},flat,null,100)||moneyLifeR168(p,1,2,{p:97,at:now},now,now+1000)!=='ENDED'||moneyLifeR168(p,1,2,{p:100,at:now-6000},now,now+1000)!=='STALE')throw Error('R168 no fabricated TP/life');
  const short=moneyPlanR168({...z,side:-1,wick:102,resistance:[95,92,89]},flat,null,100);if(!short||short.sl!==102||short.targets[0]!==95)throw Error('R168 short');
  return true;
 }
@@ -85,9 +86,9 @@ export function moneyReviewR168(z,now){
  }
  const review=moneyQualityR168(b,hs.length?hs.reduce((a,b)=>a+b,0)/hs.length:null,f,z.side,record?.plan||null),life=record?moneyLifeR168(record.plan,z.side,z.atr,q,now,record.expires):'NONE';
  if(record&&life==='ENDED')record.ended=true;
- if(record?.ended)return {...review,ok:false,reason:'KỊCH BẢN AI HẾT HIỆU LỰC',life:'ENDED'};
- if(record&&life!=='NEAR')return {...review,ok:false,reason:life==='WAIT_FAR'?'CHỜ GIÁ GẦN ENTRY':life==='TOUCHED'?'ĐÃ QUA ENTRY · CHỜ XÁC NHẬN':'GIÁ LIVE CŨ',life};
- return {...review,life};
+ if(now>=expiry||record?.ended)return {...review,ok:false,reason:'KỊCH BẢN AI HẾT HIỆU LỰC',life:'ENDED'};
+ if(record&&!['NEAR','WAIT_ENTRY'].includes(life))return {...review,ok:false,reason:life==='WAIT_FAR'?'CHỜ GIÁ GẦN ENTRY':life==='TOUCHED'?'ĐÃ QUA ENTRY · CHỜ XÁC NHẬN':'GIÁ LIVE CŨ',life};
+ return {...review,life,reason:review.ok&&life==='WAIT_ENTRY'?'ĐẠT AI · CHỜ ENTRY':review.reason};
 }
 
 export function moneyRankR168(info,now){

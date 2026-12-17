@@ -113,7 +113,7 @@ for(const trade of [false,true])for(const sos of [false,true]){
 }
 const main45=pSrc.slice(pSrc.indexOf('function mainKindR45'),pSrc.indexOf('function tgStatusR3'));
 for(const trade of [false,true])for(const sos of [false,true]){const check=new Function('ui',main45+';return mainKindR45')({querySelector:s=>({checked:s==='[data-main-sos45]'?sos:trade})});assert.equal(check('trade'),trade);assert.equal(check('entry'),trade);assert.equal(check('plan'),trade);assert.equal(check('sos'),sos)}
-assert.ok(pSrc.includes("!tgSelected07(st,a.kind==='sos'?'sos':'trade')"));assert.ok(pSrc.includes('!mainKindR45(a.kind)||!alertValidR4'));assert.ok(html.includes('mainTradeGateR45()&&!wasSent237'));assert.ok(html.includes("window.bot07Relay18.send(first[0],first[1].body)"));assert.ok(pSrc.includes("privateRelay07R4.send(id,a.body)"));
+assert.ok(pSrc.includes("!tgSelected07(st,a.kind==='sos'?'sos':'trade')"));assert.ok(pSrc.includes('!mainKindR45(a.kind)||!alertValidR4'));assert.ok(html.includes('triGateR169(type,mainTradeGateR45())&&!wasSent237'));assert.ok(html.includes("window.bot07Relay18.send(first[0],first[1].body)"));assert.ok(pSrc.includes("privateRelay07R4.send(id,a.body)"));
 console.log('R45 two independent switches per destination, four combinations, queue gates and route separation passed');
 
 
