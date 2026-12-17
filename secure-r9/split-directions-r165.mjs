@@ -3,7 +3,7 @@ export function crossLaneR165(prefix,key,side){return prefix+'|'+key+'|'+(side==
 export function crossRowsR165(native,waves,id,side,now,allowed){
  const rows=new Map();
  for(const z of native){if(z.side!==side||!z.owners251?.includes(id)||!allowed(id,z.sym,z.tf,side))continue;
-  rows.set(z.sym+'|'+z.tf,{sym:z.sym,tf:z.tf,side,entry:z.entry,sl:z.sl,targets:(z.targets239||[]).map(t=>t.p),status:z.status165||'THEO DÕI',at:z.detectedAt||z.t||0,source:z.ai166?'AI '+(z.ai166.score??'—')+'/100 · DL '+z.ai166.coverage+'%':'GỐC',rr:z.ai166?z.ai166.rr:z.targets239?.[0]?.rr,blocked:z.ai166?!z.ai166.ok:z.blocked239});
+  rows.set(z.sym+'|'+z.tf,{sym:z.sym,tf:z.tf,side,entry:z.ai166?.plan?.entry??(z.ai166?null:z.entry),sl:z.ai166?.plan?.sl??(z.ai166?null:z.sl),targets:z.ai166?(z.ai166.plan?.targets||[]):(z.targets239||[]).map(t=>t.p),status:z.status165||'THEO DÕI',at:z.detectedAt||z.t||0,source:z.ai166?'AI '+(z.ai166.score??'—')+'/100 · DL '+z.ai166.coverage+'%'+(z.ai166.plan?' · '+z.ai166.plan.mode:' · CHƯA KHÓA GIÁ'):'GỐC',rr:z.ai166?z.ai166.rr:z.targets239?.[0]?.rr,blocked:z.ai166?!z.ai166.ok:z.blocked239});
  }
  if(id==='macd'||id==='ema')for(const w of waves){if(w.side!==side||!w.owners.includes(id.toUpperCase())||w.state!=='ACTIVE'||now>=w.expires||now-w.seen>15000||!allowed(id,w.sym,w.tf,side))continue;
   const key=w.sym+'|'+w.tf,old=rows.get(key);
