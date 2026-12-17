@@ -98,6 +98,8 @@ console.log('Manual redirect compatibility regression passed.');
  assert.equal((await req07('status',{},route07,{...h07,Cookie:''})).status,401);
  assert.equal((await req07('status',{},route07,{...h07,Origin:'https://other.example'})).status,403);
  assert.equal((await req07('status')).status,200);
+ assert.equal((await req07('status',{},{...route07,BOT07_RELAY_KEY:' \t'+secret07+'\r\n'})).status,200);
+ assert.equal((await req07('status',{},{...route07,BOT07_RELAY_KEY:secret07.slice(0,32)+' '+secret07.slice(32)})).status,503);
  const originalFetch=globalThis.fetch;let privateSends=0,oldSends=0;const guards=new Map();
  try{
  globalThis.fetch=async(url,options)=>{privateSends++;assert.equal(options.redirect,'manual');assert.equal(new URL(url).hostname,'api.telegram.org');assert.equal(JSON.parse(options.body).chat_id,'-1234567');return new Response(JSON.stringify({ok:true,result:{message_id:42}}),{status:200})};
@@ -106,6 +108,7 @@ console.log('Manual redirect compatibility regression passed.');
  assert.equal((await req07('alert',{id:'bot07:test:123',text:'Test'})).status,200);
  assert.equal((await req07('alert',p121)).status,400);
  assert.equal((await req07('alert',p122)).status,200);
+ route07.BOT07_RELAY_KEY=' \t'+secret07+'\r\n';
  assert.equal((await (await req07('alert',p122)).json()).duplicate,true);
  assert.equal(privateSends,2);assert.equal(oldSends,0);
  assert.equal((await call('/relay/alert',{method:'POST',headers:relayHeaders,body:JSON.stringify(p121)},route07)).status,200);
@@ -130,6 +133,7 @@ assert.equal((await tradeCall(close)).status,200);assert.equal(tgs,2);
 assert.equal((await req07('alert',tradePayload)).status,400);
 }finally{globalThis.fetch=originalFetch}
 console.log('Trade private route independent identity, authentication and server dedupe passed (mocked)');
+route07.BOT07_RELAY_KEY=secret07;
 
 // R147.2 cross-client content identity, no Telegram network calls.
 {const {brainIdentity}=await import('./worker.mjs');const msg="XAUUSDT · 15M · BOT07 · 🟢 LONG\nKẾT LUẬN: CHỜ XÁC NHẬN\nLIVE 3699.77 · Hội tụ 47/100\n🟡 ENTRY: 3678.9924\n🟢 TP1: 3710.9319 (0.87%)\n🔴 SL: 3674.0703 (-0.13%)";const a=brainIdentity({id:'brain:'+'a'.repeat(64),text:'VIET SUPER BRAIN R147 · PHẢN BIỆN\n'+msg}),b=brainIdentity({id:'brain:'+'b'.repeat(64),text:'VIET SUPER BRAIN R147.2 · PHẢN BIỆN\n'+msg.replace('3699.77','3700').replace('3678.9924','3678.992').replace('3710.9319','3710.932').replace('3674.0703','3674.07')});assert.ok(a&&b);assert.equal(a.key,b.key);assert.notEqual(a.key,brainIdentity({id:'brain:'+'c'.repeat(64),text:'VIET SUPER BRAIN R147.2 · PHẢN BIỆN\n'+msg.replace('CHỜ XÁC NHẬN','GIỮ NGUYÊN')}).key);assert.equal(a.key,brainIdentity({id:'brain:'+'d'.repeat(64),text:'VIET SUPER BRAIN R149.2 · PHẢN BIỆN\n'+msg}).key);assert.equal(a.key,brainIdentity({id:'brain:'+'e'.repeat(64),text:'VIET SUPER BRAIN R150.1 · PHẢN BIỆN\n'+msg}).key);assert.equal(a.key,brainIdentity({id:'brain:'+'f'.repeat(64),text:'VIET SUPER BRAIN R151 · PHẢN BIỆN\n'+msg}).key);assert.notEqual(a.key,brainIdentity({id:'brain:'+'f'.repeat(64),text:'VIET SUPER BRAIN R151 · PHẢN BIỆN\n'+msg+'\nAI SHORT · CHỜ ENTRY 3700 · SL 3710 · TP1 3650 · RR 2.1'}).key);console.log('R151 compatible content and new plan identity passed');}
@@ -144,3 +148,29 @@ assert.deepEqual(assetPaths148,['/bot10/','/bot10/app.mjs','/bot10/scanner.mjs',
 
 // R1.3.2 Telegram: no network on status; test requires auth, same origin and correct separate key.
 {const k='b'.repeat(64),se={...env,BOT10_RELAY_KEY:k,BOT10_TELEGRAM_TOKEN:'123456789:'+'X'.repeat(35),BOT10_TELEGRAM_CHAT_ID:'12345678'},headers={Cookie:cookie,Origin:origin,'X-Relay-Key':k,'Content-Type':'application/json'},opts={method:'POST',headers,body:'{}'};let calls=0;const savedFetch=globalThis.fetch;try{globalThis.fetch=async(url,init)=>{calls++;assert.match(String(url),/^https:\/\/api\.telegram\.org\/bot/);const msg=JSON.parse(init.body);assert.equal(msg.chat_id,se.BOT10_TELEGRAM_CHAT_ID);assert.match(msg.text,/Tin thử/);return new Response(JSON.stringify({ok:true}),{headers:{'Content-Type':'application/json'}})};assert.equal((await call('/relay10/status',opts,se)).status,200);assert.equal(calls,0);assert.equal((await call('/relay10/test',{...opts,headers:{...headers,Cookie:''}},se)).status,401);assert.equal((await call('/relay10/test',{...opts,headers:{...headers,Origin:'https://other.example'}},se)).status,403);assert.equal((await call('/relay10/test',{...opts,headers:{...headers,'X-Relay-Key':'c'.repeat(64)}},se)).status,401);assert.equal(calls,0);assert.equal((await call('/relay10/test',opts,se)).status,200);assert.equal(calls,1)}finally{globalThis.fetch=savedFetch}}console.log('BOT10 Telegram status/test route auth and delivery mock PASS');
+
+// R182.2 all private relay paths: surrounding whitespace accepted; malformed and wrong keys rejected.
+// Synthetic credentials only. No real Telegram calls.
+{
+ const cases=[['07','BOT07'],['09','BOT09'],['10','BOT10'],['brain','BRAIN'],['trade','BOT07']];
+ const k='a1b2c3d4'.repeat(8),token='123456789:'+'X'.repeat(35),chat='12345678';
+ const before=globalThis.fetch;let sends=0;
+ try{
+  globalThis.fetch=async(url,opts)=>{sends++;assert.equal(new URL(url).hostname,'api.telegram.org');assert.equal(JSON.parse(opts.body).chat_id,chat);return new Response(JSON.stringify({ok:true,result:{message_id:100}}),{status:200})};
+  for(const [route,prefix] of cases){
+   const se={...env,[prefix+'_RELAY_KEY']:' \t'+k+'\r\n',[prefix+'_TELEGRAM_TOKEN']:token,[prefix+'_TELEGRAM_CHAT_ID']:chat};
+   const hdr={Cookie:cookie,Origin:origin,'X-Relay-Key':k,'Content-Type':'application/json'};
+   const request=(path,e=se,h=hdr,data={})=>call('/relay'+route+'/'+path,{method:'POST',headers:h,body:JSON.stringify(data)},e);
+   assert.equal((await request('status')).status,200,route+' padded key');
+   assert.equal((await request('status',se,{...hdr,'X-Relay-Key':'f'.repeat(64)})).status,401,route+' wrong key');
+   assert.equal((await request('status',{...se,[prefix+'_RELAY_KEY']:k.slice(0,32)+' '+k.slice(32)})).status,503,route+' interior space');
+   assert.equal((await request('status',{...se,[prefix+'_RELAY_KEY']:k.slice(1)})).status,503,route+' short key');
+   assert.equal((await request('status',{...se,[prefix+'_RELAY_KEY']:'g'.repeat(64)})).status,503,route+' non hex');
+   assert.equal((await request('status',se,{...hdr,Cookie:''})).status,401,route+' no session');
+   if(route==='07')assert.equal((await request('alert',se,hdr,{id:'bot07:test:1822',text:'R182.2 synthetic'})).status,200);
+   else if(route!=='trade')assert.equal((await request('test')).status,200,route+' delivery');
+  }
+  assert.equal(sends,4);
+ }finally{globalThis.fetch=before}
+ console.log('R182.2 private Telegram all five paths: padded HEX, wrong/malformed key rejection, session, four mocked sends and Trade status PASS');
+}
