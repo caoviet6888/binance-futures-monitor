@@ -1,6 +1,6 @@
 // R185 independent forward-test ledger: virtual cash only. No private API or real orders.
 export function forwardEngineR185(saved={}){
- const sources=['bot04','bot05','bot06','bot07','bot10'],frames=['1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d'];
+ const sources=['bot01','bot02','bot03','bot04','bot05','bot06','bot07','bot09','bot10','brain'],frames=['1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d'];
  const s={initial:1000000,notional:1000,rr:2,feeBps:5,slipBps:2,records:[],...saved,enabled:false};
  const ids=new Map(s.records.map(r=>[r.id,r])),active=r=>r.state==='WAIT'||r.state==='OPEN';
  function configure(v){if(s.enabled||s.records.some(active))return false;for(const [k,min,max] of [['initial',10000,100000000],['notional',10,100000],['rr',1,5],['feeBps',0,100],['slipBps',0,100]]){if(!Number.isFinite(v[k])||v[k]<min||v[k]>max)return false;}Object.assign(s,v);return true}
@@ -9,8 +9,8 @@ export function forwardEngineR185(saved={}){
   if(!s.enabled||!sources.includes(source)||!p||!frames.includes(p.tf)||![1,-1].includes(p.side)||!/^[A-Z0-9_]{2,30}USDT$/.test(sym)||!q||q.sym!==sym||!Number.isFinite(q.price)||q.price<=0||!Number.isFinite(q.at)||q.at>now+1000||now-q.at>5000||!Number.isFinite(p.entry)||p.entry<=0||!Number.isFinite(p.sl)||p.sl<=0||p.side*(p.entry-p.sl)<=0||typeof p.id!=='string'||!p.id||p.id.length>250)return false;
   const id=[source,sym,p.tf,p.side,p.id].join('|');if(ids.has(id))return false;
   if(s.records.length>=3000){s.enabled=false;s.error='Đã đạt 3000 bản ghi. Xuất báo cáo trước khi bắt đầu phiên mới.';return true}
-  const isRef=['bot04','bot05','bot06'].includes(source),tp=isRef?p.entry+p.side*s.rr*Math.abs(p.entry-p.sl):p.tp1;
-  const r={id,source,sym,tf:p.tf,side:p.side,entry:p.entry,sl:p.sl,tp:Number.isFinite(tp)?tp:null,method:isRef?'RR_TEST':'SOURCE_TP1',signalAt:Number.isFinite(p.signalAt)?p.signalAt:now,created:now,expires:Number.isFinite(p.expires)?Math.min(p.expires,now+1800000):now+1800000,notional:s.notional,feeBps:s.feeBps,slipBps:s.slipBps,score:p.score??null,state:'WAIT',net:0,mfe:0,mae:0,mode:p.side*(q.price-p.entry)>=0?'LIMIT':'STOP'};
+  const isRef=['bot04','bot05','bot06','bot09'].includes(source)||(['bot02','bot03'].includes(source)&&p.tp1==null),tp=isRef?p.entry+p.side*s.rr*Math.abs(p.entry-p.sl):p.tp1;
+  const r={id,source,sym,tf:p.tf,side:p.side,entry:p.entry,sl:p.sl,tp:Number.isFinite(tp)?tp:null,method:p.methodLabel||(isRef?'RR_TEST':'SOURCE_TP1'),signalAt:Number.isFinite(p.signalAt)?p.signalAt:now,created:now,expires:Number.isFinite(p.expires)?Math.min(p.expires,now+1800000):now+1800000,notional:s.notional,feeBps:s.feeBps,slipBps:s.slipBps,score:p.score??null,parentSource:p.parentSource??null,parentId:p.parentId??null,state:'WAIT',net:0,mfe:0,mae:0,mode:p.side*(q.price-p.entry)>=0?'LIMIT':'STOP'};
   if(!Number.isFinite(tp)||tp<=0||p.side*(tp-p.entry)<=0){r.state='OBS_ONLY';r.reason='Không có TP hợp lệ';}
   else if(now>=r.expires||p.side*(q.price-p.sl)<=0||p.side*(tp-q.price)<=0){r.state='CANCEL';r.reason='Tín hiệu hết hạn / giá ngoài biên khi nhận';}
   else if(account(source).available<r.notional*(1+2*r.feeBps/10000)){r.state='NO_CAPITAL';r.reason='Thiếu vốn ảo; đã ghi nhận tín hiệu';}
@@ -53,3 +53,5 @@ export function forwardTestsR185(){
  a(e.record('bot06',q.sym,{...p,id:'d',expires:now},q,now+3)&&e.s.records.at(-1).state==='CANCEL','record expired');
  a(e.stats().find(r=>r.source==='bot04').closed===2,'stats');return '11 forward paper checks passed';
 }
+
+export function sourceTestsR186(){const e=forwardEngineR185(),n=1800000000000,q={sym:'BTCUSDT',price:100,at:n};e.s.enabled=true;for(const src of ['bot01','bot02','bot03','bot09','brain']){if(!e.record(src,q.sym,{id:'same',tf:'5m',side:1,entry:100,sl:99,tp1:103,parentSource:src==='brain'?'BOT01':null},q,n))throw Error('source '+src)}if(e.s.records.length!==5||e.s.records.find(r=>r.source==='bot09').tp!==102||e.s.records.find(r=>r.source==='brain').parentSource!=='BOT01')throw Error('source attribution');if(e.stats().length!==10)throw Error('accounts');return 'R186 source account checks passed';}
