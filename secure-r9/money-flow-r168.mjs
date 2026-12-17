@@ -146,7 +146,7 @@ export function applyMoneyR168(html){
  one('function triPlanR166(z){',js+'\nfunction triPlanR166(z){');
  one('triRadarEngineR166=marketRadarR162(syms);','triRadarEngineR166=moneyRadarR168(marketRadarR162,syms);');
  one('const radarPinsR166=triRadarPinsR166(Date.now());','const radarPinsR166=moneyPinsR168(Date.now());');
- one('crossPanelR165();triRadarPaintR166()','crossPanelR165();triRadarPaintR166();moneyPaintR168()');
+ one('triRadarTickR166(Date.now());triRadarPaintR166()','triRadarTickR166(Date.now());triRadarPaintR166();moneyPaintR168()');
  one('function halt(){triRadarStopR166();','function halt(){moneyPlansR168.clear();window.vietLiveFootprintR150?.release("TRI168");moneyWatchAtR168=0;moneyLastR168=[];triRadarStopR166();');
  one('function triReviewR166(z,now){','function triReviewR166(z,now){return moneyReviewR168(z,now);}\nfunction triReviewLegacyR166(z,now){');
  // AI plan replaces only the outgoing detail, original lifecycle and technical detector remain untouched.

@@ -21,7 +21,7 @@ export function resultPanelR171(cell,id,name){
  const body=document.createElement('div');body.dataset.resultBodyR171=id;body.style.cssText='min-width:0;max-width:100%';
  let open=false;try{open=localStorage.getItem(key)==='1'}catch{}
  function paint(){body.hidden=!open;body.style.display=open?'':'none';toggle.setAttribute('aria-expanded',String(open));toggle.textContent=(open?'▼ ĐÓNG':'▶ MỞ')+' BẢNG KẾT QUẢ · '+name;}
- toggle.onclick=e=>{e.preventDefault();e.stopPropagation();open=!open;try{localStorage.setItem(key,open?'1':'0')}catch{}paint();if(open)try{crossPanelR165()}catch{}};
+ toggle.onclick=e=>{e.preventDefault();e.stopPropagation();open=!open;try{localStorage.setItem(key,open?'1':'0')}catch{}paint();if(open)try{crossPanelR165()}catch(e){body.textContent='Lỗi hiển thị: '+String(e?.message||e)}};
  panel.append(toggle,body);cell.append(panel);paint();return panel;
 }
 export function resultTableR171(list,rows,price){
@@ -37,14 +37,16 @@ export function resultTableR171(list,rows,price){
  list.append(table);if(rows.length>30){const note=document.createElement('small');note.textContent='Hiển thị 30/'+rows.length;list.append(note)}
 }
 export function crossPanelR165(){
- if(document.hidden||typeof botButtons249==='undefined'||typeof runUI274==='undefined')return;
+ if(document.hidden||typeof botButtons249==='undefined')return;
+ for(const id of ['macd','ema','smartmacd','smartema','boll']){const cell=botButtons249.get(id)?.closest('.vr267botCell');if(cell)resultPanelR171(cell,id,botDefs249.find(x=>x[0]===id)?.[1]||id)}
+ if(typeof runUI274==='undefined')return;
  const now=Date.now(),ids=['macd','ema','smartmacd','smartema','boll'],allowed=(id,sym,tf,side)=>active&&requested274.has(id)&&dirTFAllowedR44(id,side,tf)&&route274(id,sym,tf);
- const native=[];for(const z of crossHits248.values()){
+ const native=[];for(const z of crossHits248.values())try{
   if(!owner251(z))continue;const life=crossStatus248(z,quotes.get(z.sym),now,span239(z.tf));if(life.done)continue;const ai=typeof triReviewR166==='function'?triReviewR166(z,now):null;native.push({...z,ai166:ai,status165:life.label+(ai?' · '+ai.reason:'')});
- }
+ }catch(e){console.warn('R172 candidate',e)}
  const waves=window.vietWaveR164?.list?.()||[],price=v=>Number.isFinite(v)?fmt(v):'—';
  for(const id of ids){
-  const cell=botButtons249.get(id)?.parentElement;if(!cell)continue;
+  const cell=botButtons249.get(id)?.closest('.vr267botCell');if(!cell)continue;
   const panel=resultPanelR171(cell,id,botDefs249.find(x=>x[0]===id)?.[1]||id),body=panel.lastElementChild;
   if(body.hidden)continue;
   for(const side of [1,-1]){

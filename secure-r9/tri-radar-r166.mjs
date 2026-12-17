@@ -74,7 +74,7 @@ export function applyTriR166(html){
  const js=[marketRadarR162,radarSocketR162,triPlanR166,triScoreR166,triBrainR166,triReviewR166,triRadarStopR166,triRadarTickR166,triRadarPinsR166,triRadarPaintR166].map(f=>f.toString()).join('\n')+'\nconst triEngineR166=('+brainEngine.toString()+')(),triMemoR166=new WeakMap();let triRadarEngineR166=null,triRadarSocketR166=null,triRadarSigR166="";';
  one('function crossLaneR165(prefix,key,side){',js+'\nfunction crossLaneR165(prefix,key,side){');
  one('const syms=chooseBatch(universe,[...top298,...custom298,...pins],attempted,covered)','const radarPinsR166=triRadarPinsR166(Date.now());const syms=chooseBatch(universe,radarPinsR166.length?[...pins.slice(0,6),...radarPinsR166,...top298,...custom298]:[...top298,...custom298,...pins],attempted,covered)');
- one("function paint249(){try{crossPanelR165()}","function paint249(){try{triRadarTickR166(Date.now());crossPanelR165();triRadarPaintR166()}");
+ one("function paint249(){try{crossPanelR165()}","function paint249(){try{crossPanelR165()}catch(e){console.warn('R172 results',e)}try{triRadarTickR166(Date.now());triRadarPaintR166()}");
  one('function halt(){window.vietWaveR164?.reset();','function halt(){triRadarStopR166();window.vietWaveR164?.reset();');
  one('function crossEligible249(z,qv,now,span){','function crossEligible249(z,qv,now,span){const review=triReviewR166(z,now);if(review&&!review.ok)return false;');
  // Existing alert protocol is retained, add AI and missing target filtering only to these three bots.

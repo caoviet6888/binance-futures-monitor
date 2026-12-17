@@ -3,6 +3,7 @@ import {applyLiveFootprintR150} from './live-footprint-install-r150.mjs';
 import {applyQualityR1501} from './quality-r1501.mjs';
 import {applyTelegram07QueueR1511} from './telegram-07-queue-r1511.mjs';
 import {applyPerformanceR157} from './performance-r157.mjs';
+import {applyResultMountR172} from './result-mount-r172.mjs';
 import {applyTriTelegramR169} from './tri-telegram-r169.mjs';
 import {applyMoneyR168} from './money-flow-r168.mjs';
 import {applyTriR166} from './tri-radar-r166.mjs';
@@ -314,13 +315,14 @@ html=applySplitR165(html);
 html=applyTriR166(html);
 html=applyMoneyR168(html);
 html=applyTriTelegramR169(html);
-html=html.replace(/<title>[^<]*<\/title>/,'<title>VIET MONITOR PRO R171 MOBILE DEV</title>');
+html=applyResultMountR172(html);
+html=html.replace(/<title>[^<]*<\/title>/,'<title>VIET MONITOR PRO R172 MOBILE DEV</title>');
 html=html.replace('<body','<body');
-html+='<style>#vietRelease1491{position:relative;display:block;padding:6px;color:#c1f8e3;font-weight:700;text-align:center}</style><script id="vietRelease1491Script">(()=>{function label(){if(document.getElementById("vietRelease1491"))return;const el=document.createElement("div");el.id="vietRelease1491";el.textContent="VIET MONITOR PRO R171 MOBILE DEV · INDIVIDUAL BOT RESULT PANELS";document.body.prepend(el)}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",label,{once:true});else label()})();</script>';
+html+='<style>#vietRelease1491{position:relative;display:block;padding:6px;color:#c1f8e3;font-weight:700;text-align:center}</style><script id="vietRelease1491Script">(()=>{function label(){if(document.getElementById("vietRelease1491"))return;const el=document.createElement("div");el.id="vietRelease1491";el.textContent="VIET MONITOR PRO R172 MOBILE DEV · RESULT PANEL MOUNT FIX";document.body.prepend(el)}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",label,{once:true});else label()})();</script>';
 // R156.1: release badges only. Preserve internal engine versions, controls and all bot logic.
 html+='<style id="vietReleaseBadgeR1561Style">.vietReleaseBadgeR1561{display:inline-block;vertical-align:middle;margin:3px 5px;padding:2px 6px;border:1px solid #52786e;border-radius:5px;color:#c1f8e3;background:#203b36;font:600 10px/1.4 system-ui;white-space:normal;pointer-events:none}</style>';
 html+= '<script id="vietReleaseBadgeR1561Script">('+function(){
- const release='R171 MOBILE DEV';
+ const release='R172 MOBILE DEV';
  const mark=(host,label)=>{
   if(!host)return;
   let badge=Array.from(host.children).find(e=>e.classList.contains('vietReleaseBadgeR1561'));
