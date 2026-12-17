@@ -40,7 +40,7 @@ export function forwardEngineR185(saved={}){
  }
  function expire(now){let changed=false;for(const r of s.records)if(r.state==='WAIT'&&now>=r.expires){r.state='CANCEL';r.reason='EXPIRED';r.closedAt=now;changed=true}return changed}
  function cancelSource(source,now){let changed=false;for(const r of s.records)if(r.source===source&&r.state==='WAIT'){r.state='CANCEL';r.reason='SOURCE PAUSE';r.closedAt=now;changed=true}return changed}
- function stats(){return sources.map(source=>{const a=s.records.filter(r=>r.source===source),c=a.filter(r=>r.state==='CLOSED'),wins=c.filter(r=>r.net>0).length;return {source,signals:a.length,wait:a.filter(r=>r.state==='WAIT').length,open:a.filter(r=>r.state==='OPEN').length,closed:c.length,wins,net:c.reduce((n,r)=>n+r.net,0),other:a.filter(r=>!active(r)&&r.state!=='CLOSED').length,...account(source)}})}
+ function stats(){return sources.map(source=>{const a=s.records.filter(r=>r.source===source),c=a.filter(r=>r.state==='CLOSED'),wins=c.filter(r=>r.net>0).length;return {source,signals:a.length,wait:a.filter(r=>r.state==='WAIT').length,open:a.filter(r=>r.state==='OPEN').length,closed:c.length,wins,net:c.reduce((n,r)=>n+r.net,0),other:a.filter(r=>!active(r)&&r.state!=='CLOSED').length,...account(source),net:c.reduce((n,r)=>n+r.net,0)}})}
  return {s,record,tick,expire,cancelSource,stats,configure,active};
 }
 export function forwardTestsR185(){
