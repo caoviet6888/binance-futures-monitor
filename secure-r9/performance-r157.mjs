@@ -33,8 +33,8 @@ export function performanceBrowserR157(calc,make,calibrate){
  const pct=v=>Number.isFinite(v)?v.toFixed(1)+'%':'—',num=v=>Number.isFinite(v)?v.toFixed(2):'—';
  function render(){
   const host=document.getElementById('autoTradeR1');if(!host)return;
-  if(!panel||!panel.isConnected){panel=document.createElement('details');panel.id='vietPerformanceR157';const title=document.createElement('summary');title.textContent='R160 DEV · HIỆU SUẤT / AI THÍCH ỨNG / KIỂM CHỨNG';const body=document.createElement('div');body.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 system-ui';panel.append(title,body);host.append(panel);panel.addEventListener('toggle',()=>{if(panel.open)render()})}
-  if(!panel.open||document.hidden)return;
+  if(!panel||!panel.isConnected){panel=document.createElement('details');panel.id='vietPerformanceR157';const title=document.createElement('summary');title.textContent='R160 DEV · HIỆU SUẤT / AI THÍCH ỨNG / KIỂM CHỨNG';const body=document.createElement('div');body.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 system-ui';panel.append(title,body);(host.querySelector('[data-trade-panel-r182]')||host).append(panel);panel.addEventListener('toggle',()=>{if(panel.open)render()})}
+  if(!panel.open||document.hidden||panel.closest('[hidden]'))return;
   const paper=window.autoTradeR1?.performanceR157?.(),p=calc(paper?.orders,paper?.totals,read('vietBrainStudyR145.v1'),[...(read('vietMainStudyR157.v1')||[]).map(x=>({...x,studyR157:'MAIN R157'})),...E.serialize().map(x=>({...x,studyR157:'MAIN R158+'}))]);
   const out=['PAPER · Lệnh đóng trên thiết bị này, PnL sau phí mô phỏng.','Mẫu lệnh chi tiết được giữ giới hạn 300 lệnh không hoạt động; số liệu theo khung chỉ trong mẫu còn lưu.','Drawdown PnL lệnh đóng (không phải drawdown equity): '+num(p.dd)+' USDT · '+p.closed+' lệnh đóng.'];
   for(const [k,v] of Object.entries(p.totals))out.push(k.toUpperCase()+' · tích lũy: '+(v.closed??0)+' đóng · '+num(v.net)+' USDT (gồm PnL đã thực hiện của lệnh mở nếu có)');
