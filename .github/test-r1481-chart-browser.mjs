@@ -7,6 +7,19 @@ await page.route('**/*',route=>{const u=new URL(route.request().url());if(u.orig
 try{
  await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});await page.waitForFunction(()=>typeof window.r148IndependentViewer?.open==='function'&&typeof window.bot07Charts==='function');
  await page.waitForFunction(()=>!!document.getElementById('bot07OpenDock'));
+ await page.waitForFunction(()=>typeof window.vietAuxResultsR173?.snapshot==='function'&&document.querySelector('[data-results-r171="boll"]'));
+ const dashboard=await page.evaluate(()=>['macd','ema','smartmacd','smartema','boll'].map(id=>window.vietAuxResultsR173.snapshot(id)));
+ assert.equal(dashboard.length,5);for(const s of dashboard){assert.equal(s.threshold,65);assert(Array.isArray(s.sides.long.frames));assert(Array.isArray(s.sides.short.frames));assert(Number.isFinite(s.telegram.waiting));}
+ await page.evaluate(()=>document.querySelector('[data-results-r171="boll"]>button').click());
+ await page.waitForFunction(()=>document.querySelector('[data-results-r171="boll"] [data-r173-lane="long"] summary')?.textContent.includes('LONG'));
+ assert(!await page.locator('[data-results-r171="boll"]').innerText().then(t=>t.includes('LỖI KẾT NỐI BẢNG')));
+ await page.locator('[data-results-r171="boll"] select').selectOption('75');await page.waitForFunction(()=>window.vietAuxResultsR173.snapshot('boll').threshold===75);assert.equal(await page.evaluate(()=>window.vietAuxResultsR173.snapshot('smartema').threshold),65);
+ await page.locator('[data-results-r171="boll"] select').selectOption('65');
+ // Test the actual lexical relay callback with a deliberately invalid key: must reach validation, not ReferenceError.
+ const relay=await page.evaluate(async()=>{const k=document.getElementById('vr234key'),old=k.value;k.value='';try{await window.vietAuxResultsR173.test('boll');return 'unexpected success'}catch(e){return String(e?.message||e)}finally{k.value=old}});
+ assert(!/not defined|find variable|initialization|unexpected success/i.test(relay),relay);assert(/key|relay|bận/i.test(relay),relay);
+ console.log('PASS R174 five actual dashboard snapshots, LONG/SHORT rendering, independent score control, relay callback scope');
+
  await page.evaluate(()=>document.getElementById('bot07OpenDock').click());
  await page.waitForFunction(()=>document.querySelectorAll('#master07entry .mc36pane').length===3);
  const old=await page.locator('#master07entry .mc36pane').first().elementHandle();const initial=await page.locator('#master07entry .mc36bar input[aria-label="Mã hợp đồng"]').evaluateAll(e=>e.map(x=>x.value));

@@ -42,7 +42,7 @@ export function auxSnapshotR173(id){
 export async function auxTestR173(id){
  if(!['smartmacd','smartema','boll'].includes(id))throw Error('BOT không hợp lệ');
  if(alertBusy||bot07RelayBusy18)throw Error('Relay đang bận');
- alertBusy=true;try{return await sendRelay('test:'+id+':'+Date.now()+':'+Math.random().toString(36).slice(2,8),'KIỂM TRA TELEGRAM R173 · '+id+' · không phải tín hiệu giao dịch')}finally{alertBusy=false}
+ alertBusy=true;try{return await sendRelay('test:'+id+':'+Date.now()+':'+Math.random().toString(36).slice(2,8),'KIỂM TRA TELEGRAM R174 · '+id+' · không phải tín hiệu giao dịch')}finally{alertBusy=false}
 }
 
 export function paintResultsR173(){
@@ -57,7 +57,7 @@ export function paintResultsR173(){
    const config=document.createElement('label');config.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0';config.textContent='Ngưỡng điểm AI';
    const select=document.createElement('select');select.style.cssText='min-width:90px;font-size:16px';for(let n=50;n<=90;n+=5){const o=document.createElement('option');o.value=String(n);o.textContent=n+'/100';select.append(o)}select.value=String(window.vietThresholdR173?.(id)??65);select.onchange=()=>{try{localStorage.setItem('vietAIThresholdR173:'+id,select.value)}catch{}paintResultsR173()};config.append(select);
    const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 system-ui';shell.append(config,pre);
-   if(['smartmacd','smartema','boll'].includes(id)){const btn=document.createElement('button');btn.type='button';btn.style.cssText='width:100%;min-height:44px';btn.textContent='TEST TELEGRAM BOT '+num;btn.onclick=async()=>{btn.disabled=true;try{if(!window.vietAuxResultsR173)throw Error('Chưa kết nối bộ quét');const ack=await window.vietAuxResultsR173.test(id);btn.textContent='ACK '+(ack.message_id??'OK')+' · TEST BOT '+num}catch(e){btn.textContent='LỖI: '+String(e?.message||e)}finally{btn.disabled=false}};shell.append(btn)}
+   if(['smartmacd','smartema','boll'].includes(id)){const btn=document.createElement('button');btn.type='button';btn.style.cssText='width:100%;min-height:44px';btn.textContent='TEST TELEGRAM BOT '+num;btn.onclick=async()=>{btn.disabled=true;try{if(!window.vietAuxResultsR173)throw Error('Chưa kết nối bộ quét');const ack=await window.vietAuxResultsR173.test(id);btn.textContent=(ack?.duplicate?'TRÙNG':ack?.message_id?'ACK '+ack.message_id:'Relay phản hồi OK')+' · TEST BOT '+num}catch(e){btn.textContent='LỖI: '+String(e?.message||e)}finally{btn.disabled=false}};shell.append(btn)}
    for(const side of ['long','short']){const d=document.createElement('details');d.open=true;d.dataset.r173Lane=side;const summary=document.createElement('summary');summary.style.color=side==='long'?'#4de1a7':'#ff858c';const p=document.createElement('pre');p.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto;font:12px/1.5 system-ui';d.append(summary,p);shell.append(d)}
    body.append(shell);
   }
