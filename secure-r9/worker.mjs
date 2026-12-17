@@ -199,6 +199,17 @@ export default {async fetch(req,env){
   if(req.method==='GET'&&(path==='/'||path==='/index.html'))return login();
   return json({ok:false,code:'APP_SESSION_REQUIRED',error:'Yêu cầu đăng nhập lại VIET ROBOT'},401);
  }
+ // R183: authenticated isolated offline BOT11 assets; no market/exchange/Telegram access.
+ if(['/bot11','/bot11/','/bot11/index.html','/bot11/ui.mjs','/bot11/replay-worker.mjs','/bot11/batch.mjs','/bot11/replay.mjs'].includes(path)){
+  if(!['GET','HEAD'].includes(req.method))return json({ok:false,error:'Method not allowed'},405);
+  if(path==='/bot11'||path==='/bot11/index.html')return res('',307,{'Location':'/bot11/'+url.search});
+  const asset=await env.ASSETS.fetch(req),headers=new Headers(asset.headers);
+  for(const [k,v] of Object.entries(base))headers.set(k,v);
+  headers.set('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; worker-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+  return new Response(asset.body,{status:asset.status,headers});
+ }
+ // R183 lab must not send production alerts, even if a copied browser setting is present.
+ if(/^\/relay(?:\/|07\/|09\/|10\/|brain\/|trade\/)/.test(path))return json({ok:false,error:'R183 LAB: Telegram disabled until separate configuration and review'},503);
  if(path==='/relay10/status'||path==='/relay10/alert'||path==='/relay10/test'){
   if(!postOK(req,url))return json({ok:false,error:'Forbidden'},403);
   if(await limited(req,env,'bot10-relay'))return json({ok:false,error:'BOT10 relay rate limit'},429);
