@@ -199,6 +199,23 @@ export default {async fetch(req,env){
   if(req.method==='GET'&&(path==='/'||path==='/index.html'))return login();
   return json({ok:false,code:'APP_SESSION_REQUIRED',error:'Yêu cầu đăng nhập lại VIET ROBOT'},401);
  }
+ // R184.1: public historical ZIP files, separate from exchange REST, authenticated.
+ if(path==='/bot11/archive'){
+  if(req.method!=='GET')return json({ok:false,error:'Method not allowed'},405);
+  const p=url.searchParams,symbol=p.get('symbol')||'',interval=p.get('interval')||'',kind=p.get('kind')||'',date=p.get('date')||'';
+  const frames=['1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d'];
+  if(!/^[A-Z0-9_]{2,30}USDT$/.test(symbol)||!frames.includes(interval)||!['daily','monthly'].includes(kind)||!(kind==='daily'?/^\d{4}-\d{2}-\d{2}$/:/^\d{4}-\d{2}$/).test(date)||!Number.isFinite(Date.parse(date))||date<'2019-01'||date>=new Date().toISOString().slice(0,kind==='daily'?10:7))return json({ok:false,error:'Archive query invalid'},400);
+  if(await limited(req,env,'bot11-archive'))return json({ok:false,error:'BOT11 giới hạn tải kho dữ liệu'},429,{'Retry-After':'60'});
+  const upstream='https://data.binance.vision/data/futures/um/'+kind+'/klines/'+symbol+'/'+interval+'/'+symbol+'-'+interval+'-'+date+'.zip';
+  try{
+   const r=await fetch(upstream,{method:'GET',redirect:'error',signal:AbortSignal.timeout(20000)});
+   if(r.status===404)return json({ok:false,error:'Tệp chưa có'},404);
+   if(!r.ok)return json({ok:false,error:'Kho Binance HTTP '+r.status},502);
+   const size=Number(r.headers.get('Content-Length'));if(size>16777216)return json({ok:false,error:'ZIP quá lớn'},502);
+   const body=await r.arrayBuffer();if(body.byteLength>16777216)return json({ok:false,error:'ZIP quá lớn'},502);
+   return res(body,200,{'Content-Type':'application/zip'});
+  }catch(e){return json({ok:false,error:'Kho Binance: '+(e?.name||'Error')+' · không tải được ZIP'},502)}
+ }
  // R184: authenticated, bounded read-only Binance public candles; no keys forwarded.
  if(path==='/bot11/history'){
   if(req.method!=='GET')return json({ok:false,error:'Method not allowed'},405);
@@ -212,10 +229,10 @@ export default {async fetch(req,env){
    if(!r.ok)return json({ok:false,error:'Binance HTTP '+r.status},r.status===429?429:502);
    const data=await r.json();if(!Array.isArray(data)||data.length>limit)return json({ok:false,error:'Binance response invalid'},502);
    return json(data);
-  }catch{return json({ok:false,error:'Không kết nối được nguồn nến Binance'},502)}
+  }catch(e){return json({ok:false,error:'Binance REST: '+(e?.name||'Error')+' · lỗi mạng hoặc chuyển hướng'},502)}
  }
  // R183: authenticated isolated offline BOT11 assets; no market/exchange/Telegram access.
- if(['/bot11','/bot11/','/bot11/index.html','/bot11/ui.mjs','/bot11/replay-worker.mjs','/bot11/batch.mjs','/bot11/replay.mjs','/bot11/history.mjs'].includes(path)){
+ if(['/bot11','/bot11/','/bot11/index.html','/bot11/ui.mjs','/bot11/replay-worker.mjs','/bot11/batch.mjs','/bot11/replay.mjs','/bot11/history.mjs','/bot11/archive.mjs'].includes(path)){
   if(!['GET','HEAD'].includes(req.method))return json({ok:false,error:'Method not allowed'},405);
   if(path==='/bot11'||path==='/bot11/index.html')return res('',307,{'Location':'/bot11/'+url.search});
   const asset=await env.ASSETS.fetch(req),headers=new Headers(asset.headers);
