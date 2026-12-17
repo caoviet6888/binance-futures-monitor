@@ -205,7 +205,7 @@ export default {async fetch(req,env){
   const p=url.searchParams,symbol=p.get('symbol')||'',interval=p.get('interval')||'',kind=p.get('kind')||'',date=p.get('date')||'';
   const frames=['1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d'];
   if(!/^[A-Z0-9_]{2,30}USDT$/.test(symbol)||!frames.includes(interval)||!['daily','monthly'].includes(kind)||!(kind==='daily'?/^\d{4}-\d{2}-\d{2}$/:/^\d{4}-\d{2}$/).test(date)||!Number.isFinite(Date.parse(date))||date<'2019-01'||date>=new Date().toISOString().slice(0,kind==='daily'?10:7))return json({ok:false,error:'Archive query invalid'},400);
-  if(await limited(req,env,'bot11-archive'))return json({ok:false,error:'BOT11 giới hạn tải kho dữ liệu'},429,{'Retry-After':'60'});
+  if(!env.HISTORY_LIMIT||!(await env.HISTORY_LIMIT.limit({key:rateKey(req,'bot11-archive')})).success)return json({ok:false,error:'BOT11 giới hạn tải kho dữ liệu'},429,{'Retry-After':'60'});
   const upstream='https://data.binance.vision/data/futures/um/'+kind+'/klines/'+symbol+'/'+interval+'/'+symbol+'-'+interval+'-'+date+'.zip';
   try{
    const r=await fetch(upstream,{method:'GET',redirect:'error',signal:AbortSignal.timeout(20000)});
@@ -222,7 +222,7 @@ export default {async fetch(req,env){
   const p=url.searchParams,symbol=p.get('symbol')||'',interval=p.get('interval')||'',start=Number(p.get('startTime')),end=Number(p.get('endTime')),limit=Number(p.get('limit'));
   const spans={'1m':60000,'3m':180000,'5m':300000,'15m':900000,'30m':1800000,'1h':3600000,'2h':7200000,'4h':14400000,'6h':21600000,'8h':28800000,'12h':43200000,'1d':86400000},span=Object.hasOwn(spans,interval)?spans[interval]:0;
   if(!/^[A-Z0-9_]{2,30}USDT$/.test(symbol)||!span||![start,end,limit].every(Number.isSafeInteger)||limit<1||limit>1000||start<0||start%span||end!==start+limit*span-1||end>=Date.now())return json({ok:false,error:'Invalid candle query'},400);
-  if(await limited(req,env,'bot11-history'))return json({ok:false,error:'BOT11 giới hạn tải; thử lại sau 60 giây'},429,{'Retry-After':'60'});
+  if(!env.HISTORY_LIMIT||!(await env.HISTORY_LIMIT.limit({key:rateKey(req,'bot11-history')})).success)return json({ok:false,error:'BOT11 giới hạn tải; thử lại sau 60 giây'},429,{'Retry-After':'60'});
   const upstream=new URL('https://fapi.binance.com/fapi/v1/klines');upstream.search=new URLSearchParams({symbol,interval,startTime:String(start),endTime:String(end),limit:String(limit)}).toString();
   try{
    const r=await fetch(upstream,{method:'GET',redirect:'error',signal:AbortSignal.timeout(15000)});
