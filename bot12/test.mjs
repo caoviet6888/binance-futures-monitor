@@ -86,3 +86,19 @@ assert(!DB.prepare('SELECT config FROM notify').first().config.includes('xxxxxxx
 assert.equal((await request('notify',{enable:false},true)).status,200)
 Date.now=realNow
 console.log('PASS V3')
+const brief=(body,user=false)=>request('brief',body,user)
+const stamp=Date.now(),slot=Math.floor(stamp/3600000)
+const msg={slot,observed:stamp,title:'test data',summary:'abc',assets:{BTCUSDT:'abc',ETHUSDT:'abc',SOLUSDT:'abc'},global:'abc',counter:'abc',watch:'abc',limits:'abc',discovery:'abc',events:[]}
+await DB.prepare('DELETE FROM scans').run()
+assert.equal((await brief(msg,true)).status,403)
+assert.equal((await brief(msg)).status,409)
+for(const k of Object.keys(msg.assets))await DB.prepare('INSERT INTO scans(sym,slot,stamp,price,score,weight,info) VALUES(?,?,?,?,?,?,?)').bind(k,slot,stamp,1,53,80,'{}').run()
+assert.equal((await brief({...msg,observed:stamp-3700000})).status,400)
+assert.equal((await brief({...msg,events:[{date:'2026-12-18',kind:'Báo chí',source:'abc',fact:'abc',impact:'abc',url:'javascript:alert(1)'}]})).status,400)
+assert.equal((await brief(msg)).status,200)
+await brief({...msg,title:'duplicate'})
+const items=(await (await brief()).json()).reports
+assert.equal(items.length,1)
+assert.equal(items[0].title,msg.title)
+assert.equal(items[0].scans.length,3)
+console.log('PASS V5')
