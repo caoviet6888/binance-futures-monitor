@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import app from './dist/server/index.js'
 const get=path=>app.fetch(new Request('http://local/'+path))
 assert.equal((await get('market?symbol=OTHER&interval=1h')).status,400)
-const js=(await (await get('')).text()).split('<script>')[1].split('</script>')[0]
+const js=(await (await get('')).text()).split('<script>').at(-1).split('</script>')[0]
 const {calc,classify}=new Function(js.split("$('pair').onchange")[0]+';return {calc,classify}')()
 const baseTime=Date.now()
 const rows=Array.from({length:80},(_,i)=>[0,0,0,0,1+i,0,baseTime-(79-i)*60000-5000])
