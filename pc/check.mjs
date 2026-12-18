@@ -1,0 +1,10 @@
+import {chromium} from 'playwright-core';
+const browser=await chromium.launch({channel:'chrome',args:['--no-sandbox']});
+const page=await browser.newPage({viewport:{width:1920,height:945}});
+page.on('pageerror',e=>console.log('PCLOG error',e.message.slice(0,90)));
+await page.route('**/*',r=>r.request().url()==='http://localhost/'?r.fulfill({path:'secure-r9/dist/index.html',contentType:'text/html'}):r.abort());
+await page.goto('http://localhost/');
+await page.waitForTimeout(2500);
+for(const sel of ['body','main','#vr1','[data-bot-r46="01"]','#autoTradeR1'])console.log('PCLOG',sel,await page.evaluate(s=>[...document.querySelector(s)?.children||[]].filter(e=>e.offsetWidth).map(e=>e.id||e.className||e.tagName).join(' '),sel));
+console.log('PCLOG',await page.evaluate(()=>[...document.querySelectorAll('[data-bot-r46]')].map(e=>[e.dataset.botR46,e.parentElement.id,e.parentElement.className,e.offsetWidth].join('/')).join(' ')));
+await browser.close();
