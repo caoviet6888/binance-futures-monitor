@@ -158,3 +158,32 @@ await new Promise(resolve=>setTimeout(resolve,10))
 assert.match(store6.grid6.textContent,/BTC.*✓.*✗.*ETH.*SOL/s)
 assert.match(store6.audit6.textContent,/100%/)
 console.log('PASS V6 render + stats')
+const step7=300000,now7=Date.now(),t7=Math.floor(now7/step7)*step7
+const candles7=Array.from({length:499},(_,i)=>[t7-(498-i)*step7,100+i/10])
+const pack7={at:now7,bars:Object.fromEntries(Object.keys(msg.assets).map(k=>[k,candles7]))}
+const event7=t7-60*step7+73000
+const eventObj={kind:'Báo chí',fact:'Bài thử',impact:'Đang theo dõi',source:'ABC',date:new Date(event7).toISOString().slice(0,10),url:'https://example.org/post',publishedAt:event7}
+DB.prepare('UPDATE briefs SET body=?').bind(JSON.stringify({...msg,events:[eventObj,{...eventObj,url:eventObj.url+'2',publishedAt:undefined},{...eventObj,url:eventObj.url+'3',publishedAt:event7+1800000}]})).run()
+assert.equal((await request('impact',pack7,true)).status,403)
+assert.equal((await request('impact',{...pack7,at:now7-720000})).status,400)
+assert.equal((await request('impact',{...pack7,bars:{}})).status,400)
+assert.equal((await (await request('impact',pack7)).json()).saved,true)
+assert.equal((await (await request('impact',pack7)).json()).saved,false)
+const resp7=await (await request('impact')).json()
+const first7=resp7.events[0]
+assert.equal(first7.after-first7.before,step7)
+assert.equal(first7.nearby,1)
+assert.equal(resp7.events[1].at,null)
+const btc7=first7.readings.BTCUSDT
+assert(Math.abs(btc7.post-100*(145.1/143.9-1))<1e-8)
+assert(btc7.normal>0&&btc7.multiple>0)
+assert.equal(first7.broad,'Cả ba mã cùng tăng')
+const exact7=await (await request('impact?at='+t7)).json()
+assert.equal(exact7.after,exact7.before)
+assert.equal(exact7.readings.BTCUSDT.short,null)
+assert.equal((await request('impact?at='+(now7+3600000))).status,400)
+const draw7=new Function(js.slice(js.indexOf('let reaction7='),js.indexOf('async function load7()'))+';reaction7=arguments[0];return draw7')(resp7)
+const root7=new Element6()
+draw7(root7,eventObj,(e,t,s)=>{const node=new Element6();node.textContent=s||'';e.append(node);return node})
+assert.match(root7.textContent,/Phản ứng giá.*BTC.*ETH.*SOL.*mức thường lệ/s)
+console.log('PASS V7 timing, stale, duplicate, unknown times, returns, overlap, rendering')
