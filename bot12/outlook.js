@@ -52,6 +52,9 @@ async function outlook(req,db){
  if(req.method==='GET'){
   const rows=(await db.prepare('SELECT * FROM outlook WHERE created>=? ORDER BY slot DESC LIMIT 721').bind(now-hour*720).all()).results
   const report=scoreOutlook(rows,now)
+  const scans=(await db.prepare('SELECT sym,slot,score FROM scans WHERE stamp>=?').bind(now-721*hour).all()).results
+  const briefs=(await db.prepare('SELECT slot FROM briefs ORDER BY slot DESC LIMIT 26').all()).results
+  report.review=review8(rows,scans,briefs,now)
   report.memory=(await db.prepare('SELECT o.slot,b.body FROM outlook o JOIN briefs b ON o.slot=b.slot ORDER BY o.slot DESC LIMIT 48').all()).results.map(({slot,body})=>{
    const b=JSON.parse(body)
    return {slot,title:b.title,events:b.events.map(x=>({fact:x.fact,url:x.url}))}
@@ -64,12 +67,15 @@ async function outlook(req,db){
  const brief=await db.prepare('SELECT slot,created FROM briefs WHERE slot=(SELECT MAX(slot) FROM scans)').first()
  if(!brief||brief.slot!==b.slot||now-brief.created>hour)return reply({error:'Cần bản tin mới nhất'},409)
  const scans=(await db.prepare('SELECT sym,info,stamp FROM scans WHERE slot=?').bind(b.slot).all()).results
+ const past=(await db.prepare('SELECT * FROM outlook WHERE created>=? AND slot<? ORDER BY slot DESC LIMIT 721').bind(now-720*hour,b.slot).all()).results
+ const weights=scoreOutlook(past,now).suggested
  const predictions={}
  for(const k of coins){
   const s=scans.find(x=>x.sym===k),p=b[k]
   if(!s||now-s.stamp>hour*1.6)return reply({},409)
   if(!Array.isArray(p?.d)||p.d.length!==4||!p.d.every(x=>[-1,0,1].includes(x))||typeof p.why!=='string'||p.why.trim().length<10||p.why.length>400)return reply({error:k},400)
-  predictions[k]={d:p.d,why:p.why,parts:JSON.parse(s.info).parts??[]}
+  const parts=JSON.parse(s.info).parts??[]
+  predictions[k]={d:p.d,why:p.why,parts,trial:trial8(parts,weights)}
  }
  const anchor=(Math.floor(now/60000)+2)*60000-1
  const saved=await db.prepare('INSERT OR IGNORE INTO outlook(slot,created,anchor,predictions) VALUES(?,?,?,?)').bind(b.slot,now,anchor,JSON.stringify(predictions)).run()
