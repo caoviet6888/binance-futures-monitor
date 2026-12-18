@@ -649,12 +649,23 @@ function mount06B(historyOf,quote,relayOK,relay){
  #vr249controls #viet06B input[type=checkbox]{display:inline-block!important;width:17px!important;height:17px!important;vertical-align:middle;accent-color:#40bd99}
  #viet06B .picks06{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;width:100%}
  #viet06B .picks06 label{white-space:nowrap;padding:3px;background:#233c4b;border-radius:4px}
+ #vr249controls #viet06B .groupbox06{display:block!important;width:100%;min-width:0}
+ #vr249controls #viet06B .groups06{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:6px 0}
+ #viet06B .groups06 label{display:flex;align-items:center;gap:4px;min-height:36px;padding:4px;border-radius:6px;background:#203747;overflow-wrap:anywhere}
+ #viet06B .groups06 input{flex-shrink:0}
+ #viet06B .groups06 label:has(:checked){background:#165243;color:#a4ffdd}
+ #viet06B .manual06{width:100%;box-sizing:border-box;font-size:16px;background:#102331;color:white}
+ #viet06B .manual06[hidden]{display:none!important}
  #viet06B .stats06b{white-space:pre-line}
  </style><div class="head06b"><div class="name06b">BOT 06B · BOLL SQUEEZE<span></span></div><button type="button">Bật 06B</button></div>
  <div class="status06b"></div>
  <details><summary>CÀI ĐẶT VÀ KẾT QUẢ · 06B</summary>
  <small>Quét độc lập · Binance USDⓈ-M · Chọn phạm vi rồi nhấn Lưu</small>
- <form><select class="scope06" style="max-width:100%;height:38px;background:#183748;color:white"><option value="all">Tất cả hợp đồng USDⓈ-M</option><option value="usdt">Vĩnh cửu USDT</option></select><div class="picks06" data-lane06="0">LONG</div><div class="picks06" data-lane06="1">SHORT</div><label>Volume ×<input type="number" min="1" max="20" step=".1" required></label>
+ <form><select class="scope06" style="max-width:100%;height:38px;background:#183748;color:white"><option value="all">Tất cả hợp đồng USDⓈ-M</option><option value="usdt">Vĩnh cửu USDT</option></select>
+ <details class="groupbox06"><summary class="summary06">NHÓM MÃ</summary>
+ <small>Chọn một hoặc nhiều nhóm. Mã trùng chỉ quét một lần. Các nhóm có sẵn dùng danh mục R182.2.</small>
+ <div class="groups06"></div><textarea class="manual06" placeholder="BTC, ETH, SOLUSDT" aria-label="Danh sách mã riêng 06B"></textarea></details>
+ <small class="groupReport06"></small><div class="picks06" data-lane06="0">LONG</div><div class="picks06" data-lane06="1">SHORT</div><label>Volume ×<input type="number" min="1" max="20" step=".1" required></label>
  <label>BBW thấp %<input type="number" min="1" max="50" required></label>
  <label>Điểm tối thiểu<input type="number" min="70" max="100" required></label>
  <button type="submit">Lưu</button></form>
@@ -681,6 +692,8 @@ function mount06B(historyOf,quote,relayOK,relay){
  function settings(){
   const lanes=options.map(e=>Array.from(e.querySelectorAll('input:checked'),x=>x.value));
   if(!lanes.flat().length){el('.health06').textContent='Hãy chọn ít nhất một khung';return false}
+  if(!draft.size||draft.has('list')&&!manual.value.trim()){report.textContent='Chọn nhóm và nhập mã nếu dùng danh sách riêng';return false}
+  state.groups=[...draft];state.manual=manual.value.trim();report.textContent='Đã lưu nhóm';
   state.scope=el('.scope06').value;state.lanes=lanes;state.cfg=inputs.map(x=>+x.value);save();return true;
  }
  el('form').onsubmit=e=>{e.preventDefault();if(settings())schedule()};
@@ -722,6 +735,71 @@ function mount06B(historyOf,quote,relayOK,relay){
   const delta=+b[7]>0&&+b[10]>=0&&+b[10]<=+b[7]?2*b[10]-b[7]:null;
   const score=70+(dr*side>0?10:0)+(dh*side>0?10:0)+(delta*side>0?10:0);
   if(score>=cfg[2])return {side,score,p,r,w:prior.w,v:b[5]/vol,delta};
+ }
+ const activeKeys=new Set(),draft=new Set(state.groups?.length?state.groups:['*']);
+ const groupHost=el('.groups06'),report=el('.groupReport06'),manual=el('.manual06');
+ manual.value=state.manual||'';
+ let signature='',names=new Map();
+ function describe(){
+  el('.summary06').textContent='NHÓM MÃ · '+[...draft].map(k=>names.get(k)||'Nhóm không còn lưu').join(' + ');
+  manual.hidden=!draft.has('list');
+ }
+ function drawGroups(){
+  const options=[['*','Tất cả trong phạm vi'],...availableGroups274().filter(([k])=>k!=='all')];
+  const sig=JSON.stringify(options);if(signature===sig)return;
+  signature=sig;names=new Map(options);
+  for(const k of draft)if(!names.has(k))names.set(k,'Nhóm không còn lưu');
+  groupHost.replaceChildren();
+  const checks=new Map();
+  for(const [k,title] of names){
+   const label=document.createElement('label'),input=document.createElement('input');
+   input.type='checkbox';input.value=k;input.checked=draft.has(k);checks.set(k,input);
+   input.onchange=()=>{
+    if(input.checked){if(k==='*')draft.clear();else draft.delete('*');draft.add(k)}
+    else draft.delete(k);
+    for(const [key,c] of checks)c.checked=draft.has(key);
+    describe();report.textContent='Nhấn Lưu để áp dụng nhóm mới';
+   };
+   label.append(input,title);groupHost.append(label);
+  }
+  describe();
+ }
+ drawGroups();setInterval(drawGroups,3000);
+ async function resolve06(k){
+  if(k==='list')return state.manual.toUpperCase().split(/[\s,;]+/).filter(Boolean);
+  if(k==='btceth')return ['BTC','ETH'];
+  if(k.startsWith('custom272:')){
+   const rec=customGroups272.find(r=>customKey272(r.id)===k);
+   if(!rec)throw Error('nhóm đã xóa');
+   return rec.syms;
+  }
+  if(k==='micro'){
+   if(micro280.list?.length)return micro280.list.map(x=>x.sym);
+   const data=await window.vrMicroCatalog280(true);
+   return data.eligible.slice().sort((a,b)=>b.vol-a.vol).slice(0,30).map(x=>x.sym);
+  }
+  const [scope,sector='']=k.split(':');
+  return window.vrResolve225(scope,sector,'',25);
+ }
+ async function filter06(rows,g){
+  const keys=state.groups||['*'];
+  if(keys.includes('*'))return rows;
+  for(let i=0;i<100&&g===gen&&(!ready277||typeof window.vrResolve225!=='function');i++)await new Promise(r=>setTimeout(r,100));
+  if(g!==gen)return [];
+  drawGroups();
+  const allowed=new Set(),notes=[];
+  for(const k of keys){
+   if(g!==gen)return [];
+   const title=names.get(k)||k;
+   try{
+    const codes=new Set(await deadlineR495(()=>resolve06(k),12000));
+    const matches=rows.filter(x=>codes.has(x.symbol)||((k==='list'||k==='btceth')&&codes.has(x.baseAsset)));
+    for(const x of matches)allowed.add(x.symbol);
+    notes.push(title+' '+matches.length);
+   }catch(e){notes.push(title+' · lỗi '+e.message)}
+  }
+  if(g===gen)report.textContent=notes.join(' | ')+(allowed.size?'':' · Không có mã phù hợp, kiểm tra nhóm hoặc nguồn dữ liệu');
+  return rows.filter(x=>allowed.has(x.symbol));
  }
  const frames=['1m','3m','5m','15m','30m','1h','4h'],cx=['1m','15m','1h','4h'];
  const ms=tf=>parseInt(tf)*(tf.endsWith('h')?3600000:60000);
@@ -776,6 +854,7 @@ function mount06B(historyOf,quote,relayOK,relay){
   live.set(k,s);
   const [sym,tf]=k.split(' '),span=ms(tf);
   if(!prices.has(sym)||prices.get(sym).at<s.at)prices.set(sym,{p:+b[4],at:s.at});
+  if(!activeKeys.has(k))return;
   let a=bars.get(k);
   if(!a){
    const native=historyOf(k);
@@ -809,22 +888,29 @@ function mount06B(historyOf,quote,relayOK,relay){
  function stopScan(){
   gen++;clearInterval(pump);clearTimeout(refresh);
   for(const ws of sockets)ws.close();sockets.clear();
-  live.clear();prices.clear();pending.clear();tasks.length=extra.length=0;wanted.clear();total=universe=ready=0;
+  live.clear();prices.clear();pending.clear();tasks.length=extra.length=0;wanted.clear();activeKeys.clear();total=universe=ready=0;
  }
  async function startScan(){
   stopScan();const g=gen;problem='Đang tải danh sách';sent.clear();
+  for(const x of state.log)if(x.result===undefined)wanted.add(x.k);
+  const tracking=[...wanted];
+  for(let i=0;i<tracking.length;i+=100)connect(tracking.slice(i,i+100),g);
   try{
    if(blocked>Date.now())throw Error('Tạm nghỉ API');
    const data=await rest('exchangeInfo',g);if(g!==gen)return;
    infos=data.symbols.filter(x=>x.status==='TRADING'&&(state.scope!=='usdt'||x.quoteAsset==='USDT'&&x.contractType?.startsWith('PERPETUAL')));
    if(!infos.length)throw Error('Danh sách trống');
+   report.textContent='Đang lọc nhóm…';
+   const filtered=await filter06(infos,g);if(g!==gen)return;
+   infos=filtered;
+   if((state.groups||['*']).includes('*'))report.textContent='Tất cả trong phạm vi · '+infos.length+' mã';
    universe=infos.length;problem='';
    const selected=[...new Set(state.lanes.flat())];
-   for(const x of state.log)if(x.result===undefined)wanted.add(x.k);
-   for(const x of infos)for(const tf of selected)wanted.add(x.symbol+' '+tf);
-   const keys=[...wanted];total=keys.length;
+   for(const x of infos)for(const tf of selected){const k=x.symbol+' '+tf;activeKeys.add(k)}
+   for(const x of state.log)if(x.notify==='wait'&&!activeKeys.has(x.k))delete x.notify;
+   const keys=[...activeKeys].filter(k=>!wanted.has(k));total=activeKeys.size;for(const k of keys)wanted.add(k);
    for(const k of bars.keys())if(!wanted.has(k))bars.delete(k);
-   for(const k of keys){
+   for(const k of activeKeys){
     const [sym,tf]=k.split(' '),native=historyOf(k),a=bars.get(k);
     if(a&&Date.now()-a.at(-1)[6]<=ms(tf))continue;
     if(native&&Date.now()-native.at(-1)[6]<=ms(tf)&&clean(native,ms(tf)))bars.set(k,native.slice(-180));
@@ -849,7 +935,7 @@ function mount06B(historyOf,quote,relayOK,relay){
     }catch(e){if(g===gen){problem='Lỗi tải nến '+e.message;cool.set(k,Date.now()+30000)}}
     finally{inFlight--;if(!job&&g===gen)pending.delete(k)}
    },320);
-   refresh=setTimeout(startScan,1800000);
+   refresh=setTimeout(startScan,universe?1800000:60000);
   }catch(e){if(g===gen){problem=e.message+' · thử lại sau';refresh=setTimeout(startScan,Math.max(30000,blocked-Date.now()))}}
  }
  function contextualize(x){
@@ -910,7 +996,7 @@ function mount06B(historyOf,quote,relayOK,relay){
  function notify06(now){
   if(!state.tg||tgBusy||!relayOK()||now<tgAfter)return;
   for(const x of state.log)if(x.notify==='wait'&&now-x.at>=60000){x.notify='expired';tgMsg='quá hạn '+x.sym}
-  const x=state.log.find(y=>y.notify==='wait'&&now-y.at<60000&&(now-y.at>=10000||y.mtf.every(v=>v!==null)));
+  const x=state.log.find(y=>activeKeys.has(y.k)&&y.notify==='wait'&&now-y.at<60000&&(now-y.at>=10000||y.mtf.every(v=>v!==null)));
   if(!x)return;
   tgBusy=true;tgAfter=now+5000;x.notify='sending';save();
   const msg='BOT 06B · '+x.k+' '+(x.side>0?'LONG':'SHORT')+' · '+x.score+'/100\nEntry '+fmt(x.p)+' · '+plan(x)+'\n'+explain(x)+'\nLIVE · mô phỏng';
@@ -951,7 +1037,7 @@ function mount06B(historyOf,quote,relayOK,relay){
    busy.add(x.k);
   }
   ready=0;
-  for(const k of wanted){
+  for(const k of activeKeys){
    const a=bars.get(k),s=live.get(k),[sym,tf]=k.split(' '),span=ms(tf);
    if(!a||now-a.at(-1)[6]>span+5000){enqueue(k);continue}
    ready++;
