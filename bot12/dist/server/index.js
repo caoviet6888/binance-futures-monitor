@@ -87,8 +87,149 @@ function otherPath(t,s){
  if(t==='trades')return api+'aggTrades?symbol='+s+'&limit=1000'
  if(t==='positions'||t==='history')return 'https://fapi.binance.com/futures/data/'+(t==='positions'?'topLongShortPositionRatio':'openInterestHist')+'?symbol='+s+'&period=5m&limit=13'
 }
-export default {async fetch(req){
+const times=['1m','5m','15m','1h','4h','1d','1w'],labels=['M1','M5','M15','H1','H4','D1','W1'],ms=[1,5,15,60,240,1440,10080].map(x=>60000*x)
+function calc(bars,i){
+ if(!Array.isArray(bars))return null
+ const rows=bars.filter(r=>Array.isArray(r)&&+r[6]<Date.now()),prices=rows.map(r=>+r[4]),time=+rows.at(-1)?.[6]
+ if(prices.length<40||Date.now()-time>ms[i]+90000||prices.some((p,j)=>!Number.isFinite(p)||p<=0||j>0&&+rows[j][6]-rows[j-1][6]!==ms[i]))return null
+ const ema=n=>prices.reduce((e,p)=>e+(p-e)*2/(n+1)),f=ema(9),s=ema(20),last=prices.at(-1)
+ return {prices,time,f,s,last,dir:last>f&&f>s?1:last<f&&f<s?-1:0}
+}
+const clip=x=>Math.max(-1,Math.min(1,x)),finite=Number.isFinite,sign=x=>(x>0?'+':'')+x.toFixed(2),pctVal=x=>sign(x)+'%',cash=x=>fmt(Math.round(x))+' USDT'
+const avg=a=>a.length?a.reduce((a,b)=>a+b,0)/a.length:null
+function delta(rows,sym,key){
+ if(!Array.isArray(rows)||rows.length!==13||rows.some((x,i)=>!x||x.symbol!==sym||!finite(+x[key])||+x[key]<=0||!finite(+x.timestamp)||i>0&&x.timestamp-rows[i-1].timestamp!==300000)||Math.abs(Date.now()-rows[12].timestamp)>900000)return null
+ const last=+rows[12][key]
+ return {last,diff:100*(last/rows[0][key]-1)}
+}
+function largeTrades(rows,sym){
+ if(!Array.isArray(rows)||rows.length<100)return null
+ const cut={BTCUSDT:100000,ETHUSDT:50000,SOLUSDT:25000}[sym]
+ let buy=0,sell=0,count=0
+ for(const x of rows){
+ const usd=x?.p*x?.q
+ if(!(usd>0&&finite(usd)&&finite(+x.T)&&typeof x.m==='boolean'))return null
+ if(usd>=cut){count++;if(x.m)sell+=usd;else buy+=usd}
+ }
+ const last=rows.at(-1).T,seconds=Math.round((last-rows[0].T)/1000)
+ if(seconds<0||seconds>3600||Math.abs(Date.now()-last)>180000)return null
+ return {count,buy,sell,cut,seconds,total:rows.length,value:count>=3?(buy-sell)/(buy+sell):null}
+}
+function evaluate(parts){
+ const valid=parts.filter(p=>finite(p.v)),weight=valid.reduce((a,b)=>a+b.w,0)
+ const score=weight>=60&&valid.some(p=>p.key==='t')&&new Set(valid.map(p=>p.key)).size>=3?
+ Math.round(50+50*valid.reduce((a,b)=>a+b.w*clip(b.v),0)/weight):null
+ return {weight,score}
+}
+const tags={BTC:/\b(bitcoin|btc)\b/i,ETH:/\b(ethereum|eth|ether)\b/i,SOL:/\b(sol|solana)\b/i,'Vĩ mô':/\b(fed|cpi|rates?|inflation|fomc|treasury|jobs|pce|federal reserve)\b/i,ETF:/\betfs?\b/i,'Rủi ro':/\b(hack\w*|exploit\w*|stolen|liquidations?|fraud|outage|bankrupt\w*|scams?)\b/i}
+function classify(x){
+ const h=x.title,subjects=Object.keys(tags).filter(k=>tags[k].test(h)||k==='Vĩ mô'&&x.source==='Fed')
+ const pos=/\b(gains?|surges?|soars?|rall(y|ies)|rises?|inflows?|approved|approval|jumps?|rebounds?|climbs?|bullish)\b/i.test(h)
+ const neg=tags['Rủi ro'].test(h)||/\b(drops?|dips?|crash\w*|falls?|plunges?|declines?|outflows?|losses|bearish|rejected|ban|slumps?)\b/i.test(h)
+ return {...x,subjects,dir:pos===neg||/\b(not|no|never|denies)\b|\?/i.test(h)?0:pos?1:-1}
+}
+
+const coins=['BTCUSDT','ETHUSDT','SOLUSDT'],hour=3600000
+const reply=(obj,status=200)=>Response.json(obj,{status,headers:{'cache-control':'no-store'}})
+function signal(sym,x,n,c,stamp){
+ const bars=x.bars.map(arr=>arr.map(([p,t])=>[0,0,0,0,p,0,t]))
+ const frames=times.map((_,i)=>calc(bars[i].filter(r=>r[6]<stamp).slice(-99),i))
+ if(!frames[0])return null
+ const good=frames.filter(Boolean),trend=good.length>=5?avg(good.map(f=>f.dir)):null
+ const signed=n.items.filter(y=>y.at<=stamp&&stamp-y.at<=86400000).map(classify).filter(y=>y.dir&&(y.subjects.includes(sym.slice(0,-4))||!y.subjects.some(t=>['BTC','ETH','SOL'].includes(t))))
+ const nv=signed.length>=3?signed.reduce((s,y)=>s+y.dir,0)/(signed.length+2):null
+ const signals=[]
+ for(const [k,m] of Object.entries({SP500:1,USD:-2,CPI:-2,FED:-4})){
+ const z=c[k];if(!z||z.prev===null)continue
+ const diff=k==='FED'||k==='CPI'?z.val-z.prev:100*(z.val/z.prev-1)
+ if(finite(diff))signals.push(clip(m*diff))}
+ const macro=signals.length>=2?avg(signals):null
+ const whale=largeTrades(x.trades,sym)?.value??null,oi=delta(x.oi,sym,'sumOpenInterest')
+ const m5=frames[1]?.prices,f=x.funding
+ const fr=f?.symbol===sym&&Math.abs(stamp-f.time)<180000&&f.lastFundingRate!=null?100*f.lastFundingRate:null
+ const px=m5?100*(m5.at(-1)/m5.at(-13)-1):null
+ const deriv=oi&&finite(px)&&finite(fr)?clip(.65*clip(px)*clip(Math.max(0,oi.diff)/1.5)-.35*clip(fr/.05)):null
+ const feel=finite(c.FNG?.val)?clip((c.FNG.val-50)/50):null
+ const parts=[{key:'t',w:25,v:trend},{key:'n',w:25,v:nv},{key:'w',w:20,v:whale},{key:'m',w:15,v:macro},{key:'f',w:10,v:deriv},{key:'f',w:5,v:feel}]
+ const result=evaluate(parts)
+ return {...result,sym,price:frames[0].last,stamp,info:JSON.stringify({votes:frames.map(f=>f?.dir??null),parts:parts.map(x=>x.v),news:signed.length,ref:frames[0].time})}
+}
+const enc=new TextEncoder()
+async function crypt(key,input,open=false){
+ const k=await crypto.subtle.importKey('raw',new Uint8Array(key.match(/../g).map(x=>parseInt(x,16))),'AES-GCM',false,['encrypt','decrypt'])
+ if(open){const raw=Uint8Array.from(atob(input),x=>x.charCodeAt(0));return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},k,raw.slice(12))))}
+ const iv=crypto.getRandomValues(new Uint8Array(12))
+ const bytes=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,enc.encode(JSON.stringify(input)))
+ return btoa(String.fromCharCode(...iv,...new Uint8Array(bytes)))
+}
+async function deliver(cfg,text){
+ try{const r=await fetch('https://api.telegram.org/bot'+cfg.token+'/sendMessage',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:cfg.chat,text}),signal:AbortSignal.timeout(7500)})
+ return r.ok&&(await r.json()).ok===true}catch{return false}
+}
+async function botApi(req,env,p){
+ const db=env?.DB
+ if(!db)return reply({error:'Kho lịch sử chưa kết nối'},503)
+ const readConfig=()=>db.prepare('SELECT config FROM notify WHERE id=1').first()
+ if(p==='/history'&&req.method==='GET'){
+ const rows=(await db.prepare('SELECT * FROM scans WHERE stamp>=? ORDER BY stamp DESC,sym').bind(Date.now()-30*24*hour).all()).results
+ return reply({rows,enabled:!!await readConfig()})}
+ if(req.method!=='POST'||req.headers.get('X-Bot12')!=='scan'||(req.headers.get('origin')&&new URL(req.url).host!==new URL(req.headers.get('origin')).host))return reply({error:'Không được phép'},403)
+ if(p==='/notify'){
+ if(!req.headers.get('oai-authenticated-user-id'))return reply({error:'Cần đăng nhập'},403)
+ const {token,chat,enable}=await req.json()
+ if(enable===false){await db.prepare('DELETE FROM notify WHERE id=1').run();return reply({enabled:false})}
+ if(enable!==true||!env.BOT12_VAULT||typeof token!=='string'||typeof chat!=='string'||!/^\d{5,15}:[\w-]{25,80}$/.test(token)||!/^(-?\d{5,20}|@[A-Za-z0-9_]{5,32})$/.test(chat))return reply({error:'Kiểm tra Bot Token và Chat ID.'},400)
+ const config=await crypt(env.BOT12_VAULT,{token,chat})
+ if(!await deliver({token,chat},'BOT 12 · Đã kết nối kênh cảnh báo xu hướng.'))return reply({error:'Không gửi được tin thử. Kiểm tra quyền bot và Chat ID.'},400)
+ await db.prepare('INSERT OR REPLACE INTO notify(id,config) VALUES(1,?)').bind(config).run()
+ return reply({enabled:true})
+ }
+ if(p!=='/record'||req.headers.get('oai-authenticated-user-id'))return reply({error:'Chỉ dành cho tác vụ nền'},403)
+ const body=await req.json()
+ if(!finite(body.at)||Math.abs(Date.now()-body.at)>120000||!body.data)return reply({error:'Dữ liệu cũ hoặc thiếu'},400)
+ const [n,c]=await Promise.all([news(),context()])
+ const stamp=Date.now(),slot=Math.floor(stamp/hour),saved=[],invalid=[],changes=[]
+ for(const sym of coins){
+ const x=body.data[sym];let a
+ try{a=signal(sym,x,n,c,stamp)}catch{}
+ if(!a){invalid.push(sym);continue}
+ const old=(await db.prepare('SELECT slot,stamp FROM scans WHERE sym=? AND after_price IS NULL AND stamp BETWEEN ? AND ?').bind(sym,stamp-8*hour,stamp-hour).all()).results
+ for(const row of old){
+ const close=Math.ceil((row.stamp+hour+1)/60000)*60000-1
+ const b=x.bars[0].find(y=>y[1]===close&&close<=stamp)
+ if(b&&finite(b[0])&&b[0]>0)changes.push(db.prepare('UPDATE scans SET after_price=? WHERE sym=? AND slot=? AND after_price IS NULL').bind(b[0],sym,row.slot))}
+ changes.push(db.prepare('INSERT OR IGNORE INTO scans(sym,slot,stamp,price,score,weight,info) VALUES(?,?,?,?,?,?,?)').bind(sym,slot,stamp,a.price,a.score,a.weight,a.info))
+ saved.push(a)
+ }
+ if(!saved.length)return reply({invalid},422)
+ changes.push(db.prepare('DELETE FROM scans WHERE stamp<?').bind(stamp-31*24*hour))
+ await db.batch(changes)
+ const cfg=await readConfig(),sent=[]
+ if(cfg){
+ const alerts=[]
+ for(const a of saved){
+ const dir=v=>v===null?0:v>=60?1:v<=40?-1:0
+ if(!dir(a.score))continue
+ const old=await db.prepare('SELECT score FROM scans WHERE sym=? AND slot<? ORDER BY slot DESC LIMIT 1').bind(a.sym,slot).first()
+ if(old&&dir(old.score)===dir(a.score))continue
+ const claim=await db.prepare("UPDATE scans SET alert='reserved' WHERE sym=? AND slot=? AND stamp=? AND alert=''").bind(a.sym,slot,stamp).run()
+ if(claim.meta.changes)alerts.push(a)}
+ if(alerts.length){
+ let ok=false
+ try{ok=await deliver(await crypt(env.BOT12_VAULT,cfg.config,true),'BOT 12 · Xu hướng mới\n'+alerts.map(a=>a.sym+' · '+(a.score>=60?'Thiên tăng':'Thiên giảm')+' · '+a.score+'/100 · giá '+a.price).join('\n')+'\nChỉ theo dõi, không đặt lệnh.')}catch{}
+ await db.batch(alerts.map(a=>db.prepare('UPDATE scans SET alert=? WHERE sym=? AND slot=?').bind(ok?'sent':'failed',a.sym,slot)))
+ if(ok)sent.push(...alerts.map(x=>x.sym))
+ }}
+ const stored=await db.prepare('SELECT sym,slot,stamp,price,score,weight FROM scans WHERE slot=? ORDER BY sym').bind(slot).all()
+ return reply({slot,rows:stored.results,invalid,sent})
+}
+
+const runner="// Public data only. Write one batch to stdout. No account access.\nconst base='https://fapi.binance.com/',symbols=['BTCUSDT','ETHUSDT','SOLUSDT']\nconst frames=['1m','5m','15m','1h','4h','1d','1w']\nasync function read(p){\n for(let i=0;i<2;i++){\n  try{const r=await fetch(base+p,{signal:AbortSignal.timeout(11000),redirect:'error'})\n   if(r.ok)return await r.json()\n   if(r.status<500)return null\n  }catch{}\n }\n return null\n}\nconst data={}\nfor(const symbol of symbols){\n const [trades,oi,funding,...bars]=await Promise.all([\n  'fapi/v1/aggTrades?symbol='+symbol+'&limit=1000',\n  'futures/data/openInterestHist?symbol='+symbol+'&period=5m&limit=13',\n  'fapi/v1/premiumIndex?symbol='+symbol,...frames.map((tf,i)=>'fapi/v1/klines?symbol='+symbol+'&interval='+tf+'&limit='+(i?100:500))].map(read))\n data[symbol]={trades:Array.isArray(trades)?trades.map(({p,q,m,T})=>({p,q,m,T})):[],oi,funding,bars:bars.map(list=>Array.isArray(list)?list.map(r=>[+r[4],r[6]]):[])}\n}\nconsole.log(JSON.stringify({at:Date.now(),data}))\n"
+export default {async fetch(req,env){
  const u=new URL(req.url),p=u.pathname
+ if(p==='/collect.mjs')return new Response(runner,{headers:{'Content-Type':'text/plain'}})
+ if(['/history','/record','/notify'].includes(p)){
+ try{return await botApi(req,env,p)}catch{return reply({error:'Lỗi xử lý dữ liệu BOT 12'},500)}}
  if(req.method!=='GET')return new Response(null,{status:405})
  if(p==='/context')return Response.json(await context())
  if(p==='/news')return Response.json(await news(),{headers:{'Cache-Control':'private,max-age=60'}})
@@ -107,8 +248,8 @@ const page=String.raw`<!doctype html><html lang="vi"><meta charset="utf-8"><meta
 *{box-sizing:border-box}body{margin:auto;max-width:1200px;background:#0b121b;color:#edf2f8;font:16px/1.5 system-ui;padding:20px}header,.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}header{border-bottom:1px solid #293440;padding-bottom:16px}b,.up{color:#5be0bb}.down{color:#ff8a83}.mute,small,summary{color:#a5b5c7;font-size:14px}header strong{letter-spacing:1px}button,select{color:#edf2f8;background:#172431;border:1px solid #344659;border-radius:9px;font:inherit;padding:9px 12px;cursor:pointer}button:hover,select:hover{border-color:#5be0bb}h1{font-size:clamp(24px,4vw,36px);margin:22px 0 4px}h2{font-size:18px;margin:0}p{margin:7px 0}main{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0;align-items:start}section,details{border:1px solid #263443;background:#111c28;border-radius:16px;padding:18px;margin-bottom:14px;min-width:0}summary{cursor:pointer}#trend{font-size:28px;font-weight:700}#chart{width:100%;height:124px;display:block;margin:10px 0}#frames{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:14px 0}.cell{border:1px solid #2f4051;text-align:left;padding:9px;min-width:0}.cell[aria-pressed=true]{border-color:#57d4bc;background:#183936}.cell span{display:block;font-size:15px;font-weight:600}#meter{height:9px;border-radius:6px;margin:12px 0;background:#344659}a{display:block;color:inherit;text-decoration:none;font-weight:550;margin-top:5px;overflow-wrap:anywhere}a:hover{text-decoration:underline;color:#82e6d4}article{border-top:1px solid #283746;padding:14px 0}#items{max-height:760px;overflow:auto}#filters{margin:12px 0}#filters select{max-width:100%;font-size:14px}.yellow{color:#f4c26c}.chip{color:#72d7ff;font-size:14px}#brief{border-left:3px solid #64d2bc;padding-left:12px;margin:15px 0}#sources{margin:10px 0;display:block}#quote{font-size:20px;font-weight:bold}#refresh{background:#65dfbc;color:#0c2120;font-weight:650}button:disabled{opacity:.55}details{font-size:15px} @media(max-width:800px){main{grid-template-columns:1fr;gap:0}body{padding:12px}section{padding:13px}.cell{padding:6px}#items{max-height:none}header,.row,nav{gap:7px}small{font-size:13px}}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid section{margin:0;display:flex;flex-direction:column}.tools{margin:14px 0;justify-content:flex-start}.tools button{margin-left:auto}.chief{background:linear-gradient(115deg,#143337,#121f2d);border-color:#2e5857}.chief h2 small{margin-left:10px}#result,#score{font-size:clamp(22px,4vw,32px);font-weight:750;margin:10px 0 2px}#scale{height:6px;border-radius:6px;background:linear-gradient(90deg,#f98483,#647182,#56dfbf);margin:10px 0;position:relative}#scale i{position:absolute;top:-5px;width:5px;height:16px;background:white;display:none;border-radius:3px}h3{font-size:19px;margin:10px 0}.stat{padding:7px 0;border-bottom:1px solid #ffffff12;display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:15px}.stat:last-child{border:0}.stat strong{margin-left:auto}.grid small{margin-top:6px}#related{align-self:flex-start;margin-top:auto}#nDetail{margin-bottom:12px}#nDetail a{font-weight:450;font-size:15px}#challenge{font-weight:550}#trendPanel,#stories{scroll-margin-top:12px}.grid h2,#trendPanel h2,.chief h2{letter-spacing:.6px;color:#7ee1d5}.grid .row small{margin:0}.grid .row{gap:5px}#brief{margin:8px 0 0}#clock{font-variant-numeric:tabular-nums}
 @media(max-width:800px){.grid{grid-template-columns:1fr;gap:12px}.tools button{font-size:14px}.tools{gap:8px}.stat{font-size:14px}.chief h2 small{display:block;margin-left:0}#quote{font-size:16px}#result{font-size:22px}}
-</style>
-<header><strong>VIET MONITOR <b>PRO</b></strong><nav><small>BOT 12 / FREE · V2</small><button id="refresh">Cập nhật</button></nav></header>
+input:not([type=checkbox]){color:white;background:#0d1622;border:1px solid #365369;padding:12px;border-radius:9px;font-size:16px;max-width:100%;flex:1;min-width:160px}#tableLog{max-height:260px;overflow:auto}#totals{color:#78dfcc}#archive{margin-top:12px}</style>
+<header><strong>VIET MONITOR <b>PRO</b></strong><nav><small>BOT 12 / FREE · V3</small><button id="refresh">Cập nhật</button></nav></header>
 <div class="row"><h1>Thị trường & tin tức</h1><small id="clock">Đang đồng bộ…</small></div>
 
 <nav><a href="#stories" class="chip">Đến bảng tin ↓</a><label><input id="auto" type="checkbox" checked> Tự cập nhật khi mở trang</label></nav>
@@ -117,6 +258,14 @@ const page=String.raw`<!doctype html><html lang="vi"><meta charset="utf-8"><meta
 <div class="row"><div id="result">Đang phân tích…</div><strong id="score">—</strong></div>
 <div id="scale"><i></i></div><div class="row mute"><span>Giảm</span><span>50 · Cân bằng</span><span>Tăng</span></div>
 <p id="challenge"></p><div id="brief" class="mute" aria-live="polite"></div></section>
+<details id="archive" open><summary style="color:#72e6d1;font-weight:bold;font-size:17px">Quét nền · Kiểm chứng sau 60 phút</summary>
+<div class="row" style="margin-top:12px"><small id="lastScan">Đang kiểm tra lịch sử…</small><button id="reloadLog">Đọc lại</button></div>
+<div id="totals" class="stat"></div><div id="tableLog"></div>
+<small>30 ngày gần nhất · Mỗi mã tối đa một bản ghi mỗi giờ. Giá tham chiếu là giá đóng M1 gần nhất lúc quét. Đối chiếu với nến M1 đầu tiên đóng từ phút thứ 60. Chỉ tính dự báo có hướng và có giá đối chiếu, giá đứng yên tính riêng. Kết quả không phải lợi nhuận giao dịch.</small></details>
+<details><summary id="tgLabel">Telegram riêng · Chưa kiểm tra</summary>
+<p>Chỉ gửi khi xuất hiện hướng tăng hoặc giảm mới trong lần quét nền. Không gửi lệnh giao dịch. Cấu hình được mã hóa trên máy chủ.</p>
+<div class="row"><input type="password" id="token" autocomplete="off" placeholder="Bot Token riêng" aria-label="Bot Token riêng"><input id="chat" autocomplete="off" placeholder="Chat ID" aria-label="Chat ID"></div>
+<p><button id="enable">Gửi thử và bật cảnh báo</button> <button id="disable">Tắt và xóa cấu hình</button></p><small id="tgMsg" role="status"></small></details>
 <div class="grid">
 <section><div class="row"><h2>01 · NEWS</h2><small id="nScore">25%</small></div><h3 id="nTitle">Tin tức 24 giờ</h3><div id="nDetail"></div><button id="related">Lọc tin theo mã ↓</button></section>
 <section><div class="row"><h2>02 · MACRO</h2><small id="mScore">15%</small></div><h3 id="mTitle">Bối cảnh vĩ mô</h3><div id="macro"></div><small>Fed New York · FRED · Binance. USD diện rộng, PAXG đại diện cho vàng. Ngày theo nguồn.</small></section>
@@ -344,14 +493,47 @@ async function loadNews(){
  }catch{if(id!==storyId)return;newsOK=false;newsAt=Date.now();posts=[];tone='Thiếu dữ liệu tin tức';put('stamp','Lỗi tải tin');put('sources','');put('mood','')}
  pendingNews=false;display();brief()
 }
-function refresh(){market();loadNews();loadContext()}
-$('pair').onchange=()=>{if(['BTC','ETH','SOL'].includes($('topic').value)){$('topic').value=$('pair').value.slice(0,-4);$('topic').onchange()}frames=[];flow={};draw();summary='';brief();for(const k of ['quote','trend','vote','oi','fund'])put(k,'—');market()}
+let records=[]
+function historyView(){
+ const sym=$('pair').value,all=records.filter(x=>x.sym===sym),box=$('tableLog')
+ box.replaceChildren()
+ const dir=v=>v==null?0:v>=60?1:v<=40?-1:0
+ const done=all.filter(x=>dir(x.score)&&x.after_price!=null&&x.after_price!==x.price)
+ const hit=done.filter(x=>dir(x.score)*(x.after_price-x.price)>0).length
+ const flat=all.filter(x=>dir(x.score)&&x.after_price===x.price).length
+ put('totals',sym+' · '+(done.length?hit+'/'+done.length+' đúng hướng ('+(100*hit/done.length).toFixed(1)+'%)':'Chưa có dự báo đủ điều kiện')+' · '+flat+' đứng giá')
+ put('lastScan',all.length?'Lần ghi gần nhất '+date(all[0].stamp)+(Date.now()-all[0].stamp>5400000?' · Chậm cập nhật':''):'Chưa có bản ghi cho mã này')
+ for(const x of all.slice(0,12)){
+ const d=dir(x.score),v=x.after_price==null?null:100*(x.after_price/x.price-1)
+ const result=v===null?(Date.now()-x.stamp>9*3600000?'thiếu giá':'chờ đối chiếu'):pctVal(v)
+ stat('tableLog',date(x.stamp)+' · '+(x.score===null?'Thiếu dữ liệu':(d===1?'↑ ':d===-1?'↓ ':'≈ ')+x.score+'/100'),fmt(x.price)+' → '+result+(x.alert==='failed'?' · lỗi gửi':x.alert==='sent'?' · đã gửi':''),v===null?0:d*v)
+ }
+}
+async function loadLog(){
+ try{const r=await get('/history');records=r.rows;historyView();put('tgLabel','Telegram riêng · '+(r.enabled?'Đang bật':'Đang tắt'))}
+ catch{put('lastScan','Không đọc được lịch sử máy chủ.')}}
+async function configure(enable){
+ $('enable').disabled=$('disable').disabled=true
+ try{
+ const payload=JSON.stringify({enable,token:$('token').value.trim(),chat:$('chat').value.trim()})
+ $('token').value='';$('chat').value=''
+ const r=await fetch('/notify',{method:'POST',headers:{'Content-Type':'application/json','X-Bot12':'scan'},body:payload})
+ const data=await r.json()
+ put('tgMsg',data.error||(data.enabled?'Đã gửi thử và bật cảnh báo.':'Đã xóa cấu hình.'));await loadLog()
+ }catch{put('tgMsg','Không xác nhận được. Hãy đọc lại trạng thái.')}
+ finally{$('enable').disabled=$('disable').disabled=false}
+}
+
+function refresh(){market();loadNews();loadContext();loadLog()}
+$('pair').onchange=()=>{historyView();if(['BTC','ETH','SOL'].includes($('topic').value)){$('topic').value=$('pair').value.slice(0,-4);$('topic').onchange()}frames=[];flow={};draw();summary='';brief();for(const k of ['quote','trend','vote','oi','fund'])put(k,'—');market()}
 $('refresh').onclick=refresh
 $('src').onchange=$('topic').onchange=()=>{limit=12;$('items').scrollTop=0;display()}
 $('more').onclick=()=>{limit+=12;display()}
 function update(){if(document.hidden||!$('auto').checked)return
  if(Date.now()-marketAt>=60000&&!$('refresh').disabled)market()
  if(!pendingNews&&Date.now()-newsAt>=(newsOK?300000:90000))loadNews();if(!pendingCtx&&Date.now()-ctxAt>=(ctx.FNG&&!Object.values(ctx).includes(null)?1800000:180000))loadContext()}
+$('enable').onclick=()=>configure(true);$('disable').onclick=()=>configure(false);$('reloadLog').onclick=loadLog
+setInterval(()=>{if(!document.hidden&&$('auto').checked)loadLog()},300000)
 document.addEventListener('visibilitychange',sync);$('auto').onchange=sync
 $('jump').onclick=()=>$('trendPanel').scrollIntoView()
 $('related').onclick=()=>{$('src').selectedIndex=0;$('topic').value=$('pair').value.slice(0,-4);$('topic').onchange();$('stories').scrollIntoView()}
