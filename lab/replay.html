@@ -1,11 +1,11 @@
 <!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://fapi.binance.com; base-uri 'none'; form-action 'none'">
 <title>VIET MONITOR PRO · R182.2 Replay</title>
 <style>
-*{box-sizing:border-box}body{background:#091321;color:#edf4ff;font:15px system-ui;margin:auto;max-width:1050px;padding:20px}header,nav,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}small,summary{color:#a2b6ce}h1{font-size:21px;letter-spacing:.6px}b{color:#54e6ca}button,label,select{border:1px solid #34506a;border-radius:9px;background:#182b41;color:white;font:inherit;padding:11px;cursor:pointer}button:first-child{background:#57e1c4;color:#052121;font-weight:bold;min-width:100px}section,article{border:1px solid #263950;background:#101e30;border-radius:14px;padding:14px;margin:12px 0}canvas{width:100%;height:195px}#cards{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}article{margin:0;overflow-wrap:anywhere;font-size:14px;line-height:1.8}article.active{border-color:#47bba9}article.warn{border-color:#ff826e}strong{font-size:22px;display:block}#log{height:170px;overflow:auto;line-height:1.9;font:14px/1.9 monospace;white-space:pre-wrap}#error,.red{color:#ff907e}code{overflow-wrap:anywhere}summary{cursor:pointer} @media(max-width:720px){#cards{grid-template-columns:1fr 1fr}body{padding:10px}nav{justify-content:start}strong{font-size:18px}article{padding:10px}}
+*{box-sizing:border-box}body{background:#091321;color:#edf4ff;font:16px system-ui;margin:auto;max-width:1050px;padding:20px}header,nav,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}small,summary{color:#a2b6ce}h1{font-size:21px;letter-spacing:.6px}b{color:#54e6ca}button,label,select{border:1px solid #34506a;border-radius:9px;background:#182b41;color:white;font:inherit;padding:11px;cursor:pointer}button:first-child{background:#57e1c4;color:#052121;font-weight:bold;min-width:100px}section,article{border:1px solid #263950;background:#101e30;border-radius:14px;padding:14px;margin:12px 0}canvas{width:100%;height:195px}#cards{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}article{margin:0;overflow-wrap:anywhere;font-size:14px;line-height:1.8}article.active{border-color:#47bba9}article.warn{border-color:#ff826e}strong{font-size:22px;display:block}#log{height:170px;overflow:auto;line-height:1.9;font:14px/1.9 monospace;white-space:pre-wrap}#error,.red{color:#ff907e}code{overflow-wrap:anywhere}summary{cursor:pointer} @media(max-width:720px){#cards{grid-template-columns:1fr 1fr}body{padding:10px}nav{justify-content:start}strong{font-size:18px}article{padding:10px}}
 </style>
-<header><h1>VIET MONITOR <b>PRO</b></h1><small>R182.2 / LAB &nbsp; • &nbsp; MÔ PHỎNG NGOẠI TUYẾN</small></header>
-<nav><button id="play">Chạy</button><button id="step">+1 bước</button><button id="reset">Làm lại</button><select id="speed" aria-label="Tốc độ"><option value="850">1×</option><option value="212">4×</option><option value="60">14×</option></select><label>Nhập JSON<input id="file" type="file" accept=".json" hidden></label></nav>
+<header><h1>VIET MONITOR <b>PRO</b></h1><small>R182.2 / LAB &nbsp; • &nbsp; MÔ PHỎNG • KHÔNG ĐẶT LỆNH</small></header>
+<section><div class="line"><b>Binance Futures</b><select id="coin" aria-label="Mã"><option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option></select><select id="tf" aria-label="Khung nến"><option>5m</option><option>1m</option><option>15m</option><option>1h</option></select><button id="load">Tải nến và chạy</button></div><small>Phát lại nến đóng gần nhất · LAB-EMA 9/20 · SL 1% · TP 2% · khối lượng so với 20 nến trước. Chỉ tải khi bấm, không dùng khóa API.</small></section><nav><button id="play">Chạy</button><button id="step">+1 bước</button><button id="reset">Làm lại</button><select id="speed" aria-label="Tốc độ"><option value="850">1×</option><option value="212">4×</option><option value="60">14×</option></select><label>Nhập JSON<input id="file" type="file" accept=".json" hidden></label></nav>
 <div id="error" role="alert"></div>
 <section><div class="line"><b id="pair"></b><small id="progress"></small></div><canvas id="chart"></canvas><div class="line" id="stats"></div><p id="pos"></p><small>Vốn 1.000 USDT · 100 USDT/lệnh · phí giả định 0,05% mỗi chiều · khớp theo giá từng bước, chưa tính funding và trượt giá.</small></section>
 <div id="cards"></div>
@@ -59,6 +59,36 @@ function tick(a,{price:x,volume:v,signal:s}){
  a.p={...s,r};d.RISK='Duyệt';d.CHIEF=s.side===1?'LONG':'SHORT';d.EXIT='Đặt SL và TP';note(s.source+' · '+d.CHIEF+' @ '+x)
 }
 let rows=sample,a=init(),timer=null,sym=validate(rows);
+let market='',requestId=0;
+function candles(data,sym,tf){
+ if(!Array.isArray(data))throw Error('Phản hồi Binance không hợp lệ');
+ const bars=data.filter(b=>Array.isArray(b)&&Number(b[6])<Date.now());
+ if(bars.length<40)throw Error('Thiếu nến đã đóng');
+ let fast=+bars[0][4],slow=fast,result=[],vols=[];
+ bars.forEach((b,i)=>{
+ const price=+b[4],vol=+b[5],before=fast-slow;
+ if(!(price>0&&Number.isFinite(price)&&vol>=0&&Number.isFinite(vol))||i&&+b[0]!==+bars[i-1][6]+1)throw Error('Dữ liệu nến bị gián đoạn');
+ fast+=(price-fast)*2/10;slow+=(price-slow)*2/21;
+ if(i>=30){
+ const avg=vols.reduce((a,b)=>a+b,0)/20;
+ const row={price,volume:avg?vol/avg:0,time:+b[6]};
+ const side=fast>slow&&before<=0?1:fast<slow&&before>=0?-1:0;
+ if(side)row.signal={id:String(b[0]),sym,tf,source:'LAB-EMA',side,entry:price,sl:fmt(price*(1-side*.01)),tp1:fmt(price*(1+side*.02))};
+ result.push(row)}
+ vols.push(vol);if(vols.length>20)vols.shift()
+ });validate(result);return result
+}
+$('load').onclick=async()=>{
+ const id=++requestId,pair=$('coin').value,tf=$('tf').value;
+ pause();render();$('error').textContent='Đang tải nến Binance…';
+ try{
+ const r=await fetch('https://fapi.binance.com/fapi/v1/klines?symbol='+pair+'&interval='+tf+'&limit=180',{credentials:'omit',signal:AbortSignal.timeout(12000)});
+ if(!r.ok)throw Error('HTTP '+r.status);
+ const items=candles(await r.json(),pair,tf);
+ if(id!==requestId)return;
+ rows=items;sym=pair;market='Binance '+tf;reset();run()
+ }catch(e){if(id===requestId)$('error').textContent='Chưa tải được Binance ('+e.message+'). Dữ liệu trước được giữ nguyên.'}
+};
 function draw(){
  const c=$('chart'),w=c.clientWidth,h=c.clientHeight,z=devicePixelRatio;c.width=w*z;c.height=h*z;
  const g=c.getContext('2d');g.scale(z,z);
@@ -72,8 +102,8 @@ function draw(){
 }
 function render(){
  const p=a.p;
- $('pair').textContent=sym+' · '+(a.prev??'—');
- $('progress').textContent=(rows===sample?'Dữ liệu giả lập':'JSON')+' · '+a.i+'/'+rows.length;
+ $('pair').textContent=sym+' · '+(a.prev??'—')+(market&&a.i?' · '+new Date(rows[a.i-1].time).toLocaleString('vi-VN'):'');
+ $('progress').textContent=(rows===sample?'Dữ liệu giả lập':market||'JSON')+' · '+a.i+'/'+rows.length;
  $('stats').innerHTML=['Số dư','PnL đã chốt','Đã đóng','Phủ quyết'].map((k,i)=>'<div><small>'+k+'</small><strong>'+[money(a.cash),money(a.cash-1000),a.closed,a.veto][i]+'</strong></div>').join('');
  $('pos').textContent=p?[p.source,p.side===1?'LONG':'SHORT','Entry '+p.entry,'SL '+p.sl,'TP '+p.tp1].join(' · '):'Không có vị thế';
  $('cards').replaceChildren(...'SCOUT FLOW SPIKE SIGNAL FILTER SNIPER RISK CHIEF EXIT JOURNAL'.split(' ').map(k=>{let el=document.createElement('article'),v=a.status[k]||'Chờ';el.innerHTML='<b>'+k+'</b><br>';el.append(v);el.className=v==='Chờ'?'':a.status.CHIEF==='Từ chối'&&['RISK','CHIEF'].includes(k)?'warn':'active';return el}));
@@ -87,7 +117,7 @@ function reset(){pause();a=init();$('error').textContent='';render()}
 $('play').onclick=()=>{if(timer){pause();render()}else run()};
 $('step').onclick=()=>{pause();next()};$('reset').onclick=reset;
 $('speed').onchange=()=>{if(timer){pause();run()}};
-$('demo').onclick=()=>{rows=sample;sym=validate(rows);reset()};
-$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;pause();render();e.target.value='';try{if(f.size>8000000)throw Error('Tệp vượt 8 MB');let items=JSON.parse(await f.text());sym=validate(items);rows=items;reset()}catch(err){$('error').textContent='Không nạp được JSON · '+err.message}};
+$('demo').onclick=()=>{requestId++;market='';rows=sample;sym=validate(rows);reset()};
+$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;const id=++requestId;pause();render();e.target.value='';try{if(f.size>8000000)throw Error('Tệp vượt 8 MB');let items=JSON.parse(await f.text());if(id!==requestId)return;sym=validate(items);market='';rows=items;reset()}catch(err){if(id!==requestId)return;$('error').textContent='Không nạp được JSON · '+err.message}};
 onresize=draw;render();
 </script></html>
