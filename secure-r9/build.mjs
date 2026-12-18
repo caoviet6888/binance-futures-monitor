@@ -350,3 +350,13 @@ const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
 for(const m of scripts){if(m[0].includes('id="vrGlobalPasswordLockR6"')||m[1].includes('function relayURL(path)'))new Function(m[1])}
 fs.mkdirSync('secure-r9/dist',{recursive:true});fs.writeFileSync('secure-r9/dist/index.html',html);fs.copyFileSync('top10-v2.0.29-price-cursor.js','secure-r9/dist/top10-v2.0.29-price-cursor.js');fs.cpSync('secure-r9/bot10-public','secure-r9/dist/bot10',{recursive:true});
 console.log('Protected build complete; local lock validates same server password.');
+
+// PC branch only. Keep the protected Worker and all bot modules unchanged.
+const pcConfig=JSON.parse(fs.readFileSync('secure-r9/wrangler.jsonc','utf8'));
+if(pcConfig.name!=='viet-robot-pc-r1822')throw Error('Unexpected PC deployment target');
+const pcCSS=fs.readFileSync('pc/desktop.css','utf8');
+const pcJS=fs.readFileSync('pc/desktop.js','utf8');
+new Function(pcJS);
+fs.writeFileSync('secure-r9/dist/index.html',
+  html.replaceAll('R182.2 MOBILE DEV','R182.2 PC')+
+  '<style>'+pcCSS+'</style><script>'+pcJS+'</script>');

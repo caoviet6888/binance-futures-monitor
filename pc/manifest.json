@@ -1,0 +1,6 @@
+{
+ "manifest_version":3,"name":"VIET MONITOR PRO • PC","version":"1.0.0",
+ "action":{"default_title":"Mở VIET MONITOR PRO PC"},
+ "background":{"service_worker":"launch.js"},
+ "content_scripts":[{"matches":["https://viet-robot-r157-dev.trump6888.workers.dev/*"],"js":["desktop.js"],"css":["desktop.css"],"run_at":"document_idle"}]
+}

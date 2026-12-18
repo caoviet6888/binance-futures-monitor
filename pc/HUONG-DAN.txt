@@ -1,0 +1,8 @@
+VIET MONITOR PRO PC • Chrome / Edge trên máy tính
+1. Giải nén ZIP và giữ nguyên thư mục pc.
+2. Mở chrome://extensions hoặc edge://extensions và bật Chế độ dành cho nhà phát triển.
+3. Chọn Tải tiện ích đã giải nén (Load unpacked), chọn thư mục pc chứa manifest.json.
+4. Bấm biểu tượng tiện ích để mở giao diện PC. Đăng nhập trên trang của anh. Nếu đăng nhập xong bị mất ?pc=1, bấm lại biểu tượng tiện ích.
+5. Mở cửa sổ rộng tối thiểu 1080 px ở mức zoom 100%. Các nút bên trái cuộn tới từng khu vực đang hiển thị. Bấm Thu gọn để tăng diện tích xem.
+Bản tiện ích dùng máy chủ hiện tại. Để tách dữ liệu trình duyệt hãy tạo hồ sơ Chrome/Edge riêng trước khi cài. Không bật gửi Telegram ở hai máy cùng lúc nếu không muốn nhận tín hiệu trùng. Tiện ích không sao chép mật khẩu, khóa hoặc tự đặt lệnh.
+Muốn trở lại bố cục cũ, mở trang không có ?pc=1 hoặc tắt tiện ích.
