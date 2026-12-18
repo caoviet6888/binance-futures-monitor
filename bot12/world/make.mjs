@@ -14,3 +14,16 @@ fs.writeFileSync('BOT12_Global.html','<!doctype html><html lang="vi"><meta chars
 const base=read(process.argv[3]||'world/template.js').replace('<p id="challenge">','<div id="chiefGlobal" class="mute">GLOBAL · Đang lấy dữ liệu BTC</div><p id="challenge">')
 const server=read('world/sources.mjs').replaceAll('export ','')+read('world/server.js')
 fs.writeFileSync('dist/server/index.js',base.replace('export default {async fetch(req,env){',()=>server+'\nconst worldPanel='+JSON.stringify(html)+'\nexport default {async fetch(req,env){').replace(" if(p==='/context')"," if(p==='/global')return globalFeed(u)\n if(p==='/context')").replace('<details id="archive"',()=>'${worldPanel}\n<details id="archive"').replace('const page=String.raw`','const page=String.raw`').replace('FREE · V3','FREE · V4 GLOBAL').replace('wss://fstream.binance.com;','wss://fstream.binance.com https://fred.stlouisfed.org;'))
+const output='dist/server/index.js'
+const v5=read(output).replace('export default {async fetch(req,env){',()=>read('brief-server.js')+'\nconst aiRunner='+JSON.stringify(read('research.mjs'))+'\nconst guide='+JSON.stringify(read('RUN.md'))+'\nexport default {async fetch(req,env){')
+.replace(" if(p==='/collect.mjs')",` if(p==='/brief'){try{return await handleBrief(req,env)}catch{return reply({error:'Chưa đọc hoặc lưu được bản tin'},500)}}
+ if(p==='/research.mjs'||p==='/guide')return new Response(p==='/guide'?guide:aiRunner,{headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}})
+ if(p==='/collect.mjs')`)
+.replace('FREE · V4 GLOBAL','FREE · V5 AI')
+.replace('</style>\n<header>',()=>read('brief.css')+'</style>\n<header>')
+.replace('<div class="row tools">',()=>read('brief.html')+'<div class="row tools">')
+.replace('function refresh(){market();loadNews();loadContext();loadLog()}',()=>read('brief-client.js')+'\nfunction refresh(){market();loadNews();loadContext();loadLog();readBrief()}')
+.replace("$('refresh').onclick=refresh", "$('aiSelect').onchange=()=>{briefIndex=Number($('aiSelect').value);showBrief()}\n$('refresh').onclick=refresh")
+.replace("if(!document.hidden&&$('auto').checked)loadLog()", "if(!document.hidden&&$('auto').checked){loadLog();readBrief()}")
+.replace("document.addEventListener('visibilitychange',sync)","document.addEventListener('visibilitychange',()=>{sync();if(!document.hidden&&$('auto').checked)readBrief()})")
+fs.writeFileSync(output,v5)
