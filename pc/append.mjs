@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const path='secure-r9/dist/index.html';
+const original=fs.readFileSync(path);
+const js=fs.readFileSync('pc/menu.js','utf8');
+const css=fs.readFileSync('pc/menu.css','utf8');
+new Function(js);
+fs.appendFileSync(path,'\n<style>'+css+'</style><script>'+js+'</script>');
+assert(fs.readFileSync(path).subarray(0,original.length).equals(original));
+console.log('PCLOG original bytes preserved',original.length);

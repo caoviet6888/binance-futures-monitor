@@ -22,6 +22,7 @@ jobs:
       - run: |
           node --check secure-r9/pc-host.mjs
           node secure-r9/build.mjs
+          node pc/append.mjs
           grep -q 'R182.2 MOBILE DEV' secure-r9/dist/index.html
           node -e "if(JSON.parse(require('fs').readFileSync('secure-r9/pc.jsonc')).name!=='viet-robot-pc-r1822')process.exit(1)"
       - run: npm install --prefix /tmp/vr-pc-smoke --no-save --ignore-scripts playwright@1.56.1 && PC_CHROME=$(which google-chrome) timeout 100s node pc/check.mjs
