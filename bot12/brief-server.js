@@ -5,6 +5,7 @@ function safeReport(b,now){
  if(!coins.every(k=>str(b.assets?.[k],500)))return false
  const urls=new Set()
  for(const item of b.events){
+  if(item?.publishedAt!==undefined&&(!Number.isSafeInteger(item.publishedAt)||item.publishedAt>now||Math.abs(item.publishedAt-Date.parse(item.date))>38*hour))return false
   if(!str(item?.fact,450)||!str(item.impact,380)||!str(item.source,80)||!str(item.url,550)||!evidenceKinds.includes(item.kind)||!/^\d{4}-\d\d-\d\d$/.test(item.date)||!Number.isFinite(Date.parse(item.date))||Date.parse(item.date)>now+86400000)return false
   let u
   try{u=new URL(item.url)}catch{return false}
