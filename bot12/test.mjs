@@ -187,3 +187,30 @@ const root7=new Element6()
 draw7(root7,eventObj,(e,t,s)=>{const node=new Element6();node.textContent=s||'';e.append(node);return node})
 assert.match(root7.textContent,/Phản ứng giá.*BTC.*ETH.*SOL.*mức thường lệ/s)
 console.log('PASS V7 timing, stale, duplicate, unknown times, returns, overlap, rendering')
+const {review8,trial8}=new Function('const coins=["BTCUSDT","ETHUSDT","SOLUSDT"],hour=3600000,finite=Number.isFinite,horizons=[1,4,12,24],bands=[.15,.30,.55,.8],rates=[25,25,20,15,10,5];'+(await import('node:fs')).readFileSync('review.js','utf8')+';return {review8,trial8}')()
+const coin8=Object.keys(msg.assets)
+const stamp8=100*3600000
+const sample8={slot:100,anchor:stamp8,predictions:JSON.stringify(Object.fromEntries(coin8.map(k=>[k,{d:[1,-1,0,0],trial:{score:65}}]))),prices:JSON.stringify({BTCUSDT:{0:100,1:101,4:100,12:105},ETHUSDT:{0:100,1:99,4:99},SOLUSDT:{0:100,1:101}})}
+const scans8=coin8.map((sym,i)=>({sym,slot:100,score:[50,40,null][i]}))
+const reviewResult=review8([sample8],scans8,[{slot:100}],stamp8+5*3600000)
+assert.equal(reviewResult.expected,5)
+assert.deepEqual(reviewResult.gaps.map(g=>g.slot),[101,102,103,104])
+assert.deepEqual(reviewResult.paired.ALL[0],{n:2,ai:1,chief:1,flat:0,disagree:2,aiOnly:1,chiefOnly:1,trialN:2,trialHits:1,originalHits:1})
+assert.equal(reviewResult.paired.ALL[1].flat,1)
+assert.equal(reviewResult.paired.ALL[2].n,0)
+assert.equal(reviewResult.paired.SOLUSDT[0].n,0)
+assert.equal(reviewResult.misses.length,2)
+assert.equal(reviewResult.misses[0].truth,0)
+assert.equal(trial8([1,1,1,1,1,1],[25,25,20,15,10,5]),null)
+assert.match(store6.bench8.textContent,/AI so với CHIEF/)
+const next8=slot+26
+Date.now=()=>stamp+26*3600000
+for(const k of coin8)DB.prepare('INSERT INTO scans(sym,slot,stamp,price,score,weight,info) VALUES(?,?,?,?,?,?,?)').bind(k,next8,Date.now(),1,50,100,JSON.stringify({parts:[1,-1,0,0,1,0]})).run()
+assert.equal((await brief({...msg,observed:Date.now(),slot:next8})).status,200)
+assert.equal((await request('forecast',{...pred,slot:next8})).status,200)
+const frozen=(await forecast()).recent[0].detail.BTCUSDT.trial
+assert.deepEqual(frozen.weights,[26,23,20,15,11,5])
+assert.equal(frozen.score,57)
+assert.equal((await forecast()).review.paired.ALL[0].trialN,0)
+Date.now=realNow
+console.log('PASS V8 pairing, gaps, frozen trial weights, UI, exclusion of future and unpaired samples')
