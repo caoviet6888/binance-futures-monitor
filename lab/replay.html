@@ -1,0 +1,93 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>VIET MONITOR PRO · R182.2 Replay</title>
+<style>
+*{box-sizing:border-box}body{background:#091321;color:#edf4ff;font:15px system-ui;margin:auto;max-width:1050px;padding:20px}header,nav,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}small,summary{color:#a2b6ce}h1{font-size:21px;letter-spacing:.6px}b{color:#54e6ca}button,label,select{border:1px solid #34506a;border-radius:9px;background:#182b41;color:white;font:inherit;padding:11px;cursor:pointer}button:first-child{background:#57e1c4;color:#052121;font-weight:bold;min-width:100px}section,article{border:1px solid #263950;background:#101e30;border-radius:14px;padding:14px;margin:12px 0}canvas{width:100%;height:195px}#cards{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}article{margin:0;overflow-wrap:anywhere;font-size:14px;line-height:1.8}article.active{border-color:#47bba9}article.warn{border-color:#ff826e}strong{font-size:22px;display:block}#log{height:170px;overflow:auto;line-height:1.9;font:14px/1.9 monospace;white-space:pre-wrap}#error,.red{color:#ff907e}code{overflow-wrap:anywhere}summary{cursor:pointer} @media(max-width:720px){#cards{grid-template-columns:1fr 1fr}body{padding:10px}nav{justify-content:start}strong{font-size:18px}article{padding:10px}}
+</style>
+<header><h1>VIET MONITOR <b>PRO</b></h1><small>R182.2 / LAB &nbsp; • &nbsp; MÔ PHỎNG NGOẠI TUYẾN</small></header>
+<nav><button id="play">Chạy</button><button id="step">+1 bước</button><button id="reset">Làm lại</button><select id="speed" aria-label="Tốc độ"><option value="850">1×</option><option value="212">4×</option><option value="60">14×</option></select><label>Nhập JSON<input id="file" type="file" accept=".json" hidden></label></nav>
+<div id="error" role="alert"></div>
+<section><div class="line"><b id="pair"></b><small id="progress"></small></div><canvas id="chart"></canvas><div class="line" id="stats"></div><p id="pos"></p><small>Vốn 1.000 USDT · 100 USDT/lệnh · phí giả định 0,05% mỗi chiều · khớp theo giá từng bước, chưa tính funding và trượt giá.</small></section>
+<div id="cards"></div>
+<section><div class="line"><b>Nhật ký quyết định</b><small id="counts"></small></div><div id="log"></div></section>
+<details><summary>Quy tắc và cách nhập tín hiệu R182.2</summary><p>10 vai trò dùng quy tắc, không gọi mô hình AI. Mỗi tệp gồm một mã, theo thứ tự thời gian. Mỗi bước có price và volume (khối lượng tương đối). Thêm signal nếu có tín hiệu mới. Dùng id riêng cho từng tín hiệu, side bằng 1 cho Long hoặc -1 cho Short. Ví dụ</p>
+<code id="example"></code><p>CHIEF chỉ nhận khi giá khớp entry, một vị thế mỗi lần. RISK chặn nếu khối lượng dưới 0,5×, biến động một bước trên 4%, SL sai phía hoặc xa hơn 2%, tỷ lệ lãi/lỗ trước phí dưới 1,5 hoặc lỗ đã chốt từ 20 USDT. EXIT dời SL theo giá tốt nhất với khoảng cách bằng rủi ro ban đầu khi lãi đạt 1R. Không mở lại cùng bước đóng. Tín hiệu bị từ chối cần id mới. Số dư chỉ tính lệnh đã đóng.</p><button id="demo">Nạp lại dữ liệu mẫu</button></details>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), fmt=n=>+n.toFixed(12), money=n=>n.toFixed(2);
+const sample=[100,100.3,100.6,101,101.8,102.4,102,101.2,101,100,99,98,97,96,96.3,96,95,94,93,94,95,96,97,98,99,100,101,100.5,100,99.7].map((price,i)=>{
+ const row={price,volume:i===1?.2:i%4===0?2.8:1};
+ if([1,2,3,7,9,14,16,20,25].includes(i)){
+ const side=[9,20,25].includes(i)?-1:1;
+ row.signal={id:String(i===3?2:i),sym:'DEMOUSDT',tf:'M5',source:i%2?'bot10':'bot07',side,entry:price,sl:fmt(price-side*(i===14?4:1)),tp1:fmt(price+side*3)}}
+ return row});
+$('example').textContent=JSON.stringify(sample.slice(1,3));
+function validate(rows){
+ if(!Array.isArray(rows)||!rows.length||rows.length>50000)throw Error('Cần 1–50.000 bước');
+ let sym='';
+ const positive=v=>Number.isFinite(v)&&v>=1e-8&&v<=1e10;
+ rows.forEach((r,i)=>{
+ const s=r?.signal;
+ if(!positive(r?.price)||!Number.isFinite(r.volume)||r.volume<0||s!==undefined&&(!s||!['id','sym','source','tf'].every(k=>typeof s[k]==='string'&&/^[a-z0-9_.:-]{1,64}$/i.test(s[k]))||![1,-1].includes(s.side)||![s.entry,s.sl,s.tp1].every(positive)||sym&&s.sym!==sym))throw Error('Sai dữ liệu tại bước '+(i+1));
+ if(s)sym=s.sym});
+ return sym||'REPLAY'}
+function init(){return {i:0,p:null,seen:new Set(),cash:1000,closed:0,veto:0,log:[],status:{},prev:null}}
+function tick(a,{price:x,volume:v,signal:s}){
+ const jump=a.prev===null?0:x/a.prev-1;
+ a.prev=x;a.i++;
+ const d=a.status={SCOUT:'Đọc giá '+x,FLOW:v+'× khối lượng',SPIKE:(jump*100).toFixed(2)+'%',SIGNAL:s?s.source+' '+s.tf:'Chờ tín hiệu',FILTER:'Chờ',SNIPER:'Chờ',RISK:'Theo dõi',CHIEF:a.p?'Giữ lệnh':'Chờ',EXIT:a.p?'Theo dõi SL':'Chờ',JOURNAL:'Chờ'};
+ function note(msg){a.log.unshift('#'+a.i+'  '+msg);a.log.length=Math.min(100,a.log.length);d.JOURNAL='Đã ghi'}
+ const p=a.p;
+ if(p){
+ const move=p.side*(x-p.entry);
+ if(p.side*(x-p.sl)<=0||p.side*(x-p.tp1)>=0){
+ const net=100*(move-.0005*(p.entry+x))/p.entry;
+ a.cash+=net;a.closed++;a.p=null;d.CHIEF='Đã đóng';d.EXIT=p.side*(x-p.tp1)>=0?'TP1':p.trail?'Trailing':'SL';
+ note(p.source+' · '+d.EXIT+' @ '+x+' · '+money(net)+' USDT')
+ }else if(move>=p.r){
+ const stop=fmt(x-p.side*p.r);
+ if(p.side*(stop-p.sl)>0){p.sl=stop;p.trail=true;d.EXIT='Dời SL '+stop;note(p.source+' · '+d.EXIT)}
+ }}
+ if(!s)return;
+ if(a.seen.has(s.id)||p){d.FILTER=a.seen.has(s.id)?'Trùng ID':'Cùng bước có vị thế';a.seen.add(s.id);note(s.source+' · '+d.FILTER);return}
+ a.seen.add(s.id);d.FILTER='Đã lọc';
+ if(x!==s.entry){d.SNIPER='Lệch Entry';note(s.source+' · '+d.SNIPER);return}
+ d.SNIPER='Đúng Entry';
+ const r=s.side*(x-s.sl), gain=s.side*(s.tp1-x);
+ const why=v<.5?'Khối lượng thấp':Math.abs(jump)>.040000000001?'Giá giật':r<=0||r/x>.020000000001?'SL không hợp lệ':gain/r<1.5-1e-10?'R/R thấp':a.cash<=980?'Giới hạn lỗ':'';
+ if(why){a.veto++;d.RISK=why;d.CHIEF='Từ chối';note(s.source+' · VETO · '+why);return}
+ a.p={...s,r};d.RISK='Duyệt';d.CHIEF=s.side===1?'LONG':'SHORT';d.EXIT='Đặt SL và TP';note(s.source+' · '+d.CHIEF+' @ '+x)
+}
+let rows=sample,a=init(),timer=null,sym=validate(rows);
+function draw(){
+ const c=$('chart'),w=c.clientWidth,h=c.clientHeight,z=devicePixelRatio;c.width=w*z;c.height=h*z;
+ const g=c.getContext('2d');g.scale(z,z);
+ let prices=rows.slice(Math.max(0,a.i-90),a.i).map(r=>r.price);
+ if(!prices.length)return;
+ const levels=a.p?[a.p.sl,a.p.entry,a.p.tp1]:[],lo=Math.min(...prices,...levels),hi=Math.max(...prices,...levels),y=x=>h-18-(x-lo)/(hi-lo||1)*(h-38);
+ function line(x1,y1,x2,y2,color){g.strokeStyle=color;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}
+ for(let j=0;j<=4;j++){let b=lo+(hi-lo)*j/4;line(0,y(b),w-80,y(b),'#243954');g.fillStyle='#9bb0ca';g.fillText(fmt(b),w-76,y(b)+4)}
+ levels.forEach((l,j)=>line(0,y(l),w-80,y(l),['#ff826e','#eab956','#389b85'][j]));
+ g.lineWidth=2;prices.forEach((x,i)=>{let dx=(w-85)/Math.max(12,prices.length-1);if(i)line((i-1)*dx,y(prices[i-1]),i*dx,y(x),'#58e5ca');if(i===prices.length-1){g.fillStyle='#58e5ca';g.fillRect(i*dx-3,y(x)-3,6,6)}})
+}
+function render(){
+ const p=a.p;
+ $('pair').textContent=sym+' · '+(a.prev??'—');
+ $('progress').textContent=(rows===sample?'Dữ liệu giả lập':'JSON')+' · '+a.i+'/'+rows.length;
+ $('stats').innerHTML=['Số dư','PnL đã chốt','Đã đóng','Phủ quyết'].map((k,i)=>'<div><small>'+k+'</small><strong>'+[money(a.cash),money(a.cash-1000),a.closed,a.veto][i]+'</strong></div>').join('');
+ $('pos').textContent=p?[p.source,p.side===1?'LONG':'SHORT','Entry '+p.entry,'SL '+p.sl,'TP '+p.tp1].join(' · '):'Không có vị thế';
+ $('cards').replaceChildren(...'SCOUT FLOW SPIKE SIGNAL FILTER SNIPER RISK CHIEF EXIT JOURNAL'.split(' ').map(k=>{let el=document.createElement('article'),v=a.status[k]||'Chờ';el.innerHTML='<b>'+k+'</b><br>';el.append(v);el.className=v==='Chờ'?'':a.status.CHIEF==='Từ chối'&&['RISK','CHIEF'].includes(k)?'warn':'active';return el}));
+ $('log').textContent=a.log.join('\n')||'Nhấn Chạy để bắt đầu phát lại.';$('counts').textContent=a.seen.size+' tín hiệu riêng biệt';
+ $('play').textContent=timer?'Tạm dừng':a.i===rows.length?'Chạy lại':'Chạy';draw()
+}
+function pause(){clearInterval(timer);timer=null}
+function next(){if(a.i<rows.length)tick(a,rows[a.i]);if(a.i===rows.length)pause();render()}
+function run(){if(a.i===rows.length)a=init();timer=setInterval(next,+$('speed').value);render()}
+function reset(){pause();a=init();$('error').textContent='';render()}
+$('play').onclick=()=>{if(timer){pause();render()}else run()};
+$('step').onclick=()=>{pause();next()};$('reset').onclick=reset;
+$('speed').onchange=()=>{if(timer){pause();run()}};
+$('demo').onclick=()=>{rows=sample;sym=validate(rows);reset()};
+$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;pause();render();e.target.value='';try{if(f.size>8000000)throw Error('Tệp vượt 8 MB');let items=JSON.parse(await f.text());sym=validate(items);rows=items;reset()}catch(err){$('error').textContent='Không nạp được JSON · '+err.message}};
+onresize=draw;render();
+</script></html>
