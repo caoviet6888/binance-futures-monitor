@@ -28,11 +28,13 @@ function showBrief(){
  tag(item,'p',event.fact)
  tag(item,'div','AI nhận định — '+event.impact,'mute')
  const a=tag(item,'a',event.source+' ↗');a.href=event.url;a.target='_blank';a.rel='noopener noreferrer'
+ draw7(item,event,tag)
  }
  tag(body,'p',report.limits,'mute')
  tag(body,'small','AI tổng hợp theo kỳ. Điểm CHIEF bên dưới cập nhật riêng, có thể khác điểm tại lúc viết. Bản tin không đặt lệnh.')
 }
 async function readBrief(){
+ load7()
  try{
  const data=await get('/brief',18000),sel=$('aiSelect')
  const old=briefIndex?reports[briefIndex]?.slot:null
