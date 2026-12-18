@@ -1,0 +1,1 @@
+CREATE TABLE outlook (slot INTEGER PRIMARY KEY, created INTEGER NOT NULL, anchor INTEGER NOT NULL, predictions TEXT NOT NULL, prices TEXT NOT NULL DEFAULT '{}');
