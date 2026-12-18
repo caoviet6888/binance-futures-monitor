@@ -630,25 +630,39 @@ function install06B(html){
 function mount06B(running,feed,historyOf,quote){
  const id='viet06B',key='viet.1822.06b.v1';
  if(document.getElementById(id))return;
- const box=document.createElement('details');
+ const box=document.createElement('div');
  box.id=id;
  box.innerHTML=`<style>
- #viet06B{background:#101d29;color:#e4ecf4;border:1px solid #345366;border-radius:10px;margin:8px;padding:10px;font:13px/1.55 system-ui;overflow-wrap:anywhere}
- #viet06B summary{cursor:pointer;font-weight:700;color:#75e3c7}
+ #vr249controls #viet06B{display:block!important;grid-column:1/-1!important;min-width:0;width:100%;box-sizing:border-box;background:#16252f;color:#e4ecf4;border:1px solid #55d9da;border-left:4px solid #55d9da;border-radius:10px;margin:0;padding:8px;font:13px/1.55 system-ui;overflow-wrap:anywhere}
+ #vr249controls #viet06B .head06b{display:grid!important;grid-template-columns:minmax(0,1fr) 112px;align-items:stretch;gap:6px;margin-bottom:6px}
+ #viet06B .name06b{background:#1c494e;color:#cef9ff;border:1px solid #56c9d0;border-radius:7px;padding:7px;font-weight:800}
+ #viet06B .name06b span{display:block;font-size:12px;color:#bde1e6}
+ #vr249controls #viet06B summary{display:list-item!important;cursor:pointer;font-weight:800;color:#deeffa;padding:10px;background:#243f50;border-radius:6px;text-align:center}
+ #vr249controls #viet06B .head06b button{width:100%!important;height:auto!important;min-height:46px!important;font:bold 13px system-ui!important;background:#143c31!important;color:#74f1bc!important;border:1px solid #397866!important}
+ #vr249controls #viet06B .head06b button[aria-pressed=true]{background:#5d3037!important;color:#ffd5d9!important}
+ #viet06B .status06b{margin:6px 0;color:#bed2df}
  #viet06B form{display:flex;flex-wrap:wrap;align-items:end;gap:9px;margin:10px 0}
  #viet06B input,#viet06B button{display:block;width:84px;height:36px;border:1px solid #496277;border-radius:6px;background:#192f42;color:white;font:15px system-ui;padding:4px;box-sizing:border-box}
  #viet06B button{background:#126556;cursor:pointer}
  #viet06B article{padding:8px 0;border-top:1px solid #345366;white-space:pre-line}
  #viet06B small{display:block;color:#b5c9d9;font-size:12px;margin:6px 0}
- </style><summary>BOT 06B · BOLL SQUEEZE <span></span></summary>
+ </style><div class="head06b"><div class="name06b">BOT 06B · BOLL SQUEEZE<span></span></div><button type="button">Bật 06B</button></div>
+ <div class="status06b"></div>
+ <details><summary>CÀI ĐẶT VÀ KẾT QUẢ · 06B</summary>
  <form><label>Volume ×<input type="number" min="1" max="20" step=".1" required></label>
  <label>BBW thấp %<input type="number" min="1" max="50" required></label>
  <label>Điểm tối thiểu<input type="number" min="70" max="100" required></label>
- <button type="submit">Lưu</button><button type="button">Bật 06B</button></form>
+ <button type="submit">Lưu</button></form>
  <small>BB 20/2 · RSI 14 · MACD 12/26/9. Dùng nến LIVE M3/M5 đang có từ BOT 03–06. Chọn các khung này và chạy quét. M1 và M15/H1/H4 chỉ bổ sung thông tin khi có dữ liệu.</small>
- <div></div><small></small><section></section>
- <small>Điểm theo quy tắc. Tín hiệu LIVE có thể đổi trước khi đóng nến. Mô phỏng 60 phút từ giá phát hiện, mỗi mã và khung chỉ giữ một lệnh. PnL % theo giá, chưa tính phí, trượt giá hay đòn bẩy. Tắt 06B sẽ ngừng theo dõi. Quá hạn 60 giây mà thiếu giá thì bỏ kết quả.</small>`;
- document.body.prepend(box);
+ <small class="stats06b"></small><section></section>
+ <small>Điểm theo quy tắc. Tín hiệu LIVE có thể đổi trước khi đóng nến. Mô phỏng 60 phút từ giá phát hiện, mỗi mã và khung chỉ giữ một lệnh. PnL % theo giá, chưa tính phí, trượt giá hay đòn bẩy. Tắt 06B sẽ ngừng theo dõi. Quá hạn 60 giây mà thiếu giá thì bỏ kết quả.</small></details>`;
+ // The dashboard can rebuild its grid. Reuse this node to retain settings and open panels.
+ function place06B(){
+  const cell=document.querySelector('#vr249controls .vr267botCell[data-bot-r46="06"]');
+  if(cell&&cell.nextElementSibling!==box)cell.after(box);
+ }
+ place06B();
+ setInterval(place06B,2000);
  const el=s=>box.querySelector(s),inputs=[...box.querySelectorAll('input')],toggle=el('button[type=button]');
  let state={on:false,cfg:[1.5,20,80],log:[]},warning='';
  try{
@@ -717,11 +731,12 @@ function mount06B(running,feed,historyOf,quote){
  let status='',timer,last='';
  function render(){
   const live=state.log.filter(open),done=state.log.filter(x=>Number.isFinite(x.result));
-  toggle.textContent=state.on?'Tắt 06B':'Bật 06B';
+  toggle.setAttribute('aria-pressed',String(state.on));
+  toggle.textContent=state.on?'■ TẮT 06B':'▶ BẬT 06B';
   el('span').textContent=state.on?'· BẬT · '+live.length+' mở':'· TẮT';
-  el('div').textContent=(state.on?status:'Đã tắt')+warning;
+  el('.status06b').textContent=(state.on?status:'Đã tắt')+warning;
   const mean=done.reduce((s,x)=>s+x.result,0)/(done.length||1);
-  el('div + small').textContent='Đã đóng '+done.length+' · Thắng '+done.filter(x=>x.result>0).length+' · PnL TB '+(done.length?mean.toFixed(3)+'%':'—')+' · Ngưỡng '+state.cfg.join(' / ');
+  el('.stats06b').textContent='Đã đóng '+done.length+' · Thắng '+done.filter(x=>x.result>0).length+' · PnL TB '+(done.length?mean.toFixed(3)+'%':'—')+' · Ngưỡng '+state.cfg.join(' / ');
   const list=el('section');list.replaceChildren();
   for(const x of [...live,...state.log.filter(x=>!open(x))].slice(0,30)){
    const line=document.createElement('article');
@@ -762,7 +777,7 @@ function mount06B(running,feed,historyOf,quote){
  function schedule(){
   clearInterval(timer);last='';render();
   if(state.on){
-   const safe=()=>{try{tick()}catch{el('div').textContent='Lỗi dữ liệu 06B'}};
+   const safe=()=>{try{tick()}catch{el('.status06b').textContent='Lỗi dữ liệu 06B'}};
    safe();timer=setInterval(safe,2000);
   }
  }
