@@ -1,0 +1,27 @@
+name: Publish isolated PC R182.2 native
+on:
+  push:
+    branches: [r1822-pc-native]
+    paths: ['.github/workflows/pc-r1822.yml','pc/**','secure-r9/pc*']
+permissions:
+  contents: read
+jobs:
+  deploy:
+    concurrency:
+      group: monitor-desktop-deploy
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          node --check secure-r9/pc-host.mjs
+          node secure-r9/build.mjs
+          grep -q 'R182.2 native PC' secure-r9/dist/index.html
+          node -e "if(JSON.parse(require('fs').readFileSync('secure-r9/pc.jsonc')).name!=='viet-robot-pc-r1822')process.exit(1)"
+      - run: npm install --prefix /tmp/vr-pc-smoke --no-save --ignore-scripts playwright@1.56.1 && PC_CHROME=$(which google-chrome) timeout 100s node pc/check.mjs

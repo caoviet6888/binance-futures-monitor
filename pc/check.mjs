@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';import http from 'node:http';import {createRequire} from 'node:module';
+const require=createRequire('/tmp/vr-pc-smoke/package.json'),{chromium}=require('playwright');
+const html=fs.readFileSync('secure-r9/dist/index.html');const server=http.createServer((req,res)=>{const path=new URL(req.url,'http://localhost').pathname;if(path==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(html)}if(path==='/top10-v2.0.29-price-cursor.js'){res.setHeader('Content-Type','text/javascript');return res.end(fs.readFileSync('secure-r9/dist/top10-v2.0.29-price-cursor.js'))}if(['/session/status','/session/renew','/verify'].includes(path)){res.setHeader('Content-Type','application/json');return res.end('{"ok":true}')}res.statusCode=404;res.end('{}')});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;const browser=await chromium.launch({executablePath:process.env.PC_CHROME,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});const page=await browser.newPage({viewport:{width:1920,height:945}});page.setDefaultTimeout(5000);const errors=[];page.on('pageerror',e=>{if(errors.length<30)errors.push(e.message)});
+await page.routeWebSocket('**/*',()=>{});
+await page.route('**/*',route=>{const u=new URL(route.request().url());if(u.origin===base)return route.continue();if(u.hostname==='fapi.binance.com'&&u.pathname==='/fapi/v1/exchangeInfo')return route.fulfill({json:{symbols:['BTCUSDT','ETHUSDT','XAUUSDT','SOLUSDT'].map(symbol=>({symbol,status:'TRADING',quoteAsset:'USDT',contractType:'PERPETUAL'}))}});if(u.hostname==='fapi.binance.com'&&u.pathname==='/fapi/v1/klines'){const tf=u.searchParams.get('interval')||'15m',n=Number(tf.slice(0,-1)),span=n*({m:60000,h:3600000,d:86400000,w:604800000,M:2592000000}[tf.slice(-1)]||60000),now=Math.floor(Date.now()/span)*span;return route.fulfill({json:Array.from({length:300},(_,i)=>{const t=now-(299-i)*span,o=100+i*.1+Math.sin(i/3),c=o+.1*Math.sin(i);return [t,String(o),String(Math.max(o,c)+.3),String(Math.min(o,c)-.3),String(c),'100',t+span-1,'10000',100,'55','5500','0']})})}return route.abort()});
+try{
+ await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});await page.waitForFunction(()=>typeof window.r148IndependentViewer?.open==='function'&&typeof window.bot07Charts==='function');
+ await page.waitForFunction(()=>!!document.getElementById('bot07OpenDock'));
+ await page.waitForFunction(()=>typeof window.vietAuxResultsR173?.snapshot==='function'&&document.querySelector('[data-results-r171="boll"]'));
+
+await page.waitForTimeout(2400);
+console.log('PCLOG startup',await page.evaluate(()=>[...document.querySelectorAll('dialog[open]')].map(d=>d.id).join(',')));
+for(const sel of ['#vr1','.vr249grid','[data-bot-r46="05"]','#bot07LaunchDock','#vietBot10R148'])console.log('PCLOG',sel,await page.evaluate(s=>[...document.querySelector(s).querySelectorAll(s==='#vr1'||s==='.vr249grid'?':scope > *':'button,details,summary')].filter(e=>e.offsetWidth).map(x=>(x.id||x.className||x.tagName)+(x.tagName==='BUTTON'?'('+x.textContent.slice(0,16)+')':'')).join(' '),sel));
+console.log('PCLOG errors',JSON.stringify(errors.slice(0,2)));
+}finally{await browser.close();server.close()}
