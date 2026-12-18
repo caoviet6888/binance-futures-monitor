@@ -10,7 +10,12 @@ try{
  await page.waitForFunction(()=>typeof window.vietAuxResultsR173?.snapshot==='function'&&document.querySelector('[data-results-r171="boll"]'));
  await page.locator('#vietBot10R148').waitFor({state:'attached',timeout:12000});
  const click=key=>page.locator('#v182Menu [data-key="'+key+'"]').click({timeout:5500});
- if(await page.locator('#r148IndependentChart[open]').isVisible())await page.keyboard.press('Escape');
+ await page.waitForTimeout(4500);
+ if(await page.locator('#r148IndependentChart[open]').isVisible()){
+  console.log('PCLOG closing native auto chart before bot tests');
+  await page.locator('#r148IndependentChart [data-close]').click();
+  await page.locator('#r148IndependentChart').waitFor({state:'detached'});
+ }
  const cells=page.locator('.vr249grid>.vr267botCell');
  for (const [key,id] of Object.entries({'01':'main','02':'macd','03':'ema','04':'smartmacd','05':'smartema','06':'boll'})){
   await click(key);
