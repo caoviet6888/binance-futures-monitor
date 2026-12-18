@@ -143,7 +143,14 @@ function start(){
  canvas.onpointermove=e=>{cursor={x:e.offsetX,y:e.offsetY};draw()};canvas.onpointerleave=()=>{cursor=null;draw()};
  canvas.onwheel=e=>{e.preventDefault();limit=Math.max(30,Math.min(200,limit+Math.sign(e.deltaY)*10));draw()};
  for(const k of ['ema','bb'])$('#'+k).onclick=e=>{e.target.classList.toggle('on');draw()};
- $('#advanced').onclick=()=>{host.dataset.advanced='1';try{window.r148IndependentViewer?.open(sym,tf)}finally{delete host.dataset.advanced}};
+ $('#advanced').onclick=e=>{
+  e.stopPropagation();
+  setTimeout(()=>{
+   host.dataset.advanced='1';
+   try{if(!window.r148IndependentViewer?.open(sym,tf))$('#error').textContent='V190 chưa sẵn sàng'}
+   finally{delete host.dataset.advanced}
+  },0);
+ };
  $('#zoom').onclick=()=>{let z=$('#signals').hidden=!$('#signals').hidden;$('.bottom').hidden=z;$('main').style.gridTemplate=z?'1fr / 1fr':'';draw()};
  new ResizeObserver(draw).observe(canvas);
  const base='https://fapi.binance.com/fapi/v1/';

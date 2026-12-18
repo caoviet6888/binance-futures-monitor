@@ -24,6 +24,8 @@ await page.locator('aside [data-tab="home"]').click({timeout:5000});
 for(const sel of ['[data-tf="1h"]','#bb','#ema','#zoom','#zoom','[data-side="-1"]','[data-list="PNL"]','[data-list="DONE"]','[data-list="WAIT"]','#advanced']){
  await page.locator('#pcDesk '+sel).click({timeout:4500});
 }
+await page.waitForTimeout(400);
+console.log('PCLOG viewer',await page.evaluate(()=>JSON.stringify([document.querySelector('#r148ChartOpen')?.title,document.querySelector('#pcDesk').shadowRoot.querySelector('#error').textContent,document.querySelector('#r148IndependentChart')?.open,typeof window.r148IndependentViewer?.open,document.documentElement.className])));
 await page.locator('#r148IndependentChart[open]').waitFor({timeout:4000});
 await page.keyboard.press('Escape');
 await page.locator('#r148IndependentChart[open]').waitFor({state:'hidden',timeout:4000});
