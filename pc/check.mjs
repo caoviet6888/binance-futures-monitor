@@ -1,10 +1,10 @@
 import {chromium} from 'playwright-core';
 const browser=await chromium.launch({channel:'chrome',args:['--no-sandbox']});
 const page=await browser.newPage({viewport:{width:1920,height:945}});
-page.on('pageerror',e=>console.log('PCLOG error',e.message.slice(0,90)));
-await page.route('**/*',r=>r.request().url()==='http://localhost/'?r.fulfill({path:'secure-r9/dist/index.html',contentType:'text/html'}):r.abort());
-await page.goto('http://localhost/');
+page.on('pageerror',e=>console.log('PCLOG error',e.stack?.slice(0,300).replaceAll('\n',' ')));
+await page.route('**/*',r=>r.request().url()==='https://pc.test/'?r.fulfill({path:'secure-r9/dist/index.html',contentType:'text/html'}):r.abort());
+await page.goto('https://pc.test/');
 await page.waitForTimeout(2500);
 for(const sel of ['body','main','#vr1','[data-bot-r46="01"]','#autoTradeR1'])console.log('PCLOG',sel,await page.evaluate(s=>[...document.querySelector(s)?.children||[]].filter(e=>e.offsetWidth).map(e=>e.id||e.className||e.tagName).join(' '),sel));
 console.log('PCLOG',await page.evaluate(()=>[...document.querySelectorAll('[data-bot-r46]')].map(e=>[e.dataset.botR46,e.parentElement.id,e.parentElement.className,e.offsetWidth].join('/')).join(' ')));
-await browser.close();
+for(const s of ['#vr1','main','#vr249controls','.vr249grid','#vrGlobalLockDialogR6']) console.log('PCLOG',s,await page.evaluate(s=>{const e=document.querySelector(s);return e&&[e.parentElement.id,getComputedStyle(e).display,e.offsetWidth,e.open,[...e.children].map(x=>x.id||x.className||x.tagName).join(' ')]},s).then(JSON.stringify));await browser.close();
