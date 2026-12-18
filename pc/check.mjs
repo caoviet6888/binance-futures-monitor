@@ -8,9 +8,50 @@ try{
  await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});await page.waitForFunction(()=>typeof window.r148IndependentViewer?.open==='function'&&typeof window.bot07Charts==='function');
  await page.waitForFunction(()=>!!document.getElementById('bot07OpenDock'));
  await page.waitForFunction(()=>typeof window.vietAuxResultsR173?.snapshot==='function'&&document.querySelector('[data-results-r171="boll"]'));
-
-await page.waitForTimeout(2400);
-console.log('PCLOG startup',await page.evaluate(()=>[...document.querySelectorAll('dialog[open]')].map(d=>d.id).join(',')));
-for(const sel of ['#vr1','.vr249grid','[data-bot-r46="05"]','#bot07LaunchDock','#vietBot10R148'])console.log('PCLOG',sel,await page.evaluate(s=>[...document.querySelector(s).querySelectorAll(s==='#vr1'||s==='.vr249grid'?':scope > *':'button,details,summary')].filter(e=>e.offsetWidth).map(x=>(x.id||x.className||x.tagName)+(x.tagName==='BUTTON'?'('+x.textContent.slice(0,16)+')':'')).join(' '),sel));
-console.log('PCLOG errors',JSON.stringify(errors.slice(0,2)));
-}finally{await browser.close();server.close()}
+ await page.locator('#vietBot10R148').waitFor({state:'attached',timeout:12000});
+ const click=key=>page.locator('#v182Menu [data-key="'+key+'"]').click({timeout:5500});
+ if(await page.locator('#r148IndependentChart[open]').isVisible())await page.keyboard.press('Escape');
+ const cells=page.locator('.vr249grid>.vr267botCell');
+ for (const [key,id] of Object.entries({'01':'main','02':'macd','03':'ema','04':'smartmacd','05':'smartema','06':'boll'})){
+  await click(key);
+  const cell=page.locator('.vr267botCell[data-bot-r46="'+key+'"]');
+  assert(await cell.isVisible(),key);
+  assert.equal(await page.locator('.vr249grid>.vr267botCell:visible').count(),1);
+  if(key==='01'){console.log('PCLOG main visible');continue}
+  for(const side of ['long','short']){
+   const box=cell.locator('.r46side[data-side="'+side+'"]');
+   const title=box.locator('summary').first();
+   if(!await box.evaluate(e=>e.open))await title.click();
+   const frame=box.locator('.vr273frameGrid button').first();
+   const old=await title.innerText();await frame.click();assert.notEqual(await title.innerText(),old);
+   await frame.click();assert.equal(await title.innerText(),old);
+  }
+  const results=cell.locator('[data-results-r171="'+id+'"]');
+  const toggle=results.locator(':scope>button');
+  await toggle.click();await results.locator('select').first().waitFor({state:'visible'});
+  const score=results.locator('select').first(),initial=await score.inputValue();
+  await score.selectOption('80');assert.equal(await page.evaluate(id=>window.vietAuxResultsR173.snapshot(id).threshold,id),80);
+  await score.selectOption(initial);await toggle.click();
+  console.log('PCLOG tested directions, frames, result and threshold',key);
+ }
+ await click('08');const panel=page.locator('#autoTradePanelR182');
+ await panel.waitFor({state:'visible'});await page.locator('[data-trade-toggle-r182]').click();
+ assert(!await panel.isVisible());await click('08');assert(await panel.isVisible());
+ await click('09');assert(await page.locator('#vrBot09TradFi52').evaluate(e=>e.open));await page.locator('#vrBot09TradFi52>summary').click();
+ await click('10');assert(await page.locator('#vietBot10R148').isVisible());
+ for(const key of ['ai','config','radar','all','07'])await click(key);
+ await page.locator('#bot07OpenDock').click();
+ await page.waitForFunction(()=>document.querySelectorAll('#master07entry .mc36pane').length===3);
+ const original=await page.locator('#master07entry .mc36pane').first().elementHandle();
+ await click('05');await click('07');assert(await original.evaluate(e=>e.isConnected));
+ console.log('PCLOG native BOT07 chart retained across switches');
+ await click('chart');
+ const chart=page.locator('#r148IndependentChart[open]');await chart.waitFor({state:'visible'});
+ await chart.locator('canvas').first().waitFor({state:'visible'});
+ await chart.locator('.mc36bar select').first().selectOption('5m');
+ await page.waitForFunction(()=>window.r148IndependentViewer.panes()[0]?.tf.value==='5m'&&window.r148IndependentViewer.panes()[0]?.geom42?.a?.length);
+ await chart.locator('[data-close]').click();await chart.waitFor({state:'detached'});
+ await page.setViewportSize({width:1366,height:720});await click('05');await click('all');
+ assert(await original.evaluate(e=>e.isConnected));
+ console.log('PCLOG V190 and original controls OK');
+} catch(e){console.error('PCLOG FAIL',e.stack?.slice(0,900),JSON.stringify(errors.slice(0,2)));throw e}finally{await browser.close();server.close()}
