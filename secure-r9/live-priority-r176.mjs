@@ -25,7 +25,7 @@ export function applyLiveR176(html){
  html=html.slice(0,start)+s+html.slice(end);
  one("const snap=emaLive265b.get(key);if(!snap||item.lastBoll266===snap.at)return;item.lastBoll266=snap.at;","const snap=emaLive265b.get(key);if(!snap){bollAuditR176(key,'CHỜ WS NẾN LIVE',Date.now());return}if(item.lastBoll266===snap.at)return;item.lastBoll266=snap.at;");
  one("candidate=bollSignal266(item.closed252,snap,now,atr);","candidate=bollSignal266(item.closed252,snap,now,atr,(reason,side)=>bollAuditR176(key,reason,now,side));");
- return applyQualityR182(applyQualityR181(applyBudgetR180(applyCoreR179(applyRecoveryR178(applyEarlyR177(html))))));
+ return install06B(applyQualityR182(applyQualityR181(applyBudgetR180(applyCoreR179(applyRecoveryR178(applyEarlyR177(html)))))));
 }
 
 
@@ -617,4 +617,154 @@ export function applyQualityR182(html){
  html=html.slice(0,start)+warning+'\n'+html.slice(end);
  const p=html.indexOf('<script id="vr30engine">'),e=html.indexOf('</script>',p);new Function(html.slice(html.indexOf('>',p)+1,e));
  return html.replaceAll('R181 · AI DÒNG TIỀN','R182 · AI DÒNG TIỀN').replaceAll('R181 · NẾN DÒNG TIỀN','R182 · NẾN DÒNG TIỀN').replaceAll('R181 · THEO DÕI ENTRY','R182 · THEO DÕI ENTRY').replaceAll('R181 · HẾT HIỆU LỰC','R182 · HẾT HIỆU LỰC');
+}
+
+// BOT 06B reads existing market snapshots only. No access to trade or alert dispatch.
+function install06B(html){
+ const anchor='paint249();restore277();}init();';
+ if(html.split(anchor).length!==2)throw Error('06B mount anchor');
+ const code='\n;try{('+mount06B.toString()+')(()=>active,()=>emaLive265b,key=>cache.get(key)?.closed252,sym=>quotes.get(sym));}catch(err){console.warn("06B",err)}\n';
+ new Function(code);
+ return html.replace(anchor,()=>code+anchor);
+}
+function mount06B(running,feed,historyOf,quote){
+ const id='viet06B',key='viet.1822.06b.v1';
+ if(document.getElementById(id))return;
+ const box=document.createElement('details');
+ box.id=id;
+ box.innerHTML=`<style>
+ #viet06B{background:#101d29;color:#e4ecf4;border:1px solid #345366;border-radius:10px;margin:8px;padding:10px;font:13px/1.55 system-ui;overflow-wrap:anywhere}
+ #viet06B summary{cursor:pointer;font-weight:700;color:#75e3c7}
+ #viet06B form{display:flex;flex-wrap:wrap;align-items:end;gap:9px;margin:10px 0}
+ #viet06B input,#viet06B button{display:block;width:84px;height:36px;border:1px solid #496277;border-radius:6px;background:#192f42;color:white;font:15px system-ui;padding:4px;box-sizing:border-box}
+ #viet06B button{background:#126556;cursor:pointer}
+ #viet06B article{padding:8px 0;border-top:1px solid #345366;white-space:pre-line}
+ #viet06B small{display:block;color:#b5c9d9;font-size:12px;margin:6px 0}
+ </style><summary>BOT 06B · BOLL SQUEEZE <span></span></summary>
+ <form><label>Volume ×<input type="number" min="1" max="20" step=".1" required></label>
+ <label>BBW thấp %<input type="number" min="1" max="50" required></label>
+ <label>Điểm tối thiểu<input type="number" min="70" max="100" required></label>
+ <button type="submit">Lưu</button><button type="button">Bật 06B</button></form>
+ <small>BB 20/2 · RSI 14 · MACD 12/26/9. Dùng nến LIVE M3/M5 đang có từ BOT 03–06. Chọn các khung này và chạy quét. M1 và M15/H1/H4 chỉ bổ sung thông tin khi có dữ liệu.</small>
+ <div></div><small></small><section></section>
+ <small>Điểm theo quy tắc. Tín hiệu LIVE có thể đổi trước khi đóng nến. Mô phỏng 60 phút từ giá phát hiện, mỗi mã và khung chỉ giữ một lệnh. PnL % theo giá, chưa tính phí, trượt giá hay đòn bẩy. Tắt 06B sẽ ngừng theo dõi. Quá hạn 60 giây mà thiếu giá thì bỏ kết quả.</small>`;
+ document.body.prepend(box);
+ const el=s=>box.querySelector(s),inputs=[...box.querySelectorAll('input')],toggle=el('button[type=button]');
+ let state={on:false,cfg:[1.5,20,80],log:[]},warning='';
+ try{
+  const saved=JSON.parse(localStorage.getItem(key));
+  if(saved?.cfg?.length===3&&Array.isArray(saved.log)&&saved.cfg.every(Number.isFinite))state=saved;
+ }catch{}
+ function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{warning=' · Lỗi lưu trên máy'}}
+ inputs.forEach((x,i)=>x.value=state.cfg[i]);
+ function settings(){state.cfg=inputs.map(x=>+x.value);save();render()}
+ el('form').onsubmit=e=>{e.preventDefault();settings()};
+ toggle.onclick=()=>{
+  if(!state.on&&!el('form').reportValidity())return;
+  state.on=!state.on;
+  if(state.on)settings();else save();
+  schedule();
+ };
+ function bands(c,end){
+  let m=0,v=0;
+  for(let j=end-20;j<end;j++)m+=c[j]/20;
+  for(let j=end-20;j<end;j++)v+=(c[j]-m)**2/20;
+  const d=2*Math.sqrt(v);
+  return {hi:m+d,lo:m-d,w:200*d/m};
+ }
+ function momentum(c){
+  let fast=c[0],slow=fast,sig=0,h=0,r=50,u=0,d=0,prev;
+  for(let i=1;i<c.length;i++){
+   prev={h,r};
+   fast+=(c[i]-fast)*2/13;slow+=(c[i]-slow)*2/27;
+   sig+=(fast-slow-sig)/5;h=fast-slow-sig;
+   const x=c[i]-c[i-1],n=Math.min(14,i);
+   u+=(Math.max(x,0)-u)/n;d+=(Math.max(-x,0)-d)/n;
+   r=u+d?100*u/(u+d):50;
+  }
+  return {r,dr:r-prev.r,dh:h-prev.h};
+ }
+ function assess(raw,b,cfg){
+  const vol=raw.slice(-20).reduce((s,x)=>s+ +x[5],0)/20;
+  if(!(vol>0&&+b[5]>=vol*cfg[0]))return;
+  const c=raw.map(x=>+x[4]),n=c.length,p=+b[4],prior=bands(c,n);
+  if(c[n-1]>prior.hi||c[n-1]<prior.lo)return;
+  c.push(p);
+  const cur=bands(c,n+1),side=p>cur.hi?1:p<cur.lo?-1:0;
+  if(!side||!(cur.w>prior.w))return;
+  const widths=Array.from({length:120},(_,i)=>bands(c,n-i).w).sort((a,b)=>a-b);
+  if(prior.w>widths[Math.ceil(1.2*cfg[1])-1])return;
+  const {r,dr,dh}=momentum(c);
+  if(!Number.isFinite(r+dr+dh)||(r-50)*side<0||dr*side<0||dh*side<0)return;
+  const delta=+b[7]>0&&+b[10]>=0&&+b[10]<=+b[7]?2*b[10]-b[7]:null;
+  const score=70+(dr*side>0?10:0)+(dh*side>0?10:0)+(delta*side>0?10:0);
+  if(score>=cfg[2])return {side,score,p,r,w:prior.w,v:b[5]/vol,delta};
+ }
+ function context(sym,now){
+  return ['1m','15m','1h','4h'].map((tf,i)=>{
+   const k=sym+' '+tf,a=historyOf(k),s=feed().get(k);
+   let value='—';
+   if(!i&&s&&Math.abs(now-s.at)<5000&&+s.bar[7]>0&&Number.isFinite(+s.bar[10]))
+    value='Δ '+(200*s.bar[10]/s.bar[7]-100).toFixed(0)+'%';
+   if(i&&a?.length>=20&&now>+a.at(-1)[6]&&now-a.at(-1)[6]<[0,900000,3600000,14400000][i]){
+    const c=a.slice(-20).map(x=>+x[4]),b=bands(c,20);
+    value=c.at(-1)>(b.hi+b.lo)/2?'↑':'↓';
+   }
+   return tf+' '+value;
+  }).join(' · ');
+ }
+ const open=x=>x.result===undefined,fmt=x=>Number(x.toPrecision(7));
+ let status='',timer,last='';
+ function render(){
+  const live=state.log.filter(open),done=state.log.filter(x=>Number.isFinite(x.result));
+  toggle.textContent=state.on?'Tắt 06B':'Bật 06B';
+  el('span').textContent=state.on?'· BẬT · '+live.length+' mở':'· TẮT';
+  el('div').textContent=(state.on?status:'Đã tắt')+warning;
+  const mean=done.reduce((s,x)=>s+x.result,0)/(done.length||1);
+  el('div + small').textContent='Đã đóng '+done.length+' · Thắng '+done.filter(x=>x.result>0).length+' · PnL TB '+(done.length?mean.toFixed(3)+'%':'—')+' · Ngưỡng '+state.cfg.join(' / ');
+  const list=el('section');list.replaceChildren();
+  for(const x of [...live,...state.log.filter(x=>!open(x))].slice(0,30)){
+   const line=document.createElement('article');
+   line.textContent=x.k+' · '+(x.side===1?'LONG':'SHORT')+' · '+x.score+'/100 · '+new Date(x.at).toLocaleString('vi-VN')+'\nEntry '+fmt(x.p)+' · '+(open(x)?'Đang mở':x.result===null?'Thiếu giá':'Thoát '+fmt(x.exit)+' · '+x.result.toFixed(3)+'%')+'\nBBW '+x.w.toFixed(2)+'% · Vol ×'+x.v.toFixed(2)+' · RSI '+x.r.toFixed(1)+' · MACD '+(x.side>0?'↑':'↓')+' · Δ mua/bán '+(x.delta===null?'—':fmt(x.delta))+'\n'+x.ctx;
+   list.append(line);
+  }
+ }
+ function tick(){
+  const now=Date.now(),markets=feed(),busy=new Set();
+  let dirty=false,count=0;
+  for(const x of state.log.filter(open)){
+   const due=x.at+3600000;
+   if(now>due+60000){x.result=null;dirty=true;continue}
+   if(now>=due&&running()){
+    const s=markets.get(x.k),q=quote(x.sym);
+    const price=[q,s&&{p:+s.bar[4],at:s.at}].find(t=>t?.at>=due&&t.at<=now&&now-t.at<=5000&&t.p>0);
+    if(price){x.exit=+price.p;x.result=x.side*(x.exit/x.p-1)*100;dirty=true;continue}
+   }
+   busy.add(x.k);
+  }
+  if(running())for(const [k,s] of markets){
+   const [sym,tf]=k.split(' '),span=tf==='3m'?180000:tf==='5m'?300000:0;
+   if(!span||s.closed||!(Math.abs(now-s.at)<=5000))continue;
+   const b=s.bar,a=historyOf(k);
+   if(!(a?.length>=139&&+a.at(-1)[6]+1===+b[0]&&+b[0]<=now&&now<=+b[6]&&+b[6]-b[0]+1===span&&+b[4]>0))continue;
+   count++;
+   if(busy.has(k))continue;
+   const hit=assess(a,b,state.cfg);
+   if(hit){
+    state.log.unshift({...hit,k,sym,at:now,ctx:context(sym,now)});
+    dirty=true;
+   }
+  }
+  status=running()?'LIVE hợp lệ M3/M5 · '+count+' cặp mã/khung'+(count?'':' · Chờ lịch sử và luồng nến'):'Chờ hệ thống chạy quét';
+  if(dirty){state.log=state.log.filter((x,i)=>i<300||open(x));save()}
+  if(dirty||status!==last){last=status;render()}
+ }
+ function schedule(){
+  clearInterval(timer);last='';render();
+  if(state.on){
+   const safe=()=>{try{tick()}catch{el('div').textContent='Lỗi dữ liệu 06B'}};
+   safe();timer=setInterval(safe,2000);
+  }
+ }
+ schedule();
 }
