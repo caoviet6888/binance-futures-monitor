@@ -7,6 +7,9 @@ permissions:
   contents: read
 jobs:
   deploy:
+    concurrency:
+      group: monitor-desktop-deploy
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -21,7 +24,7 @@ jobs:
           node secure-r9/build.mjs
           grep -q 'R183 PC' secure-r9/dist/index.html
           node -e "if(JSON.parse(require('fs').readFileSync('secure-r9/pc.jsonc')).name!=='viet-robot-pc-r1822')process.exit(1)"
-      - run: npm install --no-save --ignore-scripts playwright-core@1.56.1 && node pc/check.mjs
+      - run: npm install --no-save --ignore-scripts playwright-core@1.56.1 && timeout 90s node pc/check.mjs
       - name: Deploy PC only
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
