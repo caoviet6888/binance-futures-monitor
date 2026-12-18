@@ -57,7 +57,7 @@ function start(){
  <h5>PHÂN TÍCH</h5><button data-tab="ai">AI phân tích</button><button data-tab="brain">Super Brain</button><button data-tab="radar">Radar thị trường</button></aside>
  <div id="panel" hidden><button data-tab="home">← Tổng quan</button><strong></strong><small class="push">Esc để quay lại</small></div>
  <main><section class="box"><div class="bar"><form><input aria-label="Mã hợp đồng" value="BTCUSDT" maxlength="28" spellcheck="false"></form><strong id="price">—</strong><small id="change"></small><small class="push">Binance Futures</small><button id="reload" title="Tải lại">↻</button></div>
- <div class="tools">${['1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d'].map(t=>'<button data-tf="'+t+'">'+t+'</button>').join('')}<button class="push on" id="ema">EMA 7/20</button><button id="bb">BB</button><button id="zoom">⛶</button></div>
+ <div class="tools">${['1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d'].map(t=>'<button data-tf="'+t+'">'+t+'</button>').join('')}<button class="push on" id="ema">EMA 7/20</button><button id="bb">BB</button><button id="advanced">V190</button><button id="zoom">⛶</button></div>
  <div id="ohlc"></div><div class="chart"><canvas></canvas><div id="error"></div></div></section>
  <section class="box" id="signals"><div class="bar"><b>Tín hiệu BOT 07</b><span class="push tag" id="count">0</span></div><div class="tabs"><button class="on" data-side="0">Tất cả</button><button data-side="1">Long</button><button data-side="-1">Short</button></div><div class="scroll" id="feed"></div><div class="bar"><small>Kịch bản đã lưu trên PC</small><button class="push accent" data-tab="07">Mở BOT 07</button></div></section>
  <section class="box bottom"><div class="tabs"><button class="on" data-list="OPEN">Vị thế</button><button data-list="WAIT">Lệnh chờ</button><button data-list="PNL">PnL theo bot</button><button data-list="DONE">Lịch sử</button><span class="push tag">PAPER</span><button data-tab="08" class="accent">BOT TRADE ↗</button></div>
@@ -143,6 +143,7 @@ function start(){
  canvas.onpointermove=e=>{cursor={x:e.offsetX,y:e.offsetY};draw()};canvas.onpointerleave=()=>{cursor=null;draw()};
  canvas.onwheel=e=>{e.preventDefault();limit=Math.max(30,Math.min(200,limit+Math.sign(e.deltaY)*10));draw()};
  for(const k of ['ema','bb'])$('#'+k).onclick=e=>{e.target.classList.toggle('on');draw()};
+ $('#advanced').onclick=()=>{host.dataset.advanced='1';try{window.r148IndependentViewer?.open(sym,tf)}finally{delete host.dataset.advanced}};
  $('#zoom').onclick=()=>{let z=$('#signals').hidden=!$('#signals').hidden;$('.bottom').hidden=z;$('main').style.gridTemplate=z?'1fr / 1fr':'';draw()};
  new ResizeObserver(draw).observe(canvas);
  const base='https://fapi.binance.com/fapi/v1/';
@@ -171,7 +172,7 @@ function start(){
  bind('symbol',select);bind('tf',t=>{tf=t;mark('tf',tf);fetchChart(true)});mark('tf',tf);mark('symbol',sym);
  $('#reload').onclick=()=>{fetchChart();quotes()};
  const layout=()=>{html.style.setProperty('--rail','clamp(168px,13vw,228px)');if(innerWidth<1000){clearPanel();html.classList.remove('pc183');host.hidden=true}};
- document.body.append(host);html.classList.add('pc183');layout();window.addEventListener('resize',layout);
+ document.body.append(host);html.classList.add('pc183');layout();if(html.classList.contains('pc183')&&by('r148IndependentChart')?.open)window.r148IndependentViewer?.close();window.addEventListener('resize',layout);
  const title=()=>{if(document.title!=='VIET MONITOR PRO · R183 PC')document.title='VIET MONITOR PRO · R183 PC'};
  title();update();quotes();fetchChart(true);
  setInterval(()=>{title();update()},2500);setInterval(fetchChart,10000);setInterval(quotes,15000);

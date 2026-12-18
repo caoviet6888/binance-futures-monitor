@@ -359,6 +359,7 @@ const pcJS=fs.readFileSync('pc/desktop.js','utf8');
 new Function(pcJS);
 fs.writeFileSync('secure-r9/dist/index.html',
   html.replaceAll('R182.2 MOBILE DEV','R183 PC').replaceAll('R176 MOBILE DEV','R183 PC')
+  .replace('function show(raw,tf,split=false){', "function show(raw,tf,split=false){if(document.documentElement.classList.contains('pc183')&&!document.querySelector('#vr1[data-pc-panel]')&&!document.getElementById('pcDesk')?.hasAttribute('data-advanced'))return;")
   .replace('if(market && root.nextElementSibling!==market)','if(market && !market.contains(root) && root.nextElementSibling!==market)')
   .replace('if(m&&c.nextElementSibling!==m)c.after(m)','if(m&&!m.contains(c)&&c.nextElementSibling!==m)c.after(m)')+
   '<style>'+pcCSS+'</style><script>'+pcJS+'</script>');
