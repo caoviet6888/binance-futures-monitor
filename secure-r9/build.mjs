@@ -358,5 +358,7 @@ const pcCSS=fs.readFileSync('pc/desktop.css','utf8');
 const pcJS=fs.readFileSync('pc/desktop.js','utf8');
 new Function(pcJS);
 fs.writeFileSync('secure-r9/dist/index.html',
-  html.replaceAll('R182.2 MOBILE DEV','R182.2 PC')+
+  html.replaceAll('R182.2 MOBILE DEV','R183 PC').replaceAll('R176 MOBILE DEV','R183 PC')
+  .replace('if(market && root.nextElementSibling!==market)','if(market && !market.contains(root) && root.nextElementSibling!==market)')
+  .replace('if(m&&c.nextElementSibling!==m)c.after(m)','if(m&&!m.contains(c)&&c.nextElementSibling!==m)c.after(m)')+
   '<style>'+pcCSS+'</style><script>'+pcJS+'</script>');

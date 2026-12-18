@@ -1,4 +1,4 @@
-name: Publish isolated PC R182.2
+name: Publish isolated PC R183
 on:
   push:
     branches: [r1822-pc-desktop]
@@ -19,6 +19,6 @@ jobs:
       - run: |
           node --check secure-r9/pc-host.mjs
           node secure-r9/build.mjs
-          grep -q 'R182.2 PC' secure-r9/dist/index.html
+          grep -q 'R183 PC' secure-r9/dist/index.html
           node -e "if(JSON.parse(require('fs').readFileSync('secure-r9/pc.jsonc')).name!=='viet-robot-pc-r1822')process.exit(1)"
       - run: npm install --no-save --ignore-scripts playwright-core@1.56.1 && node pc/check.mjs
