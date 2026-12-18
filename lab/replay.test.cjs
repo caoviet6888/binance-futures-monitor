@@ -1,0 +1,21 @@
+const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
+const src=fs.readFileSync(__dirname+'/replay.html','utf8').split('<script>')[1].split('</script>')[0];
+const el=()=>({append(){},replaceChildren(...x){this.children=x},clientWidth:340,clientHeight:195,getContext:()=>new Proxy({},{get:()=>()=>{}})});
+const elements={},ctx=vm.createContext({document:{getElementById:k=>elements[k]??=el(),createElement:el},devicePixelRatio:2,onresize:null,setInterval:fn=>fn,clearInterval(){},assert});
+vm.runInContext(src,ctx);
+vm.runInContext(`
+assert.equal($('cards').children.length,10);
+$('step').onclick();assert.equal(a.i,1);
+$('play').onclick();timer();$('play').onclick();assert.equal(timer,null);
+while(a.i<30)next();
+assert.equal(a.closed,5);assert.equal(a.veto,2);assert.equal(a.seen.size,8);
+assert.equal(money(a.cash),'999.99');assert.equal(a.p,null);
+for(const word of ['Trùng ID','Cùng bước','Trailing','TP1','SL @','LONG','SHORT'])assert(a.log.some(x=>x.includes(word)));
+$('reset').onclick();assert.equal(a.i,0);assert.equal(a.cash,1000);
+assert.throws(()=>validate([]));assert.throws(()=>validate([{price:-1,volume:1}]));
+assert.throws(()=>validate([sample[1],{...sample[2],signal:{...sample[2].signal,sym:'OTHER'}}]));
+a.cash=980;tick(a,sample[2]);assert.equal(a.status.RISK,'Giới hạn lỗ');
+a=init();tick(a,{price:90,volume:1});tick(a,sample[2]);assert.equal(a.status.RISK,'Giá giật');
+a=init();tick(a,{...sample[2],signal:{...sample[2].signal,tp1:101}});assert.equal(a.status.RISK,'R/R thấp');
+`,ctx);
+console.log('PASS · replay, mock UI, validation, risk');
