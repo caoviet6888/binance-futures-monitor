@@ -52,3 +52,37 @@ const c=await (await testApp.fetch(new Request('http://local/context'))).json()
 assert.equal(c.CPI.prev,null)
 assert.equal(Math.round(c.CPI.val),5)
 console.log('PASS CPI')
+import {DB} from './local.mjs'
+const worker=(await import('./dist/server/index.js?history')).default
+const key='ff'.repeat(32),env={DB,BOT12_VAULT:key}
+const request=async(p,body,user=false)=>worker.fetch(new Request('http://local/'+p,body?{method:'POST',headers:{'X-Bot12':'scan',...(user?{'oai-authenticated-user-id':'local'}:{})},body:JSON.stringify(body)}:{}),env)
+let sent=0
+global.fetch=async url=>{
+ if(url.startsWith('https://api.telegram.org/')){sent++;return Response.json({ok:true})}
+ return new Response('unavailable',{status:404})
+}
+const realNow=Date.now
+let clock=Math.floor(realNow()/60000)*60000+10000
+Date.now=()=>clock
+function payload(){
+ const bars=[1,5,15,60,240,1440,10080].map(step=>Array.from({length:100},(_,j)=>[101+j,clock-10001-(99-j)*step*60000]))
+ const trades=Array.from({length:100},()=>({T:clock-100,p:50000,q:5,m:false}))
+ return {at:clock,data:{BTCUSDT:{bars,trades,oi:null,funding:null}}}
+}
+assert.equal((await request('record',payload(),true)).status,403)
+assert.equal((await request('notify',{enable:true})).status,403)
+assert.equal((await request('record',payload())).status,200)
+await request('record',payload())
+assert.equal((await (await request('history')).json()).rows.length,1)
+assert.equal(sent,0)
+clock+=3600000+60000
+await request('record',payload())
+const result=await (await request('history')).json()
+assert.equal(result.rows[1].after_price,200)
+assert.equal(result.rows[0].after_price,null)
+assert.equal((await request('notify',{enable:true,token:'123456:'+('x'.repeat(35)),chat:'123456'},true)).status,200)
+assert.equal(sent,1)
+assert(!DB.prepare('SELECT config FROM notify').first().config.includes('xxxxxxxxxxx'))
+assert.equal((await request('notify',{enable:false},true)).status,200)
+Date.now=realNow
+console.log('PASS V3')
