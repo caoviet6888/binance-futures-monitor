@@ -102,3 +102,59 @@ assert.equal(items.length,1)
 assert.equal(items[0].title,msg.title)
 assert.equal(items[0].scans.length,3)
 console.log('PASS V5')
+const forecast=async()=>await (await request('forecast')).json()
+const pred={slot}
+for(const k of Object.keys(msg.assets)){
+ pred[k]={d:[1,0,-1,0],why:'test forecast only'}
+ DB.prepare('UPDATE scans SET info=? WHERE sym=?').bind(JSON.stringify({parts:[1,-1,0,null,.3,.1]}),k).run()
+}
+assert.equal((await request('forecast',pred,true)).status,403)
+assert.equal((await request('forecast',{...pred,BTCUSDT:{...pred.BTCUSDT,d:[3,2]}})).status,400)
+assert.equal((await request('forecast',{...pred,slot:slot-1})).status,409)
+assert.equal((await (await request('forecast',pred)).json()).inserted,true)
+assert.equal((await (await request('forecast',pred)).json()).inserted,false)
+const first=await forecast()
+assert.equal(first.recent.length,1)
+const ref=first.recent[0].anchor
+assert(ref>stamp&&ref%60000===59999)
+Date.now=()=>clock
+for(const h of [0,1,4,12,24]){
+ clock=ref+h*3600000+10001
+ const batch=payload()
+ batch.data.BTCUSDT.bars[0].at(-1)[0]=({0:100,1:101,4:100.3,12:101,24:99.3})[h]
+ const ok=await request('record',batch)
+ assert.equal(ok.status,200)
+}
+const after=await forecast()
+assert.deepEqual(after.recent[0].detail.BTCUSDT.results.map(x=>x.status),['hit','hit','miss','hit'])
+assert.equal(after.tally.ETHUSDT[0].missing,1)
+assert.equal(after.tally.ETHUSDT[0].n,0)
+assert.equal(after.factors[0].hit,1)
+assert.equal(after.factors[1].hit,0)
+assert.deepEqual(after.suggested,after.rates)
+const rec=DB.prepare('SELECT * FROM outlook').first()
+for(let i=1;i<20;i++)DB.prepare('INSERT INTO outlook VALUES(?,?,?,?,?)').bind(slot-i,rec.created,rec.anchor,rec.predictions,rec.prices).run()
+assert.deepEqual((await forecast()).suggested,after.rates)
+for(let i=20;i<60;i++)DB.prepare('INSERT INTO outlook VALUES(?,?,?,?,?)').bind(slot-i,rec.created,rec.anchor,rec.predictions,rec.prices).run()
+const suggested=(await forecast()).suggested
+assert.equal(suggested.reduce((x,y)=>x+y),100)
+assert.deepEqual(suggested,[26,23,20,15,11,5])
+Date.now=realNow
+new Function(js)
+console.log('PASS V6 access / immutable / 4 horizons / exact close / missing / weights')
+const page6=await (await get('')).text()
+const code6=page6.slice(page6.indexOf(';(()=>{\n const el=id=>'),page6.indexOf('connect();setInterval(()=>{showLiq()'))
+class Element6 {
+ children=[];selectedIndex=0
+ append(node){this.children.push(node)}
+ replaceChildren(){this.children=[]}
+ addEventListener(){}
+ get textContent(){return this.label+this.children.map(c=>typeof c==='string'?c:c.textContent).join(' ')}
+ set textContent(t){this.label=t}
+}
+const store6={}
+new Function('document','fetch','setInterval',code6)({createElement:()=>new Element6(),getElementById:id=>store6[id]??=new Element6()},async()=>Response.json(after),()=>{})
+await new Promise(resolve=>setTimeout(resolve,10))
+assert.match(store6.grid6.textContent,/BTC.*✓.*✗.*ETH.*SOL/s)
+assert.match(store6.audit6.textContent,/100%/)
+console.log('PASS V6 render + stats')
