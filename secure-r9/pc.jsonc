@@ -1,0 +1,18 @@
+{
+  "name": "viet-robot-pc-r1822",
+  "main": "pc-host.mjs",
+  "compatibility_date": "2026-12-11",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "services": [
+    {
+      "binding": "MONITOR",
+      "service": "viet-robot-r157-dev"
+    }
+  ]
+}
