@@ -24,6 +24,7 @@ def execute(symbols,days,capital):
     candles={s+"/"+t:rows for s,frames in data["symbols"].items() for t,rows in frames.items()}
     result=compare(signals,candles,capital)
     result['sl_diagnostic']=evaluate_sl(signals,candles,margin=100,leverage=100)
+    result['leverage_sensitivity']={str(l):evaluate_sl(signals,candles,margin=100,leverage=l)['summary'] for l in (10,20,50)}
     result.update(requested_symbols=symbols,covered_symbols=list(data["symbols"]),errors=errors,start=start,end=end,status="incomplete" if errors or not signals else "research_only")
     return result
 def main():
