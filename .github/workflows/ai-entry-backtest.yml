@@ -1,4 +1,4 @@
-name: AI entry comparison research
+name: AI entry and SL comparison research
 on:
   push:
     branches: [lab/r1822-ai-self-learning]
@@ -27,6 +27,8 @@ jobs:
           for name,p in r['reports'].items():
               print(name,{k:v for k,v in p.items() if k!='trades'})
           assert r['status']=='research_only', 'Incomplete data or no candidates'
+          assert len(r['sl_diagnostic']['summary'])==6
+          assert any(x['evaluated'] for x in r['sl_diagnostic']['summary'].values()), 'No evaluable SL candidates'
           PY
       - uses: actions/upload-artifact@v4
         if: always()
