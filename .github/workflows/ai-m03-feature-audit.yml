@@ -1,0 +1,25 @@
+name: AI M03 feature audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-m03-feature-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: paths-*
+          run-id: 50537326867
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs
+      - run: python experiments/ai_self_learning/m03_feature_audit.py --root inputs --out features.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m03-features
+          path: features.json
