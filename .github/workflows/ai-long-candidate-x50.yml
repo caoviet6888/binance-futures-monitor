@@ -1,0 +1,26 @@
+name: AI LONG candidate x50
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-long-candidate-x50.yml']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        symbol: [XRPUSDT, BNBUSDT, ENSOUSDT]
+    steps:
+      - uses: actions/checkout@v4
+      - run: python experiments/ai_self_learning/long_candidate_x50.py --symbol ${{ matrix.symbol }} --days 365 --out candidates.json
+      - run: |
+          python -c "import json; r=json.load(open('candidates.json')); print(json.dumps(r['summary'])); print('errors',r['errors']); assert not r['errors']; assert r['summary']"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: candidates-${{ matrix.symbol }}
+          path: candidates.json
