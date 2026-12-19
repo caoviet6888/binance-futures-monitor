@@ -1,0 +1,25 @@
+name: AI LONG paper
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-long-paper.yml']
+permissions:
+  contents: read
+jobs:
+  paper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python experiments/ai_self_learning/long_paper.py --symbol BTCUSDT --symbol ETHUSDT --symbol SOLUSDT --symbol ENSOUSDT --days 365 --out long-paper.json
+      - run: |
+          python -c "import json; r=json.load(open('long-paper.json')); print({k:v for k,v in r['paper'].items() if k!='trades'}); print('signals',r['signal_count'],'errors',r['errors']); assert not r['errors']; assert len(r['models'])==16"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: long-paper
+          path: long-paper.json
