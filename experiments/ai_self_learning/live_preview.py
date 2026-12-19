@@ -6,6 +6,7 @@ from urllib.parse import urlencode
 from history import INTERVALS
 from patterns import describe
 from train import extract
+from scoring import score
 
 def preview(symbol,interval):
     url="https://fapi.binance.com/fapi/v1/klines?"+urlencode(dict(symbol=symbol,interval=interval,limit=121))
@@ -19,7 +20,7 @@ def preview(symbol,interval):
     w=closed[-119:]+[live]
     vol=float(live[5]); baseline=sum(float(r[5]) for r in closed[-20:])/20
     flow=(2*float(live[9])-vol)/vol if vol else 0
-    return dict(symbol=symbol,interval=interval,open_time=int(live[0]),observed_at=now,elapsed=elapsed,price=float(live[4]),volume_ratio=vol/baseline if baseline else None,taker_delta_ratio=flow,closed_features=extract(closed),preview_features=extract(w),patterns={name:describe(w,d) for name,d in (("LONG",1),("SHORT",-1))},status="provisional",score=None,execution="disabled")
+    return dict(symbol=symbol,interval=interval,open_time=int(live[0]),observed_at=now,elapsed=elapsed,price=float(live[4]),volume_ratio=vol/baseline if baseline else None,taker_delta_ratio=flow,closed_features=extract(closed),preview_features=extract(w),patterns={name:describe(w,d) for name,d in (("LONG",1),("SHORT",-1))},components={name:score(w,d)["components"] for name,d in (("LONG",1),("SHORT",-1))},status="provisional",score=None,execution="disabled")
 
 def main():
     p=argparse.ArgumentParser()
