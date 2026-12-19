@@ -1,0 +1,25 @@
+name: AI ladder loss review V4.81
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-ladder-loss-review.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: adaptive-ladder-*
+          run-id: 50548594143
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs
+      - run: python experiments/ai_self_learning/ladder_loss_review.py --root inputs --out loss-review.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ladder-loss-review
+          path: loss-review.json
