@@ -1,0 +1,35 @@
+name: AI entry comparison research
+on:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-entry-backtest.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: experiments/ai_self_learning
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python entry_backtest.py --symbol BTCUSDT --symbol ENSOUSDT --days 90 --out entry-report.json
+      - run: |
+          python - <<'PY'
+          import json
+          r=json.load(open('entry-report.json'))
+          print(json.dumps({k:v for k,v in r.items() if k!='reports'},indent=2))
+          for name,p in r['reports'].items():
+              print(name,{k:v for k,v in p.items() if k!='trades'})
+          assert r['status']=='research_only', 'Incomplete data or no candidates'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: entry-comparison-report
+          path: experiments/ai_self_learning/entry-report.json
