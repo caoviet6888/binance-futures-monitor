@@ -1,0 +1,24 @@
+name: AI independent bottom V4.94
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/bot14-v484-state]
+    paths: ['.github/workflows/ai-independent-bottom.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        symbol: [BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT, XRPUSDT, ADAUSDT, DOGEUSDT, 1000PEPEUSDT, WIFUSDT, FETUSDT, RENDERUSDT, AAVEUSDT, UNIUSDT, ARBUSDT, OPUSDT, ENSOUSDT]
+    steps:
+      - uses: actions/checkout@v4
+      - run: python experiments/ai_self_learning/independent_bottom.py --symbol ${{ matrix.symbol }} --out bottom.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-bottom-${{ matrix.symbol }}
+          path: bottom.json
