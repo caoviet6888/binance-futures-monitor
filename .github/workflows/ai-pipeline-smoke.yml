@@ -19,4 +19,4 @@ jobs:
         working-directory: experiments/ai_self_learning
         run: |
           python -m compileall -q .
-          python -m unittest -v test_pipeline
+          python -m unittest discover -v -p 'test_*.py'
