@@ -676,7 +676,7 @@ function mount06B(historyOf,quote,relayOK,relay){
  <button type="submit">Lưu</button></form>
  <div class="picks06"><label><input class="tg06" type="checkbox"> Telegram tổng</label><label><input class="trade06" type="checkbox"> BOT TRADE · 06B liên tục</label></div>
  <small class="health06"></small>
- <small>BB 20/2 · RSI 14 · MACD 12/26/9. Đối chiếu nến đã đóng M1/M15/H1/H4 riêng. AI dùng 20 mẫu tương tự cùng khung, chỉ tham khảo. SL 1 ATR(14), TP 1/2/3 ATR. PAPER 06B độc lập với nút tổng 07/10. Mỗi nến tối đa 1 lệnh/mã/khung/chiều. Chốt ⅓ mỗi TP, SL theo giá quan sát, tối đa 60 phút. Giữ trang chạy để theo dõi.</small>
+ <small>BB 20/2 · RSI 14 · MACD 12/26/9. Đối chiếu nến đã đóng M1/M15/H1/H4 riêng. AI dùng 20 mẫu tương tự cùng khung, chỉ tham khảo. SL 1 ATR(14), TP 1/2/3 ATR. PAPER 06B cần bật VÍ ĐỘC LẬP và công tắc 06B. Mỗi nến tối đa 1 lệnh/mã/khung/chiều. Chốt ⅓ mỗi TP, SL theo giá quan sát, tối đa 60 phút. Giữ trang chạy để theo dõi.</small>
  <small class="stats06b"></small><section></section>
  <small>Điểm theo quy tắc. Tín hiệu LIVE có thể đổi trước khi đóng nến. Mô phỏng 60 phút từ giá phát hiện, mỗi mã và khung chỉ giữ một lệnh. PnL % theo giá, chưa tính phí, trượt giá hay đòn bẩy. Tắt 06B sẽ ngừng theo dõi. Quá hạn 60 giây mà thiếu giá thì bỏ kết quả.</small></details>`;
  // The dashboard can rebuild its grid. Reuse this node to retain settings and open panels.
@@ -813,7 +813,7 @@ function mount06B(historyOf,quote,relayOK,relay){
  const ledger=document.createElement('details');
  ledger.innerHTML='<summary>BOT 06B · PAPER riêng</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:13px system-ui"></pre>';
  function desk(){return window.autoTradeR1?.desk06}
- function tradeOn(){return !!desk()&&!!state.on&&!!state.trade}
+ function tradeOn(){return !!desk()&&!!state.on&&!!state.trade&&window.autoTradeR1?.fleet?.enabled?.()!==false}
  function syncTrade(){desk()?.enable(tradeOn())}
  function tradePanel(){
   const parent=document.getElementById('autoTradePanelR182');
@@ -841,7 +841,7 @@ function mount06B(historyOf,quote,relayOK,relay){
  const pause=document.createElement('button');pause.type='button';pause.onclick=()=>{trade.checked=!state.trade;trade.onchange()};
  ledger.querySelector('pre').before(pause);
  function health(){
-  const text='Telegram '+(!state.tg?'tắt':!relayOK()?'chờ bật tổng và key':tgMsg||'sẵn sàng')+' · PAPER '+(!state.trade?'tắt':tradeOn()?(desk().summary().error||'06B liên tục · đã khớp '+desk().summary().total):state.on?'chờ BOT TRADE':'chờ bật 06B')+' · '+(problem||'');
+  const text='Telegram '+(!state.tg?'tắt':!relayOK()?'chờ bật tổng và key':tgMsg||'sẵn sàng')+' · PAPER '+(!state.trade?'tắt':tradeOn()?(desk().summary().error||'06B liên tục · đã khớp '+desk().summary().total):window.autoTradeR1?.fleet?.enabled?.()===false?'ví độc lập đang tắt':state.on?'chờ BOT TRADE':'chờ bật 06B')+' · '+(problem||'');
   if(el('.health06').textContent!==text)el('.health06').textContent=text;
  }
  function rest(path,g){
@@ -1007,7 +1007,7 @@ function mount06B(historyOf,quote,relayOK,relay){
   pause.textContent=state.trade?'Dừng nhận lệnh mới 06B':'Nhận lệnh liên tục 06B';
   const head='06B · '+(d.online?'ON':'OFF')+' · Khớp '+d.total+' · Mở '+d.open.length+' · Đóng '+d.closed;
   const title=ledger.querySelector('summary');if(title.textContent!==head)title.textContent=head;
-  const text=(d.error||'BOT TRADE · 06B · PAPER độc lập 1×')+'\n100 USDT/lệnh · phí giả định 0,05% mỗi chiều · không tính trượt giá, funding. Nút tổng chỉ điều khiển 07/10.\nThắng '+d.wins+'/'+d.closed+' · PnL đã đóng '+d.net.toFixed(3)+' USDT · Thiếu giá '+d.missing+'\n'+d.rows.slice(0,60).map(o=>'#'+o.no+' '+o.sym+' '+o.tf+' '+(o.side>0?'LONG':'SHORT')+' '+new Date(o.at).toLocaleTimeString()+'\nKhớp '+fmt(o.entry)+' · '+plan(o)+'\n'+(o.end||'Mở '+o.left+'/3')+' · '+(o.end?'Giá cuối ':'Giá ')+fmt(o.exit&&o.end?o.exit:o.mark)+' · PnL '+(o.pnl+(o.end?0:o.left/3*100*o.side*(o.mark/o.entry-1))).toFixed(3)+' USDT').join('\n\n');
+  const text=(d.error||'BOT TRADE · 06B · PAPER độc lập 1×')+'\n100 USDT/lệnh · phí giả định 0,05% mỗi chiều · không tính trượt giá, funding. Nút VÍ ĐỘC LẬP điều khiển cả 06B.\nThắng '+d.wins+'/'+d.closed+' · PnL đã đóng '+d.net.toFixed(3)+' USDT · Thiếu giá '+d.missing+'\n'+d.rows.slice(0,60).map(o=>'#'+o.no+' '+o.sym+' '+o.tf+' '+(o.side>0?'LONG':'SHORT')+' '+new Date(o.at).toLocaleTimeString()+'\nKhớp '+fmt(o.entry)+' · '+plan(o)+'\n'+(o.end||'Mở '+o.left+'/3')+' · '+(o.end?'Giá cuối ':'Giá ')+fmt(o.exit&&o.end?o.exit:o.mark)+' · PnL '+(o.pnl+(o.end?0:o.left/3*100*o.side*(o.mark/o.entry-1))).toFixed(3)+' USDT').join('\n\n');
   const pre=ledger.querySelector('pre');if(pre.textContent!==text)pre.textContent=text;
  }
  function notify06(now){
@@ -1078,7 +1078,8 @@ function mount06B(historyOf,quote,relayOK,relay){
    if(hit&&!busy.has(k+'|'+b[0]+'|'+hit.side)&&state.lanes[hit.side>0?0:1].includes(tf)){
     const x={...hit,k,sym,at:now};
     x.candle=+b[0];levels(x,a);
-    if(state.trade){
+    if(state.trade&&!tradeOn())x.reason='Ví độc lập đang tắt';
+    if(tradeOn()){
      const id=[sym,tf,x.candle,x.side].join('|');
      const ack=window.autoTradeR1?.feed06B?.({id,sym,tf,side:x.side,entry:x.p,sl:x.sl,tp:x.tp,at:now,stamp:s.at});
      if(ack?.order){x.orderId=id;x.paper=ack.order}
@@ -1280,11 +1281,28 @@ function paperFleetR182(desk){
   const floating=open.reduce((s,x)=>s+x.pnl+100*x.side*(x.mark/x.entry-1)*x.left/(b?3:1),0);
   return {list,open:open.length,free,floating,committed,equity:free+committed+floating,closed:w.w+w.l+w.flat,...w};
  }
+ let bar,statusLabel;
  function mount(){
   const panel=document.getElementById('autoTradePanelR182');if(!panel)return;
+  if(!bar){
+   bar=document.createElement('div');bar.id='fleetPower182';
+   bar.innerHTML='<strong></strong><button type="button" aria-controls="paperFleet182"></button><small>BOT 01–10 và 06B · Tắt chỉ dừng nhận lệnh mới. Ví gốc 07/10 có nút riêng.</small>';
+   statusLabel=bar.querySelector('strong');button=bar.querySelector('button');
+   button.onclick=()=>{
+    enabled=!enabled;
+    if(!enabled)desk.enable(false);
+    save(Date.now());paint();
+   };
+  }
+  if(bar.parentNode!==panel.parentNode||panel.previousElementSibling!==bar)panel.before(bar);
+
   if(host){if(panel.firstElementChild!==host)panel.prepend(host);return}
   host=document.createElement('details');host.open=true;host.id='paperFleet182';
   host.innerHTML=`<style>
+  #autoTradeR1 #fleetPower182{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(118px,42%);align-items:center;gap:6px;padding:9px;margin:8px 0;border-radius:9px;border:1px solid #459c94;background:#10272f;color:#88efd1;font:700 13px system-ui}
+  #autoTradeR1 #fleetPower182 small{grid-column:1/-1;font:12px/1.4 system-ui;color:#c1d5e1}
+  #autoTradeR1 #fleetPower182 button{display:block!important;width:100%!important;min-height:46px!important;white-space:normal!important;font:800 13px system-ui!important;border-radius:7px!important;background:#126548!important;border:1px solid #59ce9e!important;color:white!important}
+  #autoTradeR1 #fleetPower182 button[aria-pressed=true]{background:#7c303c!important;border-color:#ed8391!important}
   #paperFleet182{background:#11222c;color:#e6f3ff;padding:9px;border:1px solid #4ea893;border-radius:9px;margin:8px 0;min-width:0}
   #paperFleet182 summary{font-weight:800;color:#83ebc8;cursor:pointer}
   #paperFleet182 table{width:100%;font-size:12px;border-collapse:collapse;white-space:nowrap}
@@ -1294,17 +1312,17 @@ function paperFleetR182(desk){
   #paperFleet182 button,#paperFleet182 input,#paperFleet182 select{max-width:100%;width:auto;min-height:36px;background:#204356;color:white;border-radius:6px;margin:4px 0}
   </style><summary></summary>
   <small>Ví kiểm nghiệm riêng · 100 USDT/lệnh ×1 · phí giả định 0,05% mỗi chiều. Khớp giá LIVE khi nhận, chia đều các TP còn hợp lệ, tối đa 60 phút. Không tính funding và trượt giá. Không đặt lệnh thật.</small>
-  <div><button type="button"></button></div>
+
   <label>Vốn gốc mỗi bot (USDT) <input type="number" min="10000" step="1000" style="width:115px"></label> <button type="button">Tăng vốn</button>
   <div style="overflow:auto"><table><thead><tr><th>BOT</th><th>Khớp</th><th>Mở</th><th>Thắng</th><th>Thua</th><th>% thắng</th><th>PnL đóng</th><th>PnL mở</th><th>Vốn rảnh</th><th>Cấp thêm</th><th>Tài sản</th><th>Thiếu giá</th></tr></thead><tbody></tbody></table></div>
-  <small>Thiếu vốn tự cấp 10.000 USDT/lần. Mỗi ví độc lập. 08 đối chiếu lần khớp của TRADE gốc. 06B dùng công tắc riêng. Bật các bot nguồn và giữ trang chạy. Vuốt ngang bảng để xem vốn. Ví gốc 07/10 có công tắc riêng bên dưới.</small>
+  <small>Thiếu vốn tự cấp 10.000 USDT/lần. Mỗi ví độc lập. 08 đối chiếu lần khớp của TRADE gốc. 06B cần bật thêm công tắc PAPER tại BOT 06B. Bật các bot nguồn và giữ trang chạy. Vuốt ngang bảng để xem vốn. Ví gốc 07/10 có công tắc riêng bên dưới.</small>
   <div><select aria-label="Nhật ký theo bot"></select></div><div data-info></div><pre></pre>`;
   panel.prepend(host);const find=q=>host.querySelector(q);
-  summary=find('summary');button=find('button');amount=find('input');amount.value=capital;
+  summary=find('summary');amount=find('input');amount.value=capital;
   select=find('select');table=find('tbody');history=find('pre');info=find('[data-info]');
   ids.forEach((id,i)=>{const opt=document.createElement('option');opt.value=id;opt.textContent='BOT '+id+' · '+names[i];select.append(opt)});
-  button.onclick=()=>{enabled=!enabled;save(Date.now());paint()};
-  host.querySelectorAll('button')[1].onclick=()=>{
+  host.ontoggle=paint;
+  find('button').onclick=()=>{
    const n=Number(amount.value);
    if(!Number.isSafeInteger(n)||n<=capital||n>1e10){info.textContent='Nhập vốn lớn hơn '+capital+' USDT';return}
    capital=n;save(Date.now());paint();
@@ -1316,8 +1334,10 @@ function paperFleetR182(desk){
   mount();if(!host)return;
   const r=ids.map(report);
   write(summary,'TRADE · VÍ RIÊNG '+(enabled?'ON':'OFF')+' · '+capital+' USDT/bot · '+r.reduce((n,w)=>n+w.open,0)+' mở');
+  write(statusLabel,'VÍ ĐỘC LẬP · '+(enabled?'ĐANG BẬT':'ĐÃ TẮT')+(warning?' · '+warning:''));
+  write(button,enabled?'■ TẮT VÍ':'▶ BẬT VÍ');
+  button.setAttribute('aria-pressed',String(enabled));
   if(!host.open)return;
-  write(button,enabled?'Dừng ví thử (trừ 06B)':'Nhận tất cả (06B có nút riêng)');
   r.forEach((w,i)=>{
    const tr=table.rows[i]||table.insertRow();
    [ids[i],w.n,w.open,w.w,w.l,w.closed?(100*w.w/w.closed).toFixed(1):'—',money(w.net),money(w.floating),money(w.free),money(w.added),money(w.equity),w.missing].forEach((v,j)=>{
@@ -1346,5 +1366,5 @@ function paperFleetR182(desk){
  }
  let lastSocket=0,lastPaint=0,lastPrune=0;
  setInterval(step,1000);
- return {take,record,report,enabled:()=>enabled,badge:()=>enabled?' · VÍ ON':''};
+ return {take,record,report,enabled:()=>enabled,badge:()=>enabled?' · VÍ ON':' · VÍ OFF'};
 }
