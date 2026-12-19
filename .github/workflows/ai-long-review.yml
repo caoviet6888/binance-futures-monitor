@@ -1,0 +1,40 @@
+name: AI LONG review
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-long-review.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: long-wave-*
+          run-id: 50535706353
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs
+      - run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from collections import Counter
+          models={}
+          for p in Path('inputs').rglob('long.json'):
+              r=json.loads(p.read_text())
+              assert not r['errors']
+              assert not set(models).intersection(r['models'])
+              models.update(r['models'])
+          assert len(models)==64
+          statuses=Counter(m.get('status','unknown') for m in models.values())
+          report=dict(mode='long_research_review',statuses=dict(statuses),models=models,execution='disabled',promotion='disabled')
+          print(json.dumps(report,indent=2))
+          Path('long-review.json').write_text(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: long-review
+          path: long-review.json
