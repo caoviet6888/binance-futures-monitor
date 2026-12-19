@@ -1,0 +1,38 @@
+{
+  "status": "experimental_unverified_symbols",
+  "market": "usdm",
+  "groups": {
+    "BTC_ETH": [
+      "BTCUSDT",
+      "ETHUSDT"
+    ],
+    "LARGE_CAP": [
+      "SOLUSDT",
+      "BNBUSDT",
+      "XRPUSDT",
+      "ADAUSDT"
+    ],
+    "MEME": [
+      "DOGEUSDT",
+      "PEPEUSDT",
+      "WIFUSDT"
+    ],
+    "AI": [
+      "FETUSDT",
+      "RENDERUSDT"
+    ],
+    "DEFI": [
+      "AAVEUSDT",
+      "UNIUSDT"
+    ],
+    "LAYER2": [
+      "ARBUSDT",
+      "OPUSDT"
+    ],
+    "SEED": [
+      "BTCUSDT",
+      "ENSOUSDT"
+    ]
+  },
+  "notes": "Candidate groups only. Validate exchange listing and archive coverage before training; do not treat missing data as negative examples. Group membership is provisional."
+}
