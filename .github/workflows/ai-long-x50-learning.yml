@@ -1,0 +1,26 @@
+name: AI LONG x50 learning
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-long-x50-learning.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  learn:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: candidates-*
+          run-id: 50536728313
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs
+      - run: python experiments/ai_self_learning/long_x50_learning.py --root inputs --out learning.json
+      - run: cat learning.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: long-x50-learning
+          path: learning.json
