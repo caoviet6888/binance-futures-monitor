@@ -1,0 +1,26 @@
+name: AI LONG path labels
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-long-path-labels.yml']
+permissions:
+  contents: read
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        symbol: [BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT, XRPUSDT, ADAUSDT, DOGEUSDT, 1000PEPEUSDT, WIFUSDT, FETUSDT, RENDERUSDT, AAVEUSDT, UNIUSDT, ARBUSDT, OPUSDT, ENSOUSDT]
+    steps:
+      - uses: actions/checkout@v4
+      - run: python experiments/ai_self_learning/long_path_labels.py --symbol ${{ matrix.symbol }} --days 365 --out paths.json
+      - run: |
+          python -c "import json; r=json.load(open('paths.json')); print(r['counts']); print(r['errors']); assert not r['errors']; assert r['records']"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paths-${{ matrix.symbol }}
+          path: paths.json
