@@ -1,0 +1,35 @@
+name: AI entry bottom V4.91
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/bot14-v484-state]
+    paths: ['.github/workflows/ai-entry-bottom-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        symbol: [BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT, XRPUSDT, ADAUSDT, DOGEUSDT, 1000PEPEUSDT, WIFUSDT, FETUSDT, RENDERUSDT, AAVEUSDT, UNIUSDT, ARBUSDT, OPUSDT, ENSOUSDT]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 50553473625
+          github-token: ${{ github.token }}
+          name: trajectory-${{ matrix.symbol }}
+          path: samples
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 50553856348
+          github-token: ${{ github.token }}
+          name: entry-policy
+          path: policy
+      - run: python experiments/ai_self_learning/entry_bottom_audit.py --input samples/samples.json --policy policy/policy.json --symbol ${{ matrix.symbol }} --out audit.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bottom-${{ matrix.symbol }}
+          path: audit.json
