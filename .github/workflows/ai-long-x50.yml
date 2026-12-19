@@ -1,0 +1,28 @@
+name: AI LONG x50 diagnostic
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-long-x50.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  paper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: long-paper
+          run-id: 50535776649
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - run: python experiments/ai_self_learning/long_x50_backtest.py --input long-paper.json --out x50.json
+      - run: |
+          python -c "import json; r=json.load(open('x50.json')); print({k:v for k,v in r.items() if k!='trades'}); print('trades',len(r['trades'])); assert not r['errors']"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: long-x50
+          path: x50.json
