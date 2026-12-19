@@ -23,6 +23,7 @@ def extract(w):
     return [max(-10,min(10,a/s)) for a,s in zip(x,[.05,.02,.01,.005,.01,.02,2,.02,1,1,.2,1,1,1])]
 
 def samples(rows,interval,direction):
+    from patterns import describe
     step=INTERVALS[interval]
     for i in range(119,len(rows)-13,4):
         block=rows[i-119:i+14]
@@ -36,7 +37,7 @@ def samples(rows,interval,direction):
         if atr<=0: continue
         entry=float(rows[i+1][1])
         y=outcome([r[1:6] for r in rows[i+1:i+13]],entry,atr,direction,12)
-        if y is not None: yield (int(w[0][0]),int(w[-1][6]),int(rows[i+12][6]),extract(w),y)
+        if y is not None: yield (int(w[0][0]),int(w[-1][6]),int(rows[i+12][6]),extract(w),y,describe(w,direction))
 
 class Model:
     def __init__(self): self.w=[0.]*14; self.b=0.
@@ -51,10 +52,16 @@ def evaluate(data,cut):
     test=[r for r in data if r[0]>=cut]
     if len(train)<100 or len(test)<30 or len({r[4] for r in train})<2: return {"status":"insufficient_data","train":len(train),"test":len(test)}
     m=Model()
-    for _,_,_,x,y in train: m.update(x,y)
-    p=[(m.predict(x),y) for _,_,_,x,y in test]
+    for _,_,_,x,y,_ in train: m.update(x,y)
+    p=[(m.predict(x),y) for _,_,_,x,y,_ in test]
     selected=[y for s,y in p if s>=.7]
-    return dict(status="experimental",train=len(train),test=len(test),base_rate=sum(y for s,y in p)/len(p),brier=sum((s-y)**2 for s,y in p)/len(p),selected=len(selected),selected_success_rate=sum(selected)/len(selected) if selected else None,weights=m.w,bias=m.b)
+    stats={}
+    for key in ("M01_v_recovery","M02_retest","M03_rsi_divergence","M04_directional_flow"):
+        subset=[(m.predict(r[3]),r[4]) for r in test if r[5][key]]
+        chosen=[y for s,y in subset if s>=.7]
+        stats[key]={"count":len(subset),"success_rate":sum(y for s,y in subset)/len(subset) if subset else None,"selected":len(chosen),"selected_success_rate":sum(chosen)/len(chosen) if chosen else None}
+    stats["M05_failed_or_expired"]={"count":sum(1-y for s,y in p)}
+    return dict(pattern_stats=stats,status="experimental",train=len(train),test=len(test),base_rate=sum(y for s,y in p)/len(p),brier=sum((s-y)**2 for s,y in p)/len(p),selected=len(selected),selected_success_rate=sum(selected)/len(selected) if selected else None,weights=m.w,bias=m.b)
 
 def main():
     p=argparse.ArgumentParser()
