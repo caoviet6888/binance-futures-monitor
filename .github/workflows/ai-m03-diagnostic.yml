@@ -1,0 +1,31 @@
+name: AI M03 diagnostic
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-m03-diagnostic.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: paths-*
+          run-id: 50537326867
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs
+      - uses: actions/download-artifact@v4
+        with:
+          name: m03-learning
+          run-id: 50538007688
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: models
+      - run: python experiments/ai_self_learning/m03_diagnostic.py --root inputs --model models/m03.json --out diagnostic.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m03-diagnostic
+          path: diagnostic.json
