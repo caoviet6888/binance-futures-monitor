@@ -630,7 +630,7 @@ function install06B(html){
  html=html.replace(bridge,()=> ' const desk06=('+paperDesk06.toString()+')();\n window.autoTradeR1={desk06,feed06B:desk06.feed,performanceR157:');
  const caption="const label='TRADE '+(s.enabled?'● ON':'○ OFF')+' · '+(open.length+wait.length)";
  html=html.replaceAll(caption,caption+"+desk06.badge()");
- return html.replace(anchor,()=>code+anchor);
+ return installFleetR182(html.replace(anchor,()=>code+anchor));
 }
 function mount06B(historyOf,quote,relayOK,relay){
  const id='viet06B',key='viet.1822.06b.v1';
@@ -1139,7 +1139,7 @@ function paperDesk06(){
    o.last=now;o.stamp=q.at;o.mark=q.p;
    function close(n,p,reason){
     o.pnl+=n/3*(100*o.side*(p/o.entry-1)-.05*p/o.entry);o.left-=n;o.exit=p;changed=true;
-    if(!o.left){o.end=reason;o.exitTime=now;book.closed++;book.net+=o.pnl;if(o.pnl>0)book.wins++}
+    if(!o.left){o.end=reason;o.exitTime=now;book.closed++;book.net+=o.pnl;if(o.pnl>0)book.wins++;else if(!o.pnl)book.flat=(book.flat||0)+1}
    }
    if(o.side*(q.p-o.sl)<=0)close(o.left,q.p,'SL');
    else while(o.left&&o.side*(q.p-o.tp[3-o.left])>=0)close(1,o.tp[3-o.left],'TP3');
@@ -1150,7 +1150,201 @@ function paperDesk06(){
  }
  function summary(){
   const open=book.orders.filter(o=>!o.end);
-  return {online,error,open,total:book.seq,closed:book.closed,wins:book.wins,net:book.net,missing:book.missing,rows:book.orders};
+  return {online,error,open,total:book.seq,closed:book.closed,wins:book.wins,flat:book.flat||0,net:book.net,missing:book.missing,rows:book.orders};
  }
  return {feed,mark,summary,get:id=>orders.get(id),enable:v=>{online=!!v},badge:()=>online?' · 06B ON '+book.orders.filter(o=>!o.end).length:''};
+}
+
+function installFleetR182(html){
+ const add=(anchor,code)=>{
+  if(html.split(anchor).length!==2)throw Error('Fleet anchor '+anchor.slice(0,60));
+  html=html.replace(anchor,()=>code+anchor);
+ };
+ const api='window.autoTradeR1?.fleet';
+ const safe=body=>'try{'+body+'}catch(err){console.warn("PAPER R182",err)}';
+ add(' window.autoTradeR1={desk06,feed06B:', ' const fleetR182=('+paperFleetR182.toString()+')(desk06);\n');
+ html=html.replace(' window.autoTradeR1={desk06,feed06B:', ' window.autoTradeR1={fleet:fleetR182,desk06,feed06B:');
+ add('try{if(ok)window.vietDecisionR141?.batch("BOT01"',safe("if(ok)for(const e of activeEntriesR120)"+api+"?.take('01',st.sym,e,live.price,live.at)"));
+ add('try{window.autoTradeR1?.feed("bot07"',safe("if(active&&st.priceLive?.sym===sym)for(const {e} of candidates07)"+api+"?.take('07',sym,e,st.priceLive.price,st.priceLive.at)"));
+ add('if(ready){confirmed07++;',safe("if(ready&&active&&st.priceLive?.sym===sym)"+api+"?.take('07',sym,e,st.priceLive.price,st.priceLive.at)"));
+ add("try{if(typeof window!=='undefined')window.vietDecisionR141?.ingest('BOT09'",safe("if(typeof window!=='undefined')"+api+"?.take('09',r.sym,{tf,side:dir},r.price,r.quoteAt,[event,level,Math.floor(now/ms)].join('|'))"));
+ add('const r=engine.snapshot10(sym,tf,plans,live,now);',safe("for(const e of plans)if(e&&e.tf===tf&&!e.provisional)"+api+"?.take('10',sym,e,live.price,live.at,[e.method,e.pivot??e.entry,e.previousPivot].join('|'))"));
+ add("notify(s,o,'OPEN',fill,now);",safe("if(typeof window!=='undefined')"+api+"?.take('08',o.sym,o,fill,now,o.id+'|'+o.created)"));
+ add('window.vietAuxResultsR173=Object.freeze(', 'setInterval('+scanPaperSourcesR182.toString()+',1500);\n');
+ html=html.replaceAll('+desk06.badge()', '+fleetR182.badge()+desk06.badge()');
+ return html;
+}
+function scanPaperSourcesR182(){
+ const fleet=window.autoTradeR1?.fleet;if(!fleet?.enabled()||!active)return;
+ const now=Date.now(),map={macd:'02',ema:'03',smartmacd:'04',smartema:'05',boll:'06'};
+ const allowed=(id,z)=>map[id]&&route274(id,z.sym,z.tf)&&dirTFAllowedR44(id,z.side,z.tf);
+ for(const z of crossHits248.values()){
+  if(!z.valid252||crossRetired248.has(crossIdentity248(z))||now-(z.detectedAt||z.lockedAt||0)>=Math.min(1800000,2*span239(z.tf)))continue;
+  const q=freshQuoteR178(now,triQuoteR176(z.sym,now,quotes.get(z.sym)),z.bollQuote266);
+  if(!q||z.early177&&z.side*(q.p-z.wick)<=0)continue;
+  for(const id of z.owners251||[])if(allowed(id,z)){
+   fleet.take(map[id],z.sym,{side:z.side,tf:z.tf,sl:z.sl??z.wick,targets:z.targets239},q.p,q.at,z.pivot??z.detectedAt);
+  }
+ }
+ for(const w of window.vietWaveR164?.list?.()||[]){
+  const q=quotes.get(w.sym);
+  for(const owner of w.owners||[]){
+   const id=owner.toLowerCase();
+   if(!['macd','ema'].includes(id)||!allowed(id,w)||!window.vietWaveR164.eligible(w,q,now,window.vietThresholdR173?.(id)??65))continue;
+   fleet.take(map[id],w.sym,{...w.plan,tf:w.tf,side:w.side},q.p,q.at,w.id);
+  }
+ }
+}
+
+// Benchmark accounts never send exchange orders or change the original 07/10 wallet.
+function paperFleetR182(desk){
+ const ids=['01','02','03','04','05','06','06B','07','08','09','10'],key='viet.fleet.paper.v1',wallets={},quotes=new Map(),streams=new Map(),seen=new Map();
+ const names=['Chính','MACD','EMA','MACD giao cắt','EMA giao cắt','BOLL','Squeeze','Kịch bản','Đối chiếu khớp TRADE','TradFi','Phân kỳ'];
+ let enabled=true,capital=10000,dirty=false,warning='',lastStore=0,host,summary,table,select,history,button,amount,info;
+ let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{warning='Không đọc được dữ liệu cũ'}
+ enabled=saved.enabled!==false;
+ if(Number.isFinite(saved.capital)&&saved.capital>=10000)capital=saved.capital;
+ for(const id of ids){
+  const w=wallets[id]={added:0,n:0,w:0,l:0,flat:0,net:0,missing:0,orders:[],...saved.wallets?.[id]};
+  for(const x of w.orders)seen.set(x.id,x.at);
+ }
+ function save(now){
+  try{localStorage.setItem(key,JSON.stringify({enabled,capital,wallets}));lastStore=now;dirty=false;warning=''}
+  catch{warning='Lỗi lưu sổ mô phỏng · kiểm tra dung lượng máy'}
+ }
+ function fund(w,open){
+  const gap=open*100-capital-w.added-w.net;
+  if(gap>0){w.added+=Math.ceil(gap/10000)*10000;dirty=true}
+ }
+ function take(id,sym,e,p,stamp,token){
+  try{
+   const now=Date.now(),w=wallets[id],side=e?.side,tf=e?.tf;
+   if(!enabled||!w||id==='06B'||!sym||!tf||![1,-1].includes(side)||!Number.isFinite(p)||p<=0||!Number.isFinite(stamp)||stamp>now+1500||now-stamp>15000)return false;
+   const identity=[id,sym,tf,side,token??e.lifeR18??e.pivot??e.id??e.entry??Math.floor(now/60000)].join('|');
+   if(seen.has(identity))return false;
+   // Incoming snapshots may repeat while the same setup remains active.
+   if(w.orders.some(o=>o.id===identity))return false;
+   const sl=Number.isFinite(e.sl)&&e.sl>0&&side*(p-e.sl)>0?e.sl:null;
+   const targets=[...new Set((Array.isArray(e.targets)?e.targets:[e.tp1,e.tp2,e.tp3]).map(t=>t?.p??t).filter(t=>Number.isFinite(t)&&t>0&&side*(t-p)>0))].sort((a,b)=>side*(a-b)).slice(0,3);
+   const o={id:identity,no:++w.n,sym,tf,side,at:now,entry:p,sl,targets,stamp,last:now,mark:p,pnl:-.05,left:1,next:0};
+   seen.set(identity,now);w.orders.unshift(o);fund(w,w.orders.filter(v=>!v.end).length);dirty=true;
+   record(sym,p,stamp);return true;
+  }catch{return false}
+ }
+ function record(sym,p,at){
+  if(Number.isFinite(at)&&p>0&&Number.isFinite(p)&&at>(quotes.get(sym)?.at||0))quotes.set(sym,{p,at});
+ }
+ function settle(w,o,now){
+  if(o.end)return;
+  if(now-o.last>60000){o.end='Thiếu giá';o.closed=now;w.missing++;dirty=true;return}
+  const q=quotes.get(o.sym);
+  if(!q||q.at<=o.stamp||q.at>now+1500||now-q.at>10000)return;
+  o.last=now;o.mark=q.p;o.stamp=q.at;
+  function exit(n,price,why){
+   o.pnl+=n*(o.side*100*(price/o.entry-1)-.05*price/o.entry);o.left-=n;o.lastExit=price;dirty=true;
+   if(o.left<1e-8){
+    o.left=0;o.end=why;o.closed=now;w.net+=o.pnl;
+    if(o.pnl>0)w.w++;else if(o.pnl<0)w.l++;else w.flat++;
+   }
+  }
+  if(o.sl&&o.side*(q.p-o.sl)<=0)exit(o.left,q.p,'SL');
+  while(o.left&&o.next<o.targets.length&&o.side*(q.p-o.targets[o.next])>=0){
+   const t=o.targets[o.next++];exit(o.next===o.targets.length?o.left:1/o.targets.length,t,'TP'+o.next);
+  }
+  if(o.left&&q.at>=o.at+3600000)exit(o.left,q.p,'60 phút');
+ }
+ function sync(markets,now){
+  for(const [k,v] of streams){
+   if(!v.syms.some(s=>markets.has(s))||now-v.last>45000){streams.delete(k);v.ws.close()}
+   else for(const s of v.syms)markets.delete(s);
+  }
+  const symbols=[...markets];
+  for(let i=0;i<symbols.length;i+=80){
+   const syms=symbols.slice(i,i+80),k=syms.join('/');
+   try{
+    const ws=new WebSocket('wss://fstream.binance.com/market/stream?streams='+syms.map(s=>encodeURIComponent(s.toLowerCase())+'@kline_1m').join('/'));
+    const v={ws,syms,last:now};streams.set(k,v);
+    ws.onmessage=event=>{try{const d=JSON.parse(event.data).data;v.last=Date.now();record(d.k.s,+d.k.c,+d.E)}catch{}};
+    ws.onclose=()=>{if(streams.get(k)===v)streams.delete(k)};
+   }catch{}
+  }
+ }
+ const money=n=>n.toLocaleString('en-US',{maximumFractionDigits:2,minimumFractionDigits:2});
+ function report(id){
+  const w=wallets[id],b=id==='06B'?desk.summary():null;
+  if(b&&w.n!==b.total)dirty=true;
+  if(b)Object.assign(w,{n:b.total,w:b.wins,l:b.closed-b.wins-(b.flat||0),flat:b.flat||0,net:b.net,missing:b.missing});
+  const list=b?b.rows:w.orders,open=list.filter(x=>!x.end),committed=open.length*100;
+  fund(w,open.length);
+  const free=capital+w.added+w.net-committed;
+  const floating=open.reduce((s,x)=>s+x.pnl+100*x.side*(x.mark/x.entry-1)*x.left/(b?3:1),0);
+  return {list,open:open.length,free,floating,committed,equity:free+committed+floating,closed:w.w+w.l+w.flat,...w};
+ }
+ function mount(){
+  const panel=document.getElementById('autoTradePanelR182');if(!panel)return;
+  if(host){if(panel.firstElementChild!==host)panel.prepend(host);return}
+  host=document.createElement('details');host.open=true;host.id='paperFleet182';
+  host.innerHTML=`<style>
+  #paperFleet182{background:#11222c;color:#e6f3ff;padding:9px;border:1px solid #4ea893;border-radius:9px;margin:8px 0;min-width:0}
+  #paperFleet182 summary{font-weight:800;color:#83ebc8;cursor:pointer}
+  #paperFleet182 table{width:100%;font-size:12px;border-collapse:collapse;white-space:nowrap}
+  #paperFleet182 td,#paperFleet182 th{padding:7px 5px;text-align:right;border-bottom:1px solid #365063}
+  #paperFleet182 td:first-child,#paperFleet182 th:first-child{position:sticky;left:0;background:#15313c}
+  #paperFleet182 pre{white-space:pre-wrap;font:12px/1.6 system-ui;max-height:320px;overflow:auto}
+  #paperFleet182 button,#paperFleet182 input,#paperFleet182 select{max-width:100%;width:auto;min-height:36px;background:#204356;color:white;border-radius:6px;margin:4px 0}
+  </style><summary></summary>
+  <small>Ví kiểm nghiệm riêng · 100 USDT/lệnh ×1 · phí giả định 0,05% mỗi chiều. Khớp giá LIVE khi nhận, chia đều các TP còn hợp lệ, tối đa 60 phút. Không tính funding và trượt giá. Không đặt lệnh thật.</small>
+  <div><button type="button"></button></div>
+  <label>Vốn gốc mỗi bot (USDT) <input type="number" min="10000" step="1000" style="width:115px"></label> <button type="button">Tăng vốn</button>
+  <div style="overflow:auto"><table><thead><tr><th>BOT</th><th>Khớp</th><th>Mở</th><th>Thắng</th><th>Thua</th><th>% thắng</th><th>PnL đóng</th><th>PnL mở</th><th>Vốn rảnh</th><th>Cấp thêm</th><th>Tài sản</th><th>Thiếu giá</th></tr></thead><tbody></tbody></table></div>
+  <small>Thiếu vốn tự cấp 10.000 USDT/lần. Mỗi ví độc lập. 08 đối chiếu lần khớp của TRADE gốc. 06B dùng công tắc riêng. Bật các bot nguồn và giữ trang chạy. Vuốt ngang bảng để xem vốn. Ví gốc 07/10 có công tắc riêng bên dưới.</small>
+  <div><select aria-label="Nhật ký theo bot"></select></div><div data-info></div><pre></pre>`;
+  panel.prepend(host);const find=q=>host.querySelector(q);
+  summary=find('summary');button=find('button');amount=find('input');amount.value=capital;
+  select=find('select');table=find('tbody');history=find('pre');info=find('[data-info]');
+  ids.forEach((id,i)=>{const opt=document.createElement('option');opt.value=id;opt.textContent='BOT '+id+' · '+names[i];select.append(opt)});
+  button.onclick=()=>{enabled=!enabled;save(Date.now());paint()};
+  host.querySelectorAll('button')[1].onclick=()=>{
+   const n=Number(amount.value);
+   if(!Number.isSafeInteger(n)||n<=capital||n>1e10){info.textContent='Nhập vốn lớn hơn '+capital+' USDT';return}
+   capital=n;save(Date.now());paint();
+  };
+  select.onchange=paint;
+ }
+ function write(el,t){if(el.textContent!==t)el.textContent=t}
+ function paint(){
+  mount();if(!host)return;
+  const r=ids.map(report);
+  write(summary,'TRADE · VÍ RIÊNG '+(enabled?'ON':'OFF')+' · '+capital+' USDT/bot · '+r.reduce((n,w)=>n+w.open,0)+' mở');
+  if(!host.open)return;
+  write(button,enabled?'Dừng ví thử (trừ 06B)':'Nhận tất cả (06B có nút riêng)');
+  r.forEach((w,i)=>{
+   const tr=table.rows[i]||table.insertRow();
+   [ids[i],w.n,w.open,w.w,w.l,w.closed?(100*w.w/w.closed).toFixed(1):'—',money(w.net),money(w.floating),money(w.free),money(w.added),money(w.equity),w.missing].forEach((v,j)=>{
+    const td=tr.cells[j]||tr.insertCell();write(td,String(v));if(j===6||j===7)td.style.color=(j===6?w.net:w.floating)<0?'#ff9999':'#72efc5';
+   });
+  });
+  const w=r[ids.indexOf(select.value)]||r[0];
+  write(info,warning||'Đã đóng '+w.closed+' · Hòa '+w.flat+' · Đang dùng '+money(w.committed)+' USDT');
+  write(history,w.list.slice(0,60).map(x=>'#'+x.no+' '+x.sym+' '+x.tf+' '+(x.side===1?'LONG':'SHORT')+' · '+new Date(x.at).toLocaleString('vi-VN')+'\nKhớp '+x.entry+' · SL '+(x.sl||'—')+' · TP '+((x.targets||x.tp).join(' / ')||'—')+'\n'+(x.end||'Mở')+' · '+(x.end==='Thiếu giá'?'Bỏ mẫu':money(x.pnl+(x.end?0:x.side*100*(x.mark/x.entry-1)*x.left/(x.tp?3:1)))+' USDT')).join('\n\n')||'Chưa có lệnh');
+ }
+ function step(){
+  const now=Date.now(),markets=new Set();
+  for(const id of ids){
+   if(id==='06B')continue;
+   const w=wallets[id];let n=0;
+   w.orders=w.orders.filter(o=>{
+    settle(w,o,now);if(!o.end){markets.add(o.sym);return true}
+    return ++n<=300;
+   });
+  }
+  report('06B');
+  if(now-lastSocket>=5000){sync(markets,now);lastSocket=now}
+  if(now-lastPrune>60000){for(const [sym,q] of quotes)if(now-q.at>60000)quotes.delete(sym);for(const [id,t] of seen)if(now-t>86400000)seen.delete(id);lastPrune=now}
+  if(dirty||markets.size&&now-lastStore>=15000)save(now);
+  if(!document.hidden&&now-lastPaint>=2000){paint();lastPaint=now}
+ }
+ let lastSocket=0,lastPaint=0,lastPrune=0;
+ setInterval(step,1000);
+ return {take,record,report,enabled:()=>enabled,badge:()=>enabled?' · VÍ ON':''};
 }
