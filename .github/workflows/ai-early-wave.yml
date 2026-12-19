@@ -1,0 +1,35 @@
+name: AI early wave research
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-early-wave.yml']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    defaults:
+      run:
+        working-directory: experiments/ai_self_learning
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m compileall -q .
+      - run: python early_wave_backtest.py --symbol BTCUSDT --symbol ETHUSDT --symbol ENSOUSDT --symbol SOLUSDT --days 365 --out early-wave-report.json
+      - run: |
+          python - <<'PY'
+          import json
+          r=json.load(open('early-wave-report.json'))
+          print(json.dumps(r,indent=2))
+          assert r['trained']>0
+          assert r['execution']=='disabled'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: early-wave-report
+          path: experiments/ai_self_learning/early-wave-report.json
