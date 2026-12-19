@@ -1,0 +1,15 @@
+name: AI wave transition
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-wave-transition.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest -v test_wave_transition
+        working-directory: experiments/ai_self_learning
