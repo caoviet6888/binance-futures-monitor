@@ -1,4 +1,4 @@
-name: AI transition comparison
+name: AI transition comparison V4.71
 on:
   workflow_dispatch:
   push:
