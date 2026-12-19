@@ -1,0 +1,60 @@
+name: AI reversal offline validation
+on:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths:
+      - 'experiments/ai_self_learning/**'
+      - '.github/workflows/ai-reversal-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: experiments/ai_self_learning
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile and smoke test
+        run: |
+          python -m compileall -q .
+          python - <<'PY'
+          from learner import outcome
+          from train import extract, Model
+          rows=[[i*1800000,100,102,99,101,1000,(i+1)*1800000-1,0,0,550] for i in range(120)]
+          x=extract(rows)
+          assert len(x)==14
+          m=Model()
+          p=m.predict(x)
+          m.update(x,1)
+          assert m.predict(x)>p
+          assert outcome([[100,103,99.5,102,1]]*12,100,1)==1
+          assert outcome([[100,103,98,102,1]]*12,100,1) is None
+          PY
+      - name: Align screenshot candidates
+        run: python history.py --days 90 --out alignment.json
+      - name: Train chronological holdout
+        run: python train.py --days 180 --out evaluation.json
+      - name: Verify actual data coverage
+        run: |
+          python - <<'PY'
+          import json
+          a=json.load(open('alignment.json'))
+          r=json.load(open('evaluation.json'))
+          print(json.dumps(r,indent=2))
+          assert any('features' in x for x in a['aligned']), 'No seed candidates aligned'
+          assert all(m['status']=='experimental' for tf in r['report'].values() for m in tf.values()), 'Insufficient training data'
+          assert not r['errors'], 'Incomplete API coverage'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-reversal-offline-reports
+          path: |
+            experiments/ai_self_learning/alignment.json
+            experiments/ai_self_learning/evaluation.json
