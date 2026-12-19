@@ -1,0 +1,41 @@
+name: AI structural entry V4.78
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-structural-entry.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        symbol: [OPUSDT, RENDERUSDT, DOGEUSDT, FETUSDT, ARBUSDT, XRPUSDT, ADAUSDT]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: structural-labels-*
+          run-id: 50543803123
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs
+      - uses: actions/download-artifact@v4
+        with:
+          name: structural-models
+          run-id: 50545704756
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: trained
+      - uses: actions/download-artifact@v4
+        with:
+          name: structural-m03-review
+          run-id: 50546403520
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: gates
+      - run: python experiments/ai_self_learning/structural_entry_audit.py --symbol ${{ matrix.symbol }} --root inputs --model trained/structural-models.json --review gates/review.json --out review.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: entry-${{ matrix.symbol }}
+          path: review.json
