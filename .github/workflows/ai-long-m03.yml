@@ -1,16 +1,14 @@
 name: AI LONG M03
 on:
   workflow_dispatch:
-  workflow_run:
-    workflows: [AI LONG path labels]
-    types: [completed]
+  push:
     branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-long-m03.yml']
 permissions:
   contents: read
   actions: read
 jobs:
   learn:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
