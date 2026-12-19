@@ -1,0 +1,25 @@
+name: AI entry policy V4.89
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/bot14-v484-state]
+    paths: ['.github/workflows/ai-entry-policy.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 50553473625
+          github-token: ${{ github.token }}
+          pattern: trajectory-*
+          path: samples
+      - run: python experiments/ai_self_learning/entry_policy.py --input samples --end 1797724800000 --out policy.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: entry-policy
+          path: policy.json
