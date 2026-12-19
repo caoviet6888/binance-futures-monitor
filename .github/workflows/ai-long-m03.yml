@@ -1,0 +1,31 @@
+name: AI LONG M03
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [AI LONG path labels]
+    types: [completed]
+    branches: [lab/r1822-ai-self-learning]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  learn:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: lab/r1822-ai-self-learning
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: paths-*
+          run-id: 50537326867
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs
+      - run: python experiments/ai_self_learning/long_m03_train.py --root inputs --out m03.json
+      - run: cat m03.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m03-learning
+          path: m03.json
