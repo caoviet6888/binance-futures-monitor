@@ -1,0 +1,101 @@
+{
+  "notes": "Manual screenshot annotations; dates approximate, timezone unverified. Not training labels. Overlapping events must be grouped before splitting.",
+  "samples": [
+    {
+      "id": 1,
+      "symbol": "BTCUSDT",
+      "interval": "1h",
+      "approximate_date": "2026-12-15",
+      "reference_low": 43500,
+      "approximate_price": true,
+      "direction": "LONG",
+      "market": "spot",
+      "status": "pending_candle_alignment",
+      "label": null
+    },
+    {
+      "id": 2,
+      "symbol": "BTCUSDT",
+      "interval": "1h",
+      "approximate_date": "2026-12-16",
+      "reference_low": 42507,
+      "approximate_price": false,
+      "direction": "LONG",
+      "market": "spot",
+      "status": "pending_candle_alignment",
+      "label": null
+    },
+    {
+      "id": 3,
+      "symbol": "BTCUSDT",
+      "interval": "4h",
+      "approximate_date": "2026-12-05",
+      "reference_low": 40832.87,
+      "approximate_price": false,
+      "direction": "LONG",
+      "market": "spot",
+      "status": "pending_candle_alignment",
+      "label": null
+    },
+    {
+      "id": 4,
+      "symbol": "ENSOUSDT",
+      "interval": "4h",
+      "approximate_date": "2026-12-05",
+      "reference_low": 0.2672,
+      "approximate_price": false,
+      "direction": "LONG",
+      "market": "usdm",
+      "status": "pending_candle_alignment",
+      "label": null
+    },
+    {
+      "id": 5,
+      "symbol": "ENSOUSDT",
+      "interval": "1h",
+      "approximate_date": "2026-12-05",
+      "reference_low": 0.27,
+      "approximate_price": true,
+      "direction": "LONG",
+      "market": "usdm",
+      "status": "pending_candle_alignment",
+      "label": null
+    },
+    {
+      "id": 6,
+      "symbol": "ENSOUSDT",
+      "interval": "30m",
+      "approximate_date": "2026-12-11",
+      "reference_low": 0.3025,
+      "approximate_price": false,
+      "direction": "LONG",
+      "market": "usdm",
+      "status": "pending_candle_alignment",
+      "label": null
+    },
+    {
+      "id": 7,
+      "symbol": "ENSOUSDT",
+      "interval": "30m",
+      "approximate_date": "2026-12-17",
+      "reference_low": 0.2858,
+      "approximate_price": false,
+      "direction": "LONG",
+      "market": "usdm",
+      "status": "pending_candle_alignment",
+      "label": null
+    },
+    {
+      "id": 8,
+      "symbol": "ENSOUSDT",
+      "interval": "30m",
+      "approximate_date": "2026-12-19",
+      "reference_low": 0.3054,
+      "approximate_price": false,
+      "direction": "LONG",
+      "market": "usdm",
+      "status": "pending_candle_alignment",
+      "label": null
+    }
+  ]
+}
