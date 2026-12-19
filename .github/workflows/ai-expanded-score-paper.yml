@@ -1,0 +1,36 @@
+name: AI expanded score paper
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-expanded-score-paper.yml']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        symbol: [BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT, XRPUSDT, ADAUSDT, DOGEUSDT, PEPEUSDT, WIFUSDT, FETUSDT, RENDERUSDT, AAVEUSDT, UNIUSDT, ARBUSDT, OPUSDT, ENSOUSDT]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python experiments/ai_self_learning/wave_score_paper.py --symbol ${{ matrix.symbol }} --days 365 --out score-paper.json
+      - run: |
+          python - <<'PY'
+          import json
+          r=json.load(open('score-paper.json'))
+          print(json.dumps({'coverage':r['coverage'],'errors':r['errors'],'bands':{k:{'candidates':v['candidates'],**{a:b for a,b in v['paper'].items() if a!='trades'}} for k,v in r['bands'].items()}},indent=2))
+          assert not r['errors']
+          assert r['execution']=='disabled'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: score-paper-${{ matrix.symbol }}
+          path: score-paper.json
