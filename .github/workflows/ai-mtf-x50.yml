@@ -1,0 +1,27 @@
+name: AI MTF x50 V4.74
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-mtf-x50.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        symbol: [DOGEUSDT, ETHUSDT, AAVEUSDT, XRPUSDT, ADAUSDT, WIFUSDT, SOLUSDT, RENDERUSDT]
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest -v test_wave_transition
+        working-directory: experiments/ai_self_learning
+      - run: python experiments/ai_self_learning/mtf_x50_backtest.py --symbol ${{ matrix.symbol }} --days 730 --out comparison.json
+      - run: python -c "import json; r=json.load(open('comparison.json')); assert not r['errors']; assert r['models']"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mtf-x50-${{ matrix.symbol }}
+          path: comparison.json
