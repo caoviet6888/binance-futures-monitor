@@ -27,3 +27,9 @@ jobs:
         with:
           name: m03-learning
           path: m03.json
+      - run: python experiments/ai_self_learning/long_m03_review.py --root inputs --model m03.json --out review.json
+      - run: cat review.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m03-holdout-review
+          path: review.json
