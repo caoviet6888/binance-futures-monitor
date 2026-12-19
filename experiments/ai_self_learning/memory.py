@@ -24,7 +24,7 @@ def ingest(db,items):
                 s,t=x["symbol"],x["interval"]
                 o,a=int(x["open_time"]),int(x["observed_at"])
                 e,p=float(x["elapsed"]),float(x["price"])
-                duration={"30m":1800000,"1h":3600000,"4h":14400000}[t]
+                duration={"15m":900000,"30m":1800000,"1h":3600000,"4h":14400000}[t]
                 if not (o<=a<o+duration and 0<=e<1 and math.isfinite(p) and p>0): raise ValueError("Invalid observation")
                 if abs(e-(a-o)/duration)>.01: raise ValueError("Elapsed mismatch")
                 if len(x["preview_features"])!=14 or not all(math.isfinite(v) for v in x["preview_features"]): raise ValueError("Invalid features")
