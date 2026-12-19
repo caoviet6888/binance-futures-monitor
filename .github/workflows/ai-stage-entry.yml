@@ -1,0 +1,26 @@
+name: AI stage entry V4.93
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/bot14-v484-state]
+    paths: ['.github/workflows/ai-stage-entry.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  learn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 50554976254
+          github-token: ${{ github.token }}
+          pattern: dual-*
+          path: labels
+      - run: python experiments/ai_self_learning/stage_entry.py --input labels --out stage.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stage-evaluation
+          path: stage.json
