@@ -10,7 +10,7 @@ from learner import features
 INTERVALS={"15m":900000,"30m":1800000,"1h":3600000,"4h":14400000,"6h":21600000,"8h":28800000,"12h":43200000,"1d":86400000}
 BASE={"spot":"https://api.binance.com/api/v3/klines","usdm":"https://fapi.binance.com/fapi/v1/klines"}
 
-def fetch(market,symbol,interval,start,end):
+def fetch_api(market,symbol,interval,start,end):
     step=INTERVALS[interval]
     end=min(end,int(time.time()*1000))
     rows=[]
@@ -31,6 +31,39 @@ def fetch(market,symbol,interval,start,end):
         start=nxt
         time.sleep(.25)
     return sorted({int(r[0]):r for r in rows}.values(),key=lambda r:int(r[0]))
+
+# Public historical archive, independent of trading API.
+def fetch_archive(market,symbol,interval,start,end):
+    import csv,io,zipfile
+    from datetime import timedelta
+    day=datetime.fromtimestamp(start/1000,timezone.utc).date()
+    last=datetime.fromtimestamp((end-1)/1000,timezone.utc).date()
+    prefix="spot" if market=="spot" else "futures/um"
+    rows={}
+    while day<=last:
+        name=f"{symbol}-{interval}-{day.isoformat()}.zip"
+        url=f"https://data.binance.vision/data/{prefix}/daily/klines/{symbol}/{interval}/{name}"
+        try:
+            with urlopen(url,timeout=25) as response: payload=response.read()
+            with zipfile.ZipFile(io.BytesIO(payload)) as z:
+                with z.open(z.namelist()[0]) as f:
+                    for r in csv.reader(io.TextIOWrapper(f)):
+                        if len(r)<12 or not r[0].isdigit(): continue
+                        for j in (0,6):
+                            t=int(r[j]); r[j]=t//1000 if t>=10**15 else t
+                        if start<=r[0] and r[6]<end: rows[r[0]]=r
+        except HTTPError as e:
+            if e.code!=404: raise
+        day+=timedelta(days=1)
+    if not rows: raise ValueError("No public archive candles available")
+    return [rows[k] for k in sorted(rows)]
+
+def fetch(market,symbol,interval,start,end):
+    try:
+        return fetch_api(market,symbol,interval,start,end)
+    except HTTPError as e:
+        if e.code not in (403,451): raise
+        return fetch_archive(market,symbol,interval,start,end)
 
 def vector(rows,i,interval):
     window=rows[i-119:i+1]
