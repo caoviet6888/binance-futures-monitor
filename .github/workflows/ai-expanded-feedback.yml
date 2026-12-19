@@ -1,0 +1,42 @@
+name: AI expanded feedback
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-expanded-feedback.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  learn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: score-paper-*
+          run-id: 50530212323
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs/original
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: score-paper-1000PEPEUSDT
+          run-id: 50531366446
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs/repair
+      - run: python experiments/ai_self_learning/merge_feedback.py --root inputs --out merged.json
+      - run: python experiments/ai_self_learning/wave_feedback_train.py --input merged.json --out feedback.json
+      - run: |
+          cat feedback.json
+          python -c "import json; r=json.load(open('feedback.json')); assert not r['errors']; assert r['matched']>=.95*r['original']; assert all(m['status']=='exploratory_only' for m in r['models'].values())"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: expanded-feedback
+          path: |
+            merged.json
+            feedback.json
