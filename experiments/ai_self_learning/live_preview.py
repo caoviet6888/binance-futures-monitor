@@ -32,7 +32,7 @@ def main():
     symbols=list(dict.fromkeys(s for g in (groups.values() if a.group=="ALL" else [groups[a.group]]) for s in g))
     items=[]
     for symbol in symbols:
-        for interval in ("30m","1h","4h"):
+        for interval in ("15m","30m","1h","4h"):
             try: items.append(preview(symbol,interval))
             except Exception as e: items.append(dict(symbol=symbol,interval=interval,status="data_error",error=str(e)))
             time.sleep(.25)
