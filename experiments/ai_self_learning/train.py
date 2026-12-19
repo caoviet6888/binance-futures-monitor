@@ -59,10 +59,16 @@ def evaluate(data,cut):
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--symbols",nargs="+",default=["BTCUSDT","ENSOUSDT"])
+    p.add_argument("--group", action="append", default=[])
     p.add_argument("--days",type=int,default=180)
     p.add_argument("--out",required=True)
     a=p.parse_args()
     if not 30<=a.days<=365: p.error("days must be 30..365")
+    if a.group:
+        groups=json.loads(Path(__file__).with_name("universe.json").read_text())["groups"]
+        if any(g!="ALL" and g not in groups for g in a.group): p.error("Unknown group")
+        chosen=groups.keys() if "ALL" in a.group else a.group
+        a.symbols=list(dict.fromkeys(s for g in chosen for s in groups[g]))
     end=int(time.time()*1000); start=end-a.days*86400000; cut=start+int((end-start)*.7)
     report={}; errors=[]
     for interval in ("30m","1h","4h"):
