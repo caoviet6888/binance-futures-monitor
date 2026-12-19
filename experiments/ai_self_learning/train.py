@@ -51,17 +51,34 @@ def evaluate(data,cut):
     train=sorted([r for r in data if r[2]<cut],key=lambda r:r[1])
     test=[r for r in data if r[0]>=cut]
     if len(train)<100 or len(test)<30 or len({r[4] for r in train})<2: return {"status":"insufficient_data","train":len(train),"test":len(test)}
-    m=Model()
-    for _,_,_,x,y,_ in train: m.update(x,y)
+    # Inner chronological validation: choose threshold without seeing test.
+    inner=train[int(len(train)*.7)][1]
+    fit=[r for r in train if r[2]<inner]
+    val=[r for r in train if r[0]>=inner]
+    if len(fit)<50 or len(val)<30 or len({r[4] for r in fit})<2:
+        return {"status":"insufficient_validation","train":len(train),"test":len(test),"validation":len(val)}
+    pilot=Model()
+    for _,_,_,x,y,_ in fit: pilot.update(x,y)
+    vp=[(pilot.predict(r[3]),r[4]) for r in val]
+    options=[]
+    for threshold in (.5,.55,.6,.65,.7,.75,.8,.85,.9):
+        ys=[y for s,y in vp if s>=threshold]
+        if len(ys)<20: continue
+        n=len(ys); rate=sum(ys)/n; z=1.96
+        lower=(rate+z*z/(2*n)-z*math.sqrt(rate*(1-rate)/n+z*z/(4*n*n)))/(1+z*z/n)
+        options.append((lower,n,threshold))
+    threshold=max(options)[2] if options else None
+    # Keep the fitted model frozen so the selected threshold stays applicable.
+    m=pilot
     p=[(m.predict(x),y) for _,_,_,x,y,_ in test]
-    selected=[y for s,y in p if s>=.7]
+    selected=[y for s,y in p if threshold is not None and s>=threshold]
     stats={}
     for key in ("M01_v_recovery","M02_retest","M03_rsi_divergence","M04_directional_flow"):
         subset=[(m.predict(r[3]),r[4]) for r in test if r[5][key]]
-        chosen=[y for s,y in subset if s>=.7]
+        chosen=[y for s,y in subset if threshold is not None and s>=threshold]
         stats[key]={"count":len(subset),"success_rate":sum(y for s,y in subset)/len(subset) if subset else None,"selected":len(chosen),"selected_success_rate":sum(chosen)/len(chosen) if chosen else None}
     stats["M05_failed_or_expired"]={"count":sum(1-y for s,y in p)}
-    return dict(pattern_stats=stats,status="experimental",train=len(train),test=len(test),base_rate=sum(y for s,y in p)/len(p),brier=sum((s-y)**2 for s,y in p)/len(p),selected=len(selected),selected_success_rate=sum(selected)/len(selected) if selected else None,weights=m.w,bias=m.b)
+    return dict(threshold=threshold,fit_count=len(fit),validation_count=len(val),threshold_status="selected" if threshold is not None else "abstain",pattern_stats=stats,status="experimental",train=len(train),test=len(test),base_rate=sum(y for s,y in p)/len(p),brier=sum((s-y)**2 for s,y in p)/len(p),selected=len(selected),selected_success_rate=sum(selected)/len(selected) if selected else None,weights=m.w,bias=m.b)
 
 def main():
     p=argparse.ArgumentParser()
