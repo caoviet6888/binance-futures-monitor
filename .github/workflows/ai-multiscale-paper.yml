@@ -1,0 +1,36 @@
+name: AI multiscale paper research
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-multiscale-paper.yml']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: experiments/ai_self_learning
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m compileall -q .
+      - run: python wave_multiscale_paper.py --symbol BTCUSDT --symbol ENSOUSDT --days 365 --out multiscale-paper.json
+      - run: |
+          python - <<'PY'
+          import json
+          r=json.load(open('multiscale-paper.json'))
+          print(json.dumps({**{k:r[k] for k in ('errors','signal_count','structural_feasible','structural_count')},'models':{k:v['status'] for k,v in r['models'].items()},'paper':{k:v for k,v in r['paper'].items() if k!='trades'}},indent=2))
+          assert not r['errors']
+          assert len(r['models'])==16
+          assert r['execution']=='disabled'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: multiscale-paper
+          path: experiments/ai_self_learning/multiscale-paper.json
