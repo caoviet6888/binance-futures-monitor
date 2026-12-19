@@ -1,0 +1,26 @@
+name: AI structural training V4.76
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-structural-train.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  learn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: structural-labels-*
+          run-id: 50543803123
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs
+      - run: python experiments/ai_self_learning/structural_train.py --root inputs --out structural-models.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: structural-models
+          path: structural-models.json
