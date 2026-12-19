@@ -29,6 +29,15 @@ def main():
         command("retrain.py",["--db",str(dbpath),"--out",str(run/"challenger.json")])
         report=json.loads((run/"challenger.json").read_text())["report"]
         status["steps"]["training"]={"models":len(report),"evaluated":sum(x.get("status")=="research_only" for x in report.values())}
+        command("export_samples.py",["--db",str(dbpath),"--out",str(run/"samples.json")])
+        samples=json.loads((run/"samples.json").read_text())["samples"]
+        eligible=[x for x in samples if isinstance(x.get("components"),dict)]
+        (run/"weight_samples.json").write_text(json.dumps({"samples":eligible}))
+        status["steps"]["export"]={"samples":len(samples),"weight_samples":len(eligible)}
+        command("discovery.py",["--input",str(run/"samples.json"),"--out",str(run/"discovery.json")])
+        command("weight_optimizer.py",["--input",str(run/"weight_samples.json"),"--out",str(run/"weights.json")])
+        command("model_registry.py",["--db",str(root/"registry.sqlite3"),"import","--input",str(run/"weights.json")])
+        status["steps"]["research_models"]="reports_generated_no_promotion"
     except Exception as e:
         status["error"]=str(e)
     finally:
