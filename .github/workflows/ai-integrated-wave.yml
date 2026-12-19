@@ -1,0 +1,36 @@
+name: AI integrated wave research
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-integrated-wave.yml']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: experiments/ai_self_learning
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m compileall -q .
+      - run: python wave_integrated.py --symbol BTCUSDT --symbol ENSOUSDT --days 365 --out integrated-wave.json
+      - run: |
+          python - <<'PY'
+          import json
+          r=json.load(open('integrated-wave.json'))
+          print(json.dumps({k:r[k] for k in ('status','coverage','errors','execution')},indent=2))
+          assert r['status']=='diagnostic_complete'
+          assert len(r['coverage'])==8
+          assert r['execution']=='disabled'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-wave
+          path: experiments/ai_self_learning/integrated-wave.json
