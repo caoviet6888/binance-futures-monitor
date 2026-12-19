@@ -7,6 +7,10 @@ def describe(rows,scale):
     for e in observations(rows,scale):
         key=(e["wave_start"],e["direction"])
         f=e["features"]
+        # Unknown historical ranks during warm-up are not numeric observations.
+        if any(f.get(k) is None or not math.isfinite(float(f[k])) for k in KEYS):
+            states.clear()
+            continue
         if key not in states:
             states={key:dict(n=0,first=dict(f),mean=dict(f),fast=dict(f),low=dict(f),high=dict(f))}
         s=states[key];s["n"]+=1;n=s["n"]
