@@ -1,0 +1,43 @@
+name: AI direction review
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-direction-review.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: expanded-feedback
+          run-id: 50531634748
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          python - <<'PY'
+          import json
+          from collections import defaultdict
+          r=json.load(open('merged.json'))
+          ts=r['bands']['D']['paper']['trades']
+          assert len(ts)==5255
+          g=defaultdict(list)
+          for t in ts:
+              for key in (t['direction'],t['direction']+'/'+t['symbol'],t['direction']+'/'+t['interval']):
+                  g[key].append(t)
+          out={}
+          for k,v in sorted(g.items()):
+              p=[t['pnl'] for t in v]
+              wins=sum(x>0 for x in p)
+              loss=-sum(x for x in p if x<0)
+              out[k]=dict(count=len(p),wins=wins,losses=sum(x<0 for x in p),win_rate=wins/len(p),pnl=sum(p),fees=sum(t['fees'] for t in v),profit_factor=sum(x for x in p if x>0)/loss if loss else None)
+          report=dict(mode='historical_attribution_not_independent_replay',groups=out,training_priority='LONG',short_new_training='paused_in_this_workflow',execution='disabled')
+          print(json.dumps(report,indent=2))
+          open('direction-review.json','w').write(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: direction-review
+          path: direction-review.json
