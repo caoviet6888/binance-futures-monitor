@@ -1,0 +1,37 @@
+name: AI score paper review
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-score-review.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: score-paper
+          run-id: 50526477581
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: review-input
+      - run: python experiments/ai_self_learning/wave_trade_review.py --input review-input/score-paper.json --out review.json
+      - run: |
+          python - <<'PY'
+          import json
+          r=json.load(open('review.json'))
+          assert r['groups']['D']['count']==580
+          assert abs(r['groups']['D']['net_pnl']+556.8958108008833)<1e-6
+          print(json.dumps(r,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trade-review
+          path: review.json
