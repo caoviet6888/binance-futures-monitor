@@ -1,0 +1,22 @@
+name: AI pipeline offline smoke
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['experiments/ai_self_learning/**', '.github/workflows/ai-pipeline-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile and test
+        working-directory: experiments/ai_self_learning
+        run: |
+          python -m compileall -q .
+          python -m unittest -v test_pipeline
