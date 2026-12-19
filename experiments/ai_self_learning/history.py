@@ -40,11 +40,11 @@ def fetch_archive(market,symbol,interval,start,end):
     last=datetime.fromtimestamp((end-1)/1000,timezone.utc).date()
     prefix="spot" if market=="spot" else "futures/um"
     rows={}
-    while day<=last:
-        name=f"{symbol}-{interval}-{day.isoformat()}.zip"
-        url=f"https://data.binance.vision/data/{prefix}/daily/klines/{symbol}/{interval}/{name}"
+    def load(period,stamp):
+        name=f"{symbol}-{interval}-{stamp}.zip"
+        url=f"https://data.binance.vision/data/{prefix}/{period}/klines/{symbol}/{interval}/{name}"
         try:
-            with urlopen(url,timeout=25) as response: payload=response.read()
+            with urlopen(url,timeout=15) as response: payload=response.read()
             with zipfile.ZipFile(io.BytesIO(payload)) as z:
                 with z.open(z.namelist()[0]) as f:
                     for r in csv.reader(io.TextIOWrapper(f)):
@@ -52,8 +52,21 @@ def fetch_archive(market,symbol,interval,start,end):
                         for j in (0,6):
                             t=int(r[j]); r[j]=t//1000 if t>=10**15 else t
                         if start<=r[0] and r[6]<end: rows[r[0]]=r
+            return True
         except HTTPError as e:
             if e.code!=404: raise
+            return False
+    today=datetime.now(timezone.utc).date()
+    attempted=set()
+    while day<=last and day<today:
+        month=day.strftime("%Y-%m")
+        next_month=(day.replace(day=28)+timedelta(days=4)).replace(day=1)
+        if next_month<=today and month not in attempted:
+            attempted.add(month)
+            if load("monthly",month):
+                day=next_month
+                continue
+        load("daily",day.isoformat())
         day+=timedelta(days=1)
     if not rows: raise ValueError("No public archive candles available")
     return [rows[k] for k in sorted(rows)]
