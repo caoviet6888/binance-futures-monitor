@@ -1,0 +1,32 @@
+name: AI PEPE repair
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-pepe-repair.yml']
+permissions:
+  contents: read
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python experiments/ai_self_learning/wave_score_paper.py --symbol 1000PEPEUSDT --days 365 --out score-paper.json
+      - run: |
+          python - <<'PY'
+          import json
+          r=json.load(open('score-paper.json'))
+          print(json.dumps({'coverage':r['coverage'],'errors':r['errors'],'bands':{k:{'candidates':v['candidates'],**{a:b for a,b in v['paper'].items() if a!='trades'}} for k,v in r['bands'].items()}},indent=2))
+          assert not r['errors']
+          assert len(r['coverage'])==8
+          assert r['execution']=='disabled'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: score-paper-1000PEPEUSDT
+          path: score-paper.json
