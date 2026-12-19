@@ -11,7 +11,7 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 55
     defaults:
       run:
         working-directory: experiments/ai_self_learning
@@ -39,7 +39,7 @@ jobs:
       - name: Align screenshot candidates
         run: python history.py --days 90 --out alignment.json
       - name: Train chronological holdout
-        run: python train.py --days 180 --out evaluation.json
+        run: python train.py --days 365 --group BTC_ETH --group LARGE_CAP --group SEED --out evaluation.json
       - name: Verify actual data coverage
         run: |
           python - <<'PY'
