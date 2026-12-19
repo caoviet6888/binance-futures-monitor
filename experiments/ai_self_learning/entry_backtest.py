@@ -5,6 +5,7 @@ from history import fetch,INTERVALS
 from multiframe import FRAMES
 from replay_pipeline import run
 from entry_comparison import compare
+from sl_sensitivity import evaluate as evaluate_sl
 
 def execute(symbols,days,capital):
     end=int(time.time()*1000); start=end-days*86400000
@@ -22,6 +23,7 @@ def execute(symbols,days,capital):
     signals=[s for s in signals if start<=s["asof"]<end]
     candles={s+"/"+t:rows for s,frames in data["symbols"].items() for t,rows in frames.items()}
     result=compare(signals,candles,capital)
+    result['sl_diagnostic']=evaluate_sl(signals,candles,margin=100,leverage=100)
     result.update(requested_symbols=symbols,covered_symbols=list(data["symbols"]),errors=errors,start=start,end=end,status="incomplete" if errors or not signals else "research_only")
     return result
 def main():
