@@ -1,0 +1,31 @@
+name: AI structural M03 V4.77
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/r1822-ai-self-learning]
+    paths: ['.github/workflows/ai-structural-m03-review.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: structural-labels-*
+          run-id: 50543803123
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs
+      - uses: actions/download-artifact@v4
+        with:
+          name: structural-models
+          run-id: 50545704756
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: trained
+      - run: python experiments/ai_self_learning/structural_m03_review.py --root inputs --model trained/structural-models.json --out review.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: structural-m03-review
+          path: review.json
