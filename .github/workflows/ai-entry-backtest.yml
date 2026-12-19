@@ -28,6 +28,8 @@ jobs:
               print(name,{k:v for k,v in p.items() if k!='trades'})
           assert r['status']=='research_only', 'Incomplete data or no candidates'
           assert len(r['sl_diagnostic']['summary'])==6
+          assert set(r['leverage_sensitivity'])=={'10','20','50'}
+          assert all(len(v)==6 for v in r['leverage_sensitivity'].values())
           assert any(x['evaluated'] for x in r['sl_diagnostic']['summary'].values()), 'No evaluable SL candidates'
           PY
       - uses: actions/upload-artifact@v4
