@@ -35,11 +35,12 @@ def evaluate(signals,candles,margin=100,leverage=100,fee=.0005,slippage=.0005):
             exit=price*(1-d*slippage); pnl=qty*d*(exit-entry)-qty*(entry+exit)*fee
             recovered=reason=="stop" and any(d*(float(r[2] if d==1 else r[3])-target)>=0 for r in rows[i+hit+1:i+12])
             results[name].append(dict(status="hypothetical",pnl=pnl,reason=reason,recovered=recovered,stop_pct=100*dist/entry))
+    common=[i for i in range(len(results["1ATR"])) if all(items[i]["status"]=="hypothetical" for items in results.values())]
     summary={}
     for name,items in results.items():
         valid=[x for x in items if x["status"]=="hypothetical"]
-        summary[name]=dict(candidates=len(items),evaluated=len(valid),excluded=len(items)-len(valid),stop_count=sum(x["reason"]=="stop" for x in valid),stop_then_target=sum(x["recovered"] for x in valid),hypothetical_pnl=sum(x["pnl"] for x in valid),loss_over_half_margin=sum(x["pnl"]<-.5*margin for x in valid))
-    return dict(mode="offline_sl_diagnostic",execution="disabled",margin=margin,leverage=leverage,summary=summary,note="Not comparable portfolio PnL: overlapping trades and unequal exclusions. Actual liquidation requires mark price, maintenance tiers and funding; no safety guarantee.")
+        summary[name]=dict(candidates=len(items),evaluated=len(valid),excluded=len(items)-len(valid),stop_count=sum(x["reason"]=="stop" for x in valid),stop_then_target=sum(x["recovered"] for x in valid),hypothetical_pnl=sum(x["pnl"] for x in valid),common_count=len(common),common_pnl=sum(items[i]["pnl"] for i in common) if common else None,loss_over_half_margin=sum(x["pnl"]<-.5*margin for x in valid))
+    return dict(mode="offline_sl_diagnostic",execution="disabled",margin=margin,leverage=leverage,summary=summary,common_count=len(common),note="Not comparable portfolio PnL: overlapping trades and unequal exclusions. Actual liquidation requires mark price, maintenance tiers and funding; no safety guarantee.")
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--input",required=True);p.add_argument("--out",required=True);a=p.parse_args()
     d=json.loads(Path(a.input).read_text());Path(a.out).write_text(json.dumps(evaluate(d["signals"],d["candles"]),indent=2))
