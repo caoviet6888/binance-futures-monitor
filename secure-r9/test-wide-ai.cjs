@@ -28,8 +28,25 @@ window.vietThresholdR173=()=>100;assert(!waveCrossR164(item,{...z},now));window.
 quotes.set(sym,q);const v=buildLocked251({...z,sym,tf,detectedAt:now},q,now)
 crossHits248.set(1,{...v,wideAI:null});scanPaperSourcesR182();assert.equal(fleet.report(id==='macd'?'02':'03').open,0)
 crossHits248.set(1,v);scanPaperSourcesR182();scanPaperSourcesR182()
-let rows=crossRowsR165([v],[],id,d,now,()=>true);assert.equal(rows.length,1);assert(rows[0].source.includes('VÒNG LỚN'));assert.equal(fleet.report(id==='macd'?'02':'03').open,1)
+let rows=crossRowsR165([v],[],id,d,now,()=>true);assert.equal(rows.length,1);assert(rows[0].source.includes('VÒNG LỚN'));assert.equal(fleet.enabled(),false);assert.equal(fleet.report(id==='macd'?'02':'03').open,0)
 console.log(id,d,'PASS',z.wideAI.score,len,j);found=true;break outer
 }
 assert(found,id+' '+d+' no native signal approved')
+}
+
+{
+ const at=Date.now(),old={id:'prior',sym,at:at-2000,last:at-2000,stamp:at-2000,side:1,entry:100,mark:100,left:1,sl:99,targets:[101],next:0,pnl:0};
+ const saved={enabled:true,wallets:{'03':{orders:[old],n:1}}};
+ const timers=[],storage={getItem:key=>key==='viet.fleet.paper.v1'?JSON.stringify(saved):null,setItem(){}};
+ const create=Function('localStorage','setInterval','document','return '+fn('paperFleetR182',mod))(storage,f=>timers.push(f),{hidden:true});
+ const desk=Function('localStorage','return '+fn('paperDesk06',mod))(storage)();
+ const fleet=create(desk);
+ assert.equal(fleet.enabled(),false);
+ for(let i=1;i<=10;i++)assert.strictEqual(fleet.take(String(i).padStart(2,'0'),sym,{side:1,tf},100,at,'new'),false);
+ desk.enable(true);assert(!desk.summary().online);
+ assert(!desk.feed({sym,id:'new',tf,side:1,entry:100,tp:[101,102,103],sl:99,at,stamp:at}).order);
+ assert.equal(fleet.report('03').open,1);
+ fleet.record(sym,102,at);timers[0]();
+ assert.equal(fleet.report('03').list[0].end,'TP1');
+ console.log('Private wallets OFF after saved ON, 01-10 and 06B reject new entries, existing TP retained');
 }

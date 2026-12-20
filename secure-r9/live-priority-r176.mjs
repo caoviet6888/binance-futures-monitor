@@ -1250,7 +1250,7 @@ function paperDesk06(){
   const open=book.orders.filter(o=>!o.end);
   return {online,error,open,total:book.seq,closed:book.closed,wins:book.wins,flat:book.flat||0,net:book.net,missing:book.missing,rows:book.orders};
  }
- return {feed,mark,summary,get:id=>orders.get(id),enable:v=>{online=!!v},badge:()=>online?' · 06B ON '+book.orders.filter(o=>!o.end).length:''};
+ return {feed,mark,summary,get:id=>orders.get(id),enable:()=>{online=false},badge:()=>online?' · 06B ON '+book.orders.filter(o=>!o.end).length:''};
 }
 
 function installFleetR182(html){
@@ -1303,9 +1303,11 @@ function scanPaperSourcesR182(){
 function paperFleetR182(desk){
  const ids=['01','02','03','04','05','06','06B','07','08','09','10'],key='viet.fleet.paper.v1',wallets={},quotes=new Map(),streams=new Map(),seen=new Map();
  const names=['Chính','MACD','EMA','MACD giao cắt','EMA giao cắt','BOLL','Squeeze','Kịch bản','Đối chiếu khớp TRADE','TradFi','Phân kỳ'];
- let enabled=true,capital=10000,dirty=false,warning='',lastStore=0,host,summary,table,select,history,button,amount,info;
+ // Pause all private paper entries, even when a previous browser session saved ON.
+ const enabled=false;
+ let capital=10000,dirty=false,warning='',lastStore=0,host,summary,table,select,history,button,amount,info;
  let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{warning='Không đọc được dữ liệu cũ'}
- enabled=saved.enabled!==false;
+ // Restore balances and positions only. Existing positions still settle in step().
  if(Number.isFinite(saved.capital)&&saved.capital>=10000)capital=saved.capital;
  for(const id of ids){
   const w=wallets[id]={added:0,n:0,w:0,l:0,flat:0,net:0,missing:0,orders:[],...saved.wallets?.[id]};
@@ -1390,11 +1392,7 @@ function paperFleetR182(desk){
    bar=document.createElement('div');bar.id='fleetPower182';
    bar.innerHTML='<strong></strong><button type="button" aria-controls="paperFleet182"></button><small>BOT 01–10 và 06B · Tắt chỉ dừng nhận lệnh mới. Ví gốc 07/10 có nút riêng.</small>';
    statusLabel=bar.querySelector('strong');button=bar.querySelector('button');
-   button.onclick=()=>{
-    enabled=!enabled;
-    if(!enabled)desk.enable(false);
-    save(Date.now());paint();
-   };
+   button.disabled=true;
   }
   if(bar.parentNode!==panel.parentNode||panel.previousElementSibling!==bar)panel.before(bar);
 
@@ -1437,7 +1435,7 @@ function paperFleetR182(desk){
   const r=ids.map(report);
   write(summary,'TRADE · VÍ RIÊNG '+(enabled?'ON':'OFF')+' · '+capital+' USDT/bot · '+r.reduce((n,w)=>n+w.open,0)+' mở');
   write(statusLabel,'VÍ ĐỘC LẬP · '+(enabled?'ĐANG BẬT':'ĐÃ TẮT')+(warning?' · '+warning:''));
-  write(button,enabled?'■ TẮT VÍ':'▶ BẬT VÍ');
+  write(button,'ĐÃ DỪNG NHẬN LỆNH');
   button.setAttribute('aria-pressed',String(enabled));
   if(!host.open)return;
   r.forEach((w,i)=>{
