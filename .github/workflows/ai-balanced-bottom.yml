@@ -1,0 +1,39 @@
+name: AI balanced bottom V5.02
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/bot14-v484-state]
+    paths: ['.github/workflows/ai-balanced-bottom.yml']
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        symbol: [BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT, XRPUSDT, ADAUSDT, DOGEUSDT, 1000PEPEUSDT, WIFUSDT, FETUSDT, RENDERUSDT, AAVEUSDT, UNIUSDT, ARBUSDT, OPUSDT, ENSOUSDT]
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m py_compile balanced_bottom.py && python balanced_bottom.py --symbol ${{ matrix.symbol }} --end 1797724800000
+        working-directory: experiments/ai_self_learning
+      - uses: actions/upload-artifact@v4
+        with:
+          name: balanced-${{ matrix.symbol }}
+          path: experiments/ai_self_learning/balanced-samples.json
+  train:
+    needs: collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: balanced-*
+          path: samples
+      - run: python experiments/ai_self_learning/balanced_bottom.py --end 1797724800000 --inputs samples/*/balanced-samples.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: balanced-report
+          path: balanced-report.json
