@@ -1,0 +1,39 @@
+name: AI flow handoff V5.04
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/bot14-v484-state]
+    paths: ['.github/workflows/ai-flow-handoff.yml']
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        symbol: [BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT, XRPUSDT, ADAUSDT, DOGEUSDT, 1000PEPEUSDT, WIFUSDT, FETUSDT, RENDERUSDT, AAVEUSDT, UNIUSDT, ARBUSDT, OPUSDT, ENSOUSDT]
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m py_compile flow_handoff.py && python flow_handoff.py --symbol ${{ matrix.symbol }} --end 1797724800000
+        working-directory: experiments/ai_self_learning
+      - uses: actions/upload-artifact@v4
+        with:
+          name: handoff-${{ matrix.symbol }}
+          path: experiments/ai_self_learning/handoff-samples.json
+  train:
+    needs: collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: handoff-*
+          path: samples
+      - run: python experiments/ai_self_learning/flow_handoff.py --end 1797724800000 --inputs samples/*/handoff-samples.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: handoff-report
+          path: handoff-report.json
