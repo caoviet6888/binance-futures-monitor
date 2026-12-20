@@ -1,0 +1,26 @@
+name: AI wave origin V5.08 BTC ETH trial
+on:
+  push:
+    branches: [lab/bot14-v484-state]
+    paths: [.github/workflows/ai-wave-origin-v508-btc-eth.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        symbol: [BTCUSDT, ETHUSDT]
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd experiments/ai_self_learning
+          python -m py_compile wave_origin_v508.py
+          python wave_origin_v508.py --symbol ${{ matrix.symbol }} --days 365 --out origin-v508.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: origin-v508-trial-${{ matrix.symbol }}
+          path: experiments/ai_self_learning/origin-v508.json
