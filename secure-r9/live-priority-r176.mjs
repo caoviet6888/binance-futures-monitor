@@ -2,7 +2,11 @@ export function applyLiveR176(html){
  const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R176 anchor '+a.slice(0,100)+' '+(html.split(a).length-1));html=html.replace(a,()=>b)};
  // The normal market quote is always preferred, fallback only for the three strategy lanes.
  one("qv=quotes.get(sym),now=Date.now(),mask273=mask274(sym,tf);","now=Date.now(),mask273=mask274(sym,tf),nativeQ176=quotes.get(sym),qv=['smartmacd','smartema','boll'].some(k=>mask273.has(k))?triQuoteR176(sym,now,nativeQ176):nativeQ176;");
- one("waveCrossR164(item,qv,now,mask273)","waveCrossR164(item,nativeQ176,now,mask273)");
+ one("const c=out.find(z=>z.kind===kind&&z.cross253&&z.side===side);","const c=out.find(z=>z.kind===kind&&z.cross253&&z.side===side&&waveCrossR164(item,z,now));");
+ one("const candidate=result.out.find(z=>z.side===side);","const candidate=result.out.find(z=>z.side===side&&waveCrossR164(item,z,now));");
+ one("source:z.ai166?'AI '","source:z.wideAI?'VÒNG LỚN · AI '+z.wideAI.score+'/100 · DL '+z.wideAI.coverage+'%':z.ai166?'AI '");
+ one("const score=isWave?w.score:n?.ai166?.score;","const score=n?.wideAI?.score??(isWave?w.score:n?.ai166?.score);");
+ one("row.blocked=true;row.status+=' · TÍN HIỆU GỐC CHƯA QUA AI';","row.blocked=!(n?.valid252&&n.wideAI?.score>=threshold&&n.wideAI.coverage>=65);row.status+=row.blocked?' · CHƯA ĐẠT AI':' · VÒNG LỚN + AI';");
  one("quote=quotes.get(item.sym);","quote=triRouteR169(item.type)?triQuoteR176(item.sym,now,quotes.get(item.sym)):quotes.get(item.sym);");
  one("const syms=chooseBatch(universe,radarPinsR166.length?[...pins.slice(0,6),...radarPinsR166,...top298,...custom298]:[...top298,...custom298,...pins],attempted,covered)","const triOnlyR176=botMask249.size>0&&[...botMask249].every(k=>['smartmacd','smartema','boll'].includes(k)),capR176=batchLimitR176(frameUnion273(botMask249,botFrames273).length,scanLastR176,triOnlyR176);const syms=chooseBatch(universe,radarPinsR166.length?[...radarPinsR166,...pins.slice(0,6),...top298,...custom298]:[...top298,...custom298,...pins],attempted,covered,capR176)");
  one("await Promise.all([worker(),worker(),worker()]);if(id!==epoch)return;","await Promise.all([worker(),worker(),worker()]);if(id!==epoch)return;scanLastR176={ms:Date.now()-cycleStart237,error:errors,limited};");
@@ -1220,6 +1224,10 @@ function scanPaperSourcesR182(){
   const q=freshQuoteR178(now,triQuoteR176(z.sym,now,quotes.get(z.sym)),z.bollQuote266);
   if(!q||z.early177&&z.side*(q.p-z.wick)<=0)continue;
   for(const id of z.owners251||[])if(allowed(id,z)){
+   if(id==='macd'||id==='ema'){
+    const ai=z.wideAI;
+    if(!ai||ai.kind!==id.toUpperCase()||ai.side!==z.side||ai.pivot!==z.pivot||!(ai.coverage>=65&&ai.score>=(window.vietThresholdR173?.(id)??65)))continue;
+   }
    if(id==='smartema'){
     if(z.early177?.phase!=='crossed')continue;
     try{if(!emaDispatchR182(z,reviewR181(z,now),now))continue}catch(err){coreFaultR179('BOT 05 EMA',err);continue}
@@ -1227,14 +1235,7 @@ function scanPaperSourcesR182(){
    fleet.take(map[id],z.sym,{side:z.side,tf:z.tf,sl:z.sl??z.wick,targets:z.targets239},q.p,q.at,z.pivot??z.detectedAt);
   }
  }
- for(const w of window.vietWaveR164?.list?.()||[]){
-  const q=quotes.get(w.sym);
-  for(const owner of w.owners||[]){
-   const id=owner.toLowerCase();
-   if(!['macd','ema'].includes(id)||!allowed(id,w)||!window.vietWaveR164.eligible(w,q,now,window.vietThresholdR173?.(id)??65))continue;
-   fleet.take(map[id],w.sym,{...w.plan,tf:w.tf,side:w.side},q.p,q.at,w.id);
-  }
- }
+
 }
 
 // Benchmark accounts never send exchange orders or change the original 07/10 wallet.
