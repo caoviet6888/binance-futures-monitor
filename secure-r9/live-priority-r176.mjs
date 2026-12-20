@@ -488,20 +488,33 @@ export function applyQualityR181(html){
 /* R182 quality-first, reference-only. No invented targets or automated trade. */
 export function arcR182(fast,slow,side,atr,kind){
  if(!Array.isArray(fast)||fast.length!==slow.length||fast.length<80||!(atr>0)||![1,-1].includes(side))return null;
- const g=fast.map((v,i)=>side*(v-slow[i])/atr),n=g.length-1,min=kind==='EMA'?.50:.18,eps=min*.08;
+ const g=fast.map((v,i)=>side*(v-slow[i])/atr),n=g.length-1,min=kind==='EMA'?1:.18,eps=kind==='EMA'?.04:min*.08;
  if(g.slice(-101).some(v=>!Number.isFinite(v)))return null;
  let j=n-1;while(j>=n-2&&g[j]>=0)j--;if(j<0||g[j]>=0)return null;
  let start=j;while(start>Math.max(0,n-100)&&g[start-1]<0)start--;
  const clipped=start===Math.max(0,n-100)&&start>0&&g[start-1]<0;
  const lobe=g.slice(start,j+1),depth=-Math.min(...lobe),peak=start+lobe.indexOf(-depth),bars=lobe.length;
- const prior=g.slice(Math.max(0,start-60),start).map(Math.abs).sort((a,b)=>a-b),need=Math.max(min,prior.length>=15?prior[Math.floor(prior.length*.7)]*.85:0);
+ const prior=g.slice(Math.max(0,start-60),start).map(Math.abs).sort((a,b)=>a-b),need=Math.max(min,kind==='EMA'?slow[peak]*.003/atr:0,prior.length>=15?prior[Math.floor(prior.length*.7)]*.85:0);
  const signs=g.slice(-41,-1).filter(v=>Math.abs(v)>eps),crosses=signs.slice(1).filter((v,i)=>v*signs[i]<0).length;
  const tail=g.slice(peak),turns=tail.slice(1).filter((v,i)=>v-tail[i]>eps*.25).length,ratio=turns/Math.max(1,tail.length-1);
  const recovery=depth>0?1+Math.min(0,g[n])/depth:0,area=lobe.reduce((a,v)=>a-v,0),sustain=lobe.filter(v=>-v>=need*.5).length;
  const trend=side*(fast[n]-fast[n-1])>0&&side*(fast[n]-fast[Math.max(0,n-2)])>0;
- const ok=!clipped&&bars>=7&&depth>=need&&sustain>=3&&area>=need*3&&n-peak>=3&&turns>=3&&ratio>=.55&&recovery>=.70&&crosses<=3&&trend;
+ // EMA only: a complete expansion, sustained separation and a turn of EMA9 itself.
+ let wide=true,peakPct=null;
+ if(kind==='EMA'){
+  peakPct=slow[peak]>0?100*depth*atr/slow[peak]:null;
+  let run=0,best=0,expanding=0,bend=start;
+  for(let i=start;i<=j;i++){
+   run=-g[i]>=.70*need?run+1:0;best=Math.max(best,run);
+   if(i<=peak&&g[i-1]-g[i]>.01)expanding++;
+   if(side*(fast[i]-fast[bend])<0)bend=i;
+  }
+  wide=start>0&&g[start-1]>=0&&peakPct!==null&&peak-start>=2&&expanding>=3&&best>=3&&
+       side*(fast[start-1]-fast[bend])>=.5*atr&&side*(fast[n]-fast[bend])>=.25*atr;
+ }
+ const ok=wide&&!clipped&&bars>=7&&depth>=need&&sustain>=3&&area>=need*3&&n-peak>=3&&turns>=3&&ratio>=.55&&recovery>=.70&&crosses<=3&&trend;
  const score=ok?Math.min(100,65+15*Math.min(1,depth/(need*2))+10*Math.min(1,recovery)+10*ratio):0;
- return {ok,bars,depth,need,recovery,crosses,turns,score,area,sustain,clipped};
+ return {ok,bars,depth,need,recovery,crosses,turns,score,area,sustain,clipped,peakPct};
 }
 export function waveGateR182(e,kind){
  return !!e&&['ORIGIN','EARLY'].includes(e.wave180?.stage)&&!(kind==='BOLL'&&(e.band180?.age>2||!e.band180?.open||e.band180?.phase==='REOPEN'&&e.wave180?.bars>8));
@@ -552,7 +565,12 @@ export function cancelReasonR182(rec,q,now,review){
 }
 export function selfTestR182(){
  const pre=Array(85).fill(.03),g=pre.concat([-.05,-.2,-.4,-.65,-.8,-.7,-.55,-.35,-.15,.03]),zero=g.map(()=>0);
- if(!arcR182(g,zero,1,1,'EMA')?.ok||arcR182(g.map(x=>x*.1),zero,1,1,'EMA')?.ok)throw Error('R182 arc');
+ for(const d of [1,-1]){
+  const pass=(v,base=100)=>arcR182(v.map(x=>base+d*x),v.map(()=>base),d,1,'EMA')?.ok;
+  const big=g.map(x=>x*1.6);
+  if(!pass(big)||pass(g)||pass(big,1000)||pass(big.slice(0,-10).concat([-.05,-.2,-.4,-.65,-1.5,-.69,-.55,-.35,-.15,.03])))throw Error('BOT05 wide EMA arc '+d);
+  if(pass(big.slice(0,-4).concat([.01,-.1,-.05,.02])))throw Error('BOT05 reused old arc');
+ }
  if(waveGateR182({wave180:{stage:'MID'}},'EMA')||!waveGateR182({wave180:{stage:'EARLY'}},'EMA'))throw Error('R182 stage');
  const z={side:1,atr:1,wick:98.9,early177:{h:101,l:99,p:100}},lower={ready:true,confirmed:[{tf:'3m',pairs:[{entry:100,swing:99.5,noise:.3}]}]},p=entryPlanR182(z,lower,100.2);
  if(!p||p.targets.length||p.rr!==null||!p.referenceOnly||p.entry-p.sl<.5||entryPlanR182(z,{ready:true,confirmed:[{tf:'3m',pairs:[]}]},100.2))throw Error('R182 protected retest');
@@ -620,7 +638,7 @@ export function applyQualityR182(html){
   rows.sort((a,b)=>Number(!!b.cancel)-Number(!!a.cancel)||Number(!!b.ready)-Number(!!a.ready)||(b.r?.score||0)-(a.r?.score||0));if(!rows.length)return;
   const x=rows[0],{id,key}=x,fmt=v=>Number.isFinite(v)?String(Number(v.toPrecision(8))):'—',num=({smartmacd:'04',smartema:'05',boll:'06'}[id]);
   let msg;if(x.cancel){msg='R182 · HỦY ENTRY THAM CHIẾU\nBOT '+num+' · '+x.rec.sym+' '+x.rec.tf+' '+(x.rec.side===1?'LONG':'SHORT')+'\nENTRY '+fmt(x.rec.entry)+' | SL '+fmt(x.rec.sl)+'\n'+x.reason+'\nKhông xác nhận khớp/đóng lệnh.';}
-  else{const {z,r,ready}=x,e=x.emaLive?{...x.emaLive,arc181:x.emaLive.arcs181.EMA}:z.early177;msg='R182 · '+(ready?'ENTRY XÁC NHẬN · THAM CHIẾU':'CẢNH BÁO SỚM · THEO DÕI')+'\nBOT '+num+' · '+z.sym+' '+z.tf+' '+(z.side===1?'LONG':'SHORT')+' · '+e.wave180.stage+(x.emaLive?'\nEMA9 cắt '+(z.side===1?'lên':'xuống')+' EMA20 · LIVE · '+new Date(e.at).toISOString()+' · Giá '+fmt(e.p):'')+'\nAI '+r.score+'/100 · DL '+r.coverage+'% · RVOL '+e.rv.toFixed(2)+'x · Delta '+e.delta.toFixed(1)+'%'+(e.arc181?'\nVòng '+e.arc181.depth.toFixed(2)+' ATR · '+e.arc181.bars+' nến':e.band180?'\nBOLL mở '+e.band180.speed.toFixed(2)+'% · nến '+e.band180.age:'')+'\nKhung lớn: '+r.context.map(k=>k.tf).join('/')+'\n'+(ready?'ENTRY '+fmt(r.plan.entry)+' | SL '+fmt(r.plan.sl)+'\n'+r.plan.source:r.preview?'Vùng hồi '+r.preview.zone.map(fmt).join(' – '):'Chờ retest')+'\n'+r.reason+'\nKHÔNG TP/RR · KHÔNG GỬI BOT TRADE';}
+  else{const {z,r,ready}=x,e=x.emaLive?{...x.emaLive,arc181:x.emaLive.arcs181.EMA}:z.early177;msg='R182 · '+(ready?'ENTRY XÁC NHẬN · THAM CHIẾU':'CẢNH BÁO SỚM · THEO DÕI')+'\nBOT '+num+' · '+z.sym+' '+z.tf+' '+(z.side===1?'LONG':'SHORT')+' · '+e.wave180.stage+(x.emaLive?'\nEMA9 cắt '+(z.side===1?'lên':'xuống')+' EMA20 · LIVE · '+new Date(e.at).toISOString()+' · Giá '+fmt(e.p):'')+'\nAI '+r.score+'/100 · DL '+r.coverage+'% · RVOL '+e.rv.toFixed(2)+'x · Delta '+e.delta.toFixed(1)+'%'+(e.arc181?'\nVòng '+e.arc181.depth.toFixed(2)+' ATR · '+e.arc181.bars+' nến'+(x.emaLive?' · Độ tách cực đại '+e.arc181.peakPct.toFixed(3)+'%':''):e.band180?'\nBOLL mở '+e.band180.speed.toFixed(2)+'% · nến '+e.band180.age:'')+'\nKhung lớn: '+r.context.map(k=>k.tf).join('/')+'\n'+(ready?'ENTRY '+fmt(r.plan.entry)+' | SL '+fmt(r.plan.sl)+'\n'+r.plan.source:r.preview?'Vùng hồi '+r.preview.zone.map(fmt).join(' – '):'Chờ retest')+'\n'+r.reason+'\nKHÔNG TP/RR · KHÔNG GỬI BOT TRADE';}
   earlyAfterR178=now+20000;alertBusy=true;
   Promise.resolve().then(()=>sendRelay(key,msg)).then(()=>{
    earlySeenR178.add(key);if(earlySeenR178.size>1500)earlySeenR178.delete(earlySeenR178.values().next().value);rememberAlert(key);
