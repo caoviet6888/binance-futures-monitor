@@ -50,3 +50,16 @@ assert(found,id+' '+d+' no native signal approved')
  assert.equal(fleet.report('03').list[0].end,'TP1');
  console.log('Private wallets OFF after saved ON, 01-10 and 06B reject new entries, existing TP retained');
 }
+for(const kind of ['MACD','EMA']){
+ const probe=(fraction,side=1)=>{
+  const fast=[1,1,1,0,-2,-4,-5,-5+6*fraction],slow=[0,0,0,1,0,-1,-2,-2.01]
+  return kind==='MACD'?probe256(fast,slow,100,kind,side):emaPreProbe265b(fast.map(v=>v+99),slow.map(v=>v+99),100,side)
+ }
+ assert.match(probe(.00000499).state,/^Dưới/)
+ assert.match(probe(.000005).state,/^Đạt .*0,0005/)
+ assert.match(probe(.000006).state,/^Đạt/)
+ assert.match(probe(.031).state,/^Quá/)
+ assert.match(probe(.000005,-1).state,/^Dưới/)
+ assert.match(probe(kind==='MACD'?.0005:.005,-1).state,/^Đạt/)
+ console.log(kind,'LONG 0.0005% boundary and SHORT thresholds PASS')
+}

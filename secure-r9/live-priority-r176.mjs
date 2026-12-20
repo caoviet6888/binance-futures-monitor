@@ -637,6 +637,23 @@ export function emaDispatchR182(z,r,now){
 export function applyQualityR182(html){
  selfTestR182();
  const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R182 anchor '+a.slice(0,100)+' '+(html.split(a).length-1));html=html.replace(a,()=>b)};
+ // BOT 02/03 LONG only. Recovery is a fraction of the preceding decline.
+ one('const crossBand257=Object.freeze({min:.0005,max:.03});','const crossBand257=Object.freeze({min:.0005,longMin:.000005,max:.03});');
+ one('function band257(r){return r>=crossBand257.min-1e-10', 'function band257(r,min=crossBand257.min){return r>=min-(min===crossBand257.longMin?1e-12:1e-10)');
+ one('function probe256(fast,slow,price,kind){',"function probe256(fast,slow,price,kind,side){");
+ one('const g=probe256(f,d,q.p,kind);','const g=probe256(f,d,q.p,kind,side);');
+ one('const band=band257(ratio);',"const earlyLong=side===1&&kind==='MACD',band=band257(ratio,earlyLong?crossBand257.longMin:crossBand257.min);");
+ one("?'Dưới 0,05%':!g.turning","?(earlyLong?'Dưới 0,0005%':'Dưới 0,05%'):!g.turning");
+ one(":'Đạt 0,05–3%'};",":earlyLong?'Đạt 0,0005–3%':'Đạt 0,05–3%'};");
+ one("if(g.state==='Đạt 0,05–3%')out.push","if(g.state==='Đạt 0,0005–3%'||g.state==='Đạt 0,05–3%')out.push");
+ one('function emaPreProbe265b(fast,slow,price){','function emaPreProbe265b(fast,slow,price,side){');
+ one('emaPreProbe265b(f.map(v=>v*side),d.map(v=>v*side),q.p);','emaPreProbe265b(f.map(v=>v*side),d.map(v=>v*side),q.p,side);');
+ one("const band=ratio>.03+1e-10?'late':ratio>=.005-1e-10?'hit':'wait';","const band=side===1?band257(ratio,crossBand257.longMin):ratio>.03+1e-10?'late':ratio>=.005-1e-10?'hit':'wait';");
+ one("?'Dưới 0,5% hồi từ cực trị':!g.turning","?(side===1?'Dưới 0,0005% hồi từ cực trị':'Dưới 0,5% hồi từ cực trị'):!g.turning");
+ one(":'Đạt đảo chiều 0,5–3%'};",":side===1?'Đạt đảo chiều 0,0005–3%':'Đạt đảo chiều 0,5–3%'};");
+ one("if(g.state!=='Đạt đảo chiều 0,5–3%')continue;","if(g.state!=='Đạt đảo chiều 0,0005–3%'&&g.state!=='Đạt đảo chiều 0,5–3%')continue;");
+ const label=html.match(/function label253\(z\).*$/m)[0];
+ one(label,label.replaceAll('.toFixed(2)', '.toFixed(z.side===1&&z.cross253?6:2)'));
  one("phase=e?.phases[kind];if(!phase)return null;","phase=e?.phases[kind];if(!phase||kind==='MACD'&&phase!=='crossed'||kind==='EMA'&&phase==='first-confirmed')return null;");
  one("prior?.early177&&prior.pivot===z.pivot?", "prior?.early177&&prior.pivot===z.pivot&&!(z.kind==='EMA'&&prior.early177.phase==='near'&&z.early177.phase==='crossed')?");
  const js=[macdDispatchR182,emaDispatchR182,arcR182,waveGateR182,retestR182,entryPlanR182,cancelReasonR182].map(f=>f.toString()).join('\n')+'\nconst sentEntryR182=new Map();\n';
@@ -699,7 +716,7 @@ export function applyQualityR182(html){
   let msg;if(x.cancel){msg='R182 · HỦY ENTRY THAM CHIẾU\nBOT '+num+' · '+x.rec.sym+' '+x.rec.tf+' '+(x.rec.side===1?'LONG':'SHORT')+'\nENTRY '+fmt(x.rec.entry)+' | SL '+fmt(x.rec.sl)+'\n'+x.reason+'\nKhông xác nhận khớp/đóng lệnh.';}
   else if(x.turn){
    const {z,r}=x;
-   msg='BOT '+num+' · '+z.kind+' VÒNG LỚN · '+z.sym+' '+z.tf+' '+(z.side===1?'LONG':'SHORT')+'\nBắt đầu quay đầu · chưa giao cắt\nAI '+r.score+'/100 · DL '+r.coverage+'% · Độ tách '+(100*z.currentGap255/z.price).toFixed(3)+'%\nEntry tham chiếu '+fmt(z.entry)+' · SL '+fmt(z.sl)+'\nChưa xác nhận khớp lệnh.';
+   msg='BOT '+num+' · '+z.kind+' VÒNG LỚN · '+z.sym+' '+z.tf+' '+(z.side===1?'LONG':'SHORT')+'\nBắt đầu quay đầu · chưa giao cắt'+(z.side===1&&Number.isFinite(z.ratio253)?' · Hồi '+(100*z.ratio253).toFixed(6)+'% biên độ giảm':'')+'\nAI '+r.score+'/100 · DL '+r.coverage+'% · Độ tách '+(100*z.currentGap255/z.price).toFixed(3)+'%\nEntry tham chiếu '+fmt(z.entry)+' · SL '+fmt(z.sl)+'\nChưa xác nhận khớp lệnh.';
   }
   else{const {z,r,ready}=x,e=x.macdLive?{...x.macdLive,arc181:x.macdLive.arcs181.MACD}:x.emaLive?{...x.emaLive,arc181:x.emaLive.arcs181.EMA}:z.early177;msg=(x.emaLive?'R182 · EMA VÒNG LỚN · ENTRY XÁC NHẬN · THAM CHIẾU':'R182 · '+(id==='smartmacd'?'MACD VÒNG LỚN':'BOLL')+' · '+(ready?'ENTRY XÁC NHẬN · THAM CHIẾU':'CẢNH BÁO SỚM · THEO DÕI'))+'\nBOT '+num+' · '+z.sym+' '+z.tf+' '+(z.side===1?'LONG':'SHORT')+' · '+e.wave180.stage+(x.macdLive?'\nMACD cắt '+(z.side===1?'lên':'xuống')+' Signal · LIVE · '+new Date(e.at).toISOString()+' · Giá '+fmt(e.p):x.emaLive?'\nEMA9 cắt '+(z.side===1?'lên':'xuống')+' EMA20 · LIVE · '+new Date(e.at).toISOString()+' · Giá '+fmt(e.p):'')+'\nAI '+r.score+'/100 · DL '+r.coverage+'% · RVOL '+e.rv.toFixed(2)+'x · Delta '+e.delta.toFixed(1)+'%'+(e.arc181?'\nVòng '+e.arc181.depth.toFixed(2)+' ATR · '+e.arc181.bars+' nến'+(x.macdLive?' · TB '+(100*e.arc181.area/e.arc181.bars/e.arc181.depth).toFixed(1)+'% đỉnh':x.emaLive?' · Độ tách cực đại '+e.arc181.peakPct.toFixed(3)+'%':''):e.band180?'\nBOLL mở '+e.band180.speed.toFixed(2)+'% · nến '+e.band180.age:'')+'\nKhung lớn: '+r.context.map(k=>k.tf).join('/')+'\n'+(ready?'ENTRY '+fmt(r.plan.entry)+' | SL '+fmt(r.plan.sl)+'\n'+r.plan.source:r.preview?'Vùng hồi '+r.preview.zone.map(fmt).join(' – '):'Chờ retest')+'\n'+r.reason+'\nTín hiệu tham chiếu · Chưa xác nhận khớp lệnh.';}
   earlyAfterR178=now+20000;alertBusy=true;
