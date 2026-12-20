@@ -200,7 +200,16 @@ assert.deepEqual(assetPaths148,['/bot10/','/bot10/app.mjs','/bot10/scanner.mjs',
   assert.equal((await (await post({id,text})).json()).duplicate,true);
  }
  assert.equal(sent,2);
- for(const id of ['turn-wide-v1:macd','turn-wide-v1:ema','early182:smartmacd','entry-reference182:boll','boll06b:BTCUSDT','test:123'])assert.equal((await post({id:id+':BTCUSDT:5m:1:1800000000000',text:'router test'})).status,200);
- assert.equal(sent,8);
+ for(const id of ['turn-wide-v1:macd','turn-wide-v1:ema','entry-reference182:boll','boll06b:BTCUSDT','test:123'])assert.equal((await post({id:id+':BTCUSDT:5m:1:1800000000000',text:'router test'})).status,200);
+ assert.equal(sent,7);
+ for(const d of [1,-1]){
+  const id='macd-wide04-v2:smartmacd:BTCUSDT:5m:'+d+':1800000000000';
+  const text='R182 · MACD VÒNG LỚN · ENTRY XÁC NHẬN · THAM CHIẾU\nBOT 04 · BTCUSDT 5m '+(d===1?'LONG':'SHORT')+' · EARLY\nMACD cắt '+(d===1?'lên':'xuống')+' Signal · LIVE · t\nVòng 0.61 ATR · 15 nến · TB 50.5% đỉnh\nENTRY 100';
+  for(const prefix of ['early182','entry-reference182'])assert.equal((await post({id:id.replace('macd-wide04-v2',prefix),text})).status,403);
+  for(const [a,b] of [['0.61 ATR','0.48 ATR'],['50.5%','17.0%'],['15 nến','6 nến'],['MACD cắt','MACD gần']])assert.equal((await post({id,text:text.replace(a,b)})).status,403);
+  assert.equal((await post({id,text})).status,200);
+  assert.equal((await (await post({id,text})).json()).duplicate,true);
+ }
+ assert.equal(sent,9);
  console.log('All Telegram routes: legacy routes, narrow arcs and duplicates blocked. LONG/SHORT passed');
 }

@@ -492,13 +492,13 @@ export function applyQualityR181(html){
 /* R182 quality-first, reference-only. No invented targets or automated trade. */
 export function arcR182(fast,slow,side,atr,kind){
  if(!Array.isArray(fast)||fast.length!==slow.length||fast.length<80||!(atr>0)||![1,-1].includes(side))return null;
- const g=fast.map((v,i)=>side*(v-slow[i])/atr),n=g.length-1,min=kind==='EMA'?1:.18,eps=kind==='EMA'?.04:min*.08;
+ const g=fast.map((v,i)=>side*(v-slow[i])/atr),n=g.length-1,min=kind==='EMA'?1:.50,eps=kind==='EMA'?.04:.0144;
  if(g.slice(-101).some(v=>!Number.isFinite(v)))return null;
  let j=n-1;while(j>=n-2&&g[j]>=0)j--;if(j<0||g[j]>=0)return null;
  let start=j;while(start>Math.max(0,n-100)&&g[start-1]<0)start--;
  const clipped=start===Math.max(0,n-100)&&start>0&&g[start-1]<0;
  const lobe=g.slice(start,j+1),depth=-Math.min(...lobe),peak=start+lobe.indexOf(-depth),bars=lobe.length;
- const prior=g.slice(Math.max(0,start-60),start).map(Math.abs).sort((a,b)=>a-b),need=Math.max(min,kind==='EMA'?slow[peak]*.003/atr:0,prior.length>=15?prior[Math.floor(prior.length*.7)]*.85:0);
+ const prior=g.slice(Math.max(0,start-60),start).map(Math.abs).sort((a,b)=>a-b);let need=Math.max(min,kind==='EMA'?slow[peak]*.003/atr:0,prior.length>=15?prior[Math.floor(prior.length*.7)]*.85:0);
  const signs=g.slice(-41,-1).filter(v=>Math.abs(v)>eps),crosses=signs.slice(1).filter((v,i)=>v*signs[i]<0).length;
  const tail=g.slice(peak),turns=tail.slice(1).filter((v,i)=>v-tail[i]>eps*.25).length,ratio=turns/Math.max(1,tail.length-1);
  const recovery=depth>0?1+Math.min(0,g[n])/depth:0,area=lobe.reduce((a,v)=>a-v,0),sustain=lobe.filter(v=>-v>=need*.5).length;
@@ -515,6 +515,29 @@ export function arcR182(fast,slow,side,atr,kind){
   }
   wide=start>0&&g[start-1]>=0&&peakPct!==null&&peak-start>=2&&expanding>=3&&best>=3&&
        side*(fast[start-1]-fast[bend])>=.5*atr&&side*(fast[n]-fast[bend])>=.25*atr;
+ }
+ if(kind==='MACD'){
+  // The immediately preceding negative lobe must end in a fresh cross.
+  if(start===0||j!==n-1||!(g[n]>0&&g[n-1]<0)||depth<min)return null;
+  const refs=[];
+  for(let i=start-1;i>0&&refs.length<3;){
+   if(g[i]>=0){i--;continue}
+   const last=i;let peakGap=0;
+   while(i>=0&&g[i]<0){peakGap=Math.max(peakGap,-g[i]);i--}
+   if(i>=0&&last-i>=7)refs.push(peakGap);
+  }
+  refs.sort((a,b)=>a-b);
+  if(refs.length)need=Math.max(need,(refs[Math.floor((refs.length-1)/2)]+refs[Math.floor(refs.length/2)])/2);
+  let opening=0,closing=0,run=0,best=0,bend=start;
+  for(let i=start;i<=j;i++){
+   const change=g[i]-g[i-1];
+   if(i<=peak&&change<-.025*depth)opening++;
+   if(i>peak&&change>.025*depth)closing++;
+   run=-g[i]>=depth*.60?run+1:0;best=Math.max(best,run);
+   if(side*(fast[i]-fast[bend])<0)bend=i;
+  }
+  wide=opening>=3&&closing>=2&&best>=3&&area>=bars*depth*.40&&
+       side*(fast[start-1]-fast[bend])>=.5*depth&&side*(fast[n]-fast[bend])>=.25*depth;
  }
  const ok=wide&&!clipped&&bars>=7&&depth>=need&&sustain>=3&&area>=need*3&&n-peak>=3&&turns>=3&&ratio>=.55&&recovery>=.70&&crosses<=3&&trend;
  const score=ok?Math.min(100,65+15*Math.min(1,depth/(need*2))+10*Math.min(1,recovery)+10*ratio):0;
@@ -570,6 +593,14 @@ export function cancelReasonR182(rec,q,now,review){
 export function selfTestR182(){
  const pre=Array(85).fill(.03),g=pre.concat([-.05,-.2,-.4,-.65,-.8,-.7,-.55,-.35,-.15,.03]),zero=g.map(()=>0);
  for(const d of [1,-1]){
+  const macd=(v,prior=[])=>{
+   const dif=[...Array(90).fill(.01),...prior,...v].map(x=>x*d);
+   return !!arcR182(dif,dif.map(()=>0),d,1,'MACD')?.ok;
+  };
+  const arc=[-.08,-.25,-.42,-.58,-.65,-.56,-.45,-.24,-.08,.02];
+  if(!macd(arc)||macd(arc.map(x=>x*.7))||macd([...arc,.06])||macd([...arc.slice(0,-1),-.01])||
+     macd([...Array(47).fill(-.02),...arc])||macd(arc,[...arc.map(x=>x*1.6),.03])||
+     macd([-.02,-.04,-.08,-.77,-.09,-.06,-.04,-.02,.01]))throw Error('BOT04 MACD geometry '+d);
   const pass=(v,base=100)=>arcR182(v.map(x=>base+d*x),v.map(()=>base),d,1,'EMA')?.ok;
   const big=g.map(x=>x*1.6);
   if(!pass(big)||pass(g)||pass(big,1000)||pass(big.slice(0,-10).concat([-.05,-.2,-.4,-.65,-1.5,-.69,-.55,-.35,-.15,.03])))throw Error('BOT05 wide EMA arc '+d);
@@ -581,8 +612,18 @@ export function selfTestR182(){
  if(cancelReasonR182({side:1,sl:99,expires:2000},{p:98,at:1000},1000,null)!=='GIÁ ĐÃ VƯỢT SL THAM CHIẾU'||cancelReasonR182({side:1,sl:99,expires:2000},null,1500,null)!==null)throw Error('R182 cancel');
  return true;
 }
-// Only the first actual EMA9/20 cross can leave the watch list.
+// Only a fresh, confirmed crossover can leave the watch list.
 // Recheck the latest candle because the Telegram queue and paper scanner run independently.
+export function macdDispatchR182(z,r,now){
+ const e=z.early177,key=z.sym+' '+z.tf;
+ if(z.kind!=='MACD'||!z.valid252||e?.phase!=='crossed'||!e.arc181?.ok||!r?.entryReady||!r.plan||r.conflict182||
+    !['NEAR','WAIT_ENTRY'].includes(r.life)||!Number.isFinite(r.score)||r.score<(window.vietThresholdR173?.('smartmacd')??75)||
+    !(r.coverage>=65)||!r.context?.length||!r.context.every(x=>x.loaded&&x.ok)||!(Number.isFinite(r.quoteAge)&&r.quoteAge<=5000))return null;
+ const snap=coreBridgeR179.snap(key);
+ if(snap?.closed||!snap?.bar||+snap.bar[0]!==z.pivot||now>+snap.bar[6]||snap.at<e.at||now-e.at>5000)return null;
+ const live=impulseR177(cache.get(key)?.closed252,snap,now,z.atr);
+ return live?.side===z.side&&live.phases.MACD==='crossed'&&live.arcs181?.MACD?.ok&&waveGateR182(live,'MACD')?live:null;
+}
 export function emaDispatchR182(z,r,now){
  const e=z.early177,key=z.sym+' '+z.tf;
  if(z.kind!=='EMA'||!z.valid252||e?.phase!=='crossed'||!e.arc181?.ok||!r?.entryReady||!r.plan||r.conflict182||
@@ -596,9 +637,9 @@ export function emaDispatchR182(z,r,now){
 export function applyQualityR182(html){
  selfTestR182();
  const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R182 anchor '+a.slice(0,100)+' '+(html.split(a).length-1));html=html.replace(a,()=>b)};
- one("phase=e?.phases[kind];if(!phase)return null;","phase=e?.phases[kind];if(!phase||kind==='EMA'&&phase==='first-confirmed')return null;");
+ one("phase=e?.phases[kind];if(!phase)return null;","phase=e?.phases[kind];if(!phase||kind==='MACD'&&phase!=='crossed'||kind==='EMA'&&phase==='first-confirmed')return null;");
  one("prior?.early177&&prior.pivot===z.pivot?", "prior?.early177&&prior.pivot===z.pivot&&!(z.kind==='EMA'&&prior.early177.phase==='near'&&z.early177.phase==='crossed')?");
- const js=[emaDispatchR182,arcR182,waveGateR182,retestR182,entryPlanR182,cancelReasonR182].map(f=>f.toString()).join('\n')+'\nconst sentEntryR182=new Map();\n';
+ const js=[macdDispatchR182,emaDispatchR182,arcR182,waveGateR182,retestR182,entryPlanR182,cancelReasonR182].map(f=>f.toString()).join('\n')+'\nconst sentEntryR182=new Map();\n';
  one('function impulseR177(closed,snap,now,atr){',js+'function impulseR177(closed,snap,now,atr){');
  one("const arcs181={MACD:arcR181(dif,signal,side,atr,'MACD'),EMA:arcR181(ema(a,9),ema(a,20),side,atr,'EMA')}","const arcs181={MACD:arcR182(dif,signal,side,atr,'MACD'),EMA:arcR182(ema(a,9),ema(a,20),side,atr,'EMA')}");
  one('const result=lowerEntryR177(raw,z.pivot,span,z.side,now,price,z.atr);','const result=retestR182(raw,z.pivot,span,z.side,now,price,z.atr);');
@@ -643,14 +684,15 @@ export function applyQualityR182(html){
    const id=z.boll266?'boll':crossingOwner262(z.kind);
    if(!alertPrefs249.has(id)||!botMask249.has(id)||!dirTFAllowedR44(id,z.side,z.tf)||!route274(id,z.sym,z.tf))continue;
    let r;try{r=reviewR181(z,now)}catch(e){coreFaultR179('R182 xác nhận',e);continue}
-   if(id==='smartmacd'&&!z.early177.arc181?.ok)continue;
+   const macdLive=id==='smartmacd'?macdDispatchR182(z,r,now):null;
+   if(id==='smartmacd'&&!macdLive)continue;
    const emaLive=id==='smartema'?emaDispatchR182(z,r,now):null;
    if(id==='smartema'&&!emaLive)continue;
    const ready=r.entryReady,threshold=window.vietThresholdR173?.(id)??75;
    if(r.conflict182||r.life==='ENDED'||r.life==='TOUCHED'||r.coverage<65||r.score<threshold||!r.context?.length||!r.context.every(x=>x.loaded&&x.ok)||!Number.isFinite(r.quoteAge)||r.quoteAge>5000)continue;
    if(!ready){try{if(localStorage.getItem('vietEarlyTG178:'+id)==='0')continue}catch{}}
-   const key=[emaLive?'ema-wide05-v1':ready?'entry-reference182':'early182',id,z.sym,z.tf,z.side,z.pivot].join(':');
-   if(wasSent237(key)||earlySeenR178.has(key))continue;rows.push({z,id,key,r,ready,emaLive});
+   const key=[macdLive?'macd-wide04-v2':emaLive?'ema-wide05-v1':ready?'entry-reference182':'early182',id,z.sym,z.tf,z.side,z.pivot].join(':');
+   if(wasSent237(key)||earlySeenR178.has(key))continue;rows.push({z,id,key,r,ready,emaLive,macdLive});
   }
   rows.sort((a,b)=>Number(!!b.cancel)-Number(!!a.cancel)||Number(!!b.ready)-Number(!!a.ready)||(b.r?.score||0)-(a.r?.score||0));if(!rows.length)return;
   const x=rows[0],{id,key}=x,fmt=v=>Number.isFinite(v)?String(Number(v.toPrecision(8))):'—',num=({macd:'02',ema:'03',smartmacd:'04',smartema:'05',boll:'06'}[id]);
@@ -659,7 +701,7 @@ export function applyQualityR182(html){
    const {z,r}=x;
    msg='BOT '+num+' · '+z.kind+' VÒNG LỚN · '+z.sym+' '+z.tf+' '+(z.side===1?'LONG':'SHORT')+'\nBắt đầu quay đầu · chưa giao cắt\nAI '+r.score+'/100 · DL '+r.coverage+'% · Độ tách '+(100*z.currentGap255/z.price).toFixed(3)+'%\nEntry tham chiếu '+fmt(z.entry)+' · SL '+fmt(z.sl)+'\nChưa xác nhận khớp lệnh.';
   }
-  else{const {z,r,ready}=x,e=x.emaLive?{...x.emaLive,arc181:x.emaLive.arcs181.EMA}:z.early177;msg=(x.emaLive?'R182 · EMA VÒNG LỚN · ENTRY XÁC NHẬN · THAM CHIẾU':'R182 · '+(id==='smartmacd'?'MACD VÒNG LỚN':'BOLL')+' · '+(ready?'ENTRY XÁC NHẬN · THAM CHIẾU':'CẢNH BÁO SỚM · THEO DÕI'))+'\nBOT '+num+' · '+z.sym+' '+z.tf+' '+(z.side===1?'LONG':'SHORT')+' · '+e.wave180.stage+(x.emaLive?'\nEMA9 cắt '+(z.side===1?'lên':'xuống')+' EMA20 · LIVE · '+new Date(e.at).toISOString()+' · Giá '+fmt(e.p):'')+'\nAI '+r.score+'/100 · DL '+r.coverage+'% · RVOL '+e.rv.toFixed(2)+'x · Delta '+e.delta.toFixed(1)+'%'+(e.arc181?'\nVòng '+e.arc181.depth.toFixed(2)+' ATR · '+e.arc181.bars+' nến'+(x.emaLive?' · Độ tách cực đại '+e.arc181.peakPct.toFixed(3)+'%':''):e.band180?'\nBOLL mở '+e.band180.speed.toFixed(2)+'% · nến '+e.band180.age:'')+'\nKhung lớn: '+r.context.map(k=>k.tf).join('/')+'\n'+(ready?'ENTRY '+fmt(r.plan.entry)+' | SL '+fmt(r.plan.sl)+'\n'+r.plan.source:r.preview?'Vùng hồi '+r.preview.zone.map(fmt).join(' – '):'Chờ retest')+'\n'+r.reason+'\nTín hiệu tham chiếu · Chưa xác nhận khớp lệnh.';}
+  else{const {z,r,ready}=x,e=x.macdLive?{...x.macdLive,arc181:x.macdLive.arcs181.MACD}:x.emaLive?{...x.emaLive,arc181:x.emaLive.arcs181.EMA}:z.early177;msg=(x.emaLive?'R182 · EMA VÒNG LỚN · ENTRY XÁC NHẬN · THAM CHIẾU':'R182 · '+(id==='smartmacd'?'MACD VÒNG LỚN':'BOLL')+' · '+(ready?'ENTRY XÁC NHẬN · THAM CHIẾU':'CẢNH BÁO SỚM · THEO DÕI'))+'\nBOT '+num+' · '+z.sym+' '+z.tf+' '+(z.side===1?'LONG':'SHORT')+' · '+e.wave180.stage+(x.macdLive?'\nMACD cắt '+(z.side===1?'lên':'xuống')+' Signal · LIVE · '+new Date(e.at).toISOString()+' · Giá '+fmt(e.p):x.emaLive?'\nEMA9 cắt '+(z.side===1?'lên':'xuống')+' EMA20 · LIVE · '+new Date(e.at).toISOString()+' · Giá '+fmt(e.p):'')+'\nAI '+r.score+'/100 · DL '+r.coverage+'% · RVOL '+e.rv.toFixed(2)+'x · Delta '+e.delta.toFixed(1)+'%'+(e.arc181?'\nVòng '+e.arc181.depth.toFixed(2)+' ATR · '+e.arc181.bars+' nến'+(x.macdLive?' · TB '+(100*e.arc181.area/e.arc181.bars/e.arc181.depth).toFixed(1)+'% đỉnh':x.emaLive?' · Độ tách cực đại '+e.arc181.peakPct.toFixed(3)+'%':''):e.band180?'\nBOLL mở '+e.band180.speed.toFixed(2)+'% · nến '+e.band180.age:'')+'\nKhung lớn: '+r.context.map(k=>k.tf).join('/')+'\n'+(ready?'ENTRY '+fmt(r.plan.entry)+' | SL '+fmt(r.plan.sl)+'\n'+r.plan.source:r.preview?'Vùng hồi '+r.preview.zone.map(fmt).join(' – '):'Chờ retest')+'\n'+r.reason+'\nTín hiệu tham chiếu · Chưa xác nhận khớp lệnh.';}
   earlyAfterR178=now+20000;alertBusy=true;
   Promise.resolve().then(()=>sendRelay(key,msg)).then(()=>{
    earlySeenR178.add(key);if(earlySeenR178.size>1500)earlySeenR178.delete(earlySeenR178.values().next().value);rememberAlert(key);
@@ -1242,6 +1284,10 @@ function scanPaperSourcesR182(){
    if(id==='macd'||id==='ema'){
     const ai=z.wideAI;
     if(!ai||ai.kind!==id.toUpperCase()||ai.side!==z.side||ai.pivot!==z.pivot||!(ai.coverage>=65&&ai.score>=(window.vietThresholdR173?.(id)??65)))continue;
+   }
+   if(id==='smartmacd'){
+    if(z.early177?.phase!=='crossed')continue;
+    try{if(!macdDispatchR182(z,reviewR181(z,now),now))continue}catch(err){coreFaultR179('BOT 04 MACD',err);continue}
    }
    if(id==='smartema'){
     if(z.early177?.phase!=='crossed')continue;

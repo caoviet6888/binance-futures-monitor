@@ -43,6 +43,18 @@ export function radarIdentity09(data){
  if(m[4]&&(id.startsWith('bot09stock:')||!text.includes('\nKỊCH BẢN: '+(m[4]==='LONG'?'🟢 LONG':'🔴 SHORT')+'\n')))return null;
  return {kind:'entry',key:id};
 }
+export function wideIdentity04(data){
+ const m=/^(cancel:)?macd-wide04-v2:smartmacd:([A-Z0-9_]{1,40}):(\d+[mhdwM]):(-?1):(\d{13})$/.exec(data?.id);
+ if(!m||typeof data.text!=='string'||data.text.length>3500)return null;
+ const [,cancel,sym,tf,side,pivot]=m,dir=side==='1'?'LONG':'SHORT';
+ const prefix=(cancel?'R182 · HỦY ENTRY THAM CHIẾU':'R182 · MACD VÒNG LỚN · ENTRY XÁC NHẬN · THAM CHIẾU')+'\nBOT 04 · '+sym+' '+tf+' '+dir;
+ if(!data.text.startsWith(prefix+(cancel?'\nENTRY ':' · ')))return null;
+ if(!cancel){
+  const a=/\nVòng ([\d.]+) ATR · (\d+) nến · TB ([\d.]+)% đỉnh/.exec(data.text);
+  if(!a||!(+a[1]>=.50&&+a[2]>=7&&+a[3]>=40&&+a[3]<=100)||!data.text.includes('\nMACD cắt '+(side==='1'?'lên':'xuống')+' Signal · LIVE · ')||!data.text.includes('\nENTRY '))return null;
+ }
+ return {kind:'entry',key:data.id};
+}
 export function wideIdentity05(data){
  const m=/^(cancel:)?ema-wide05-v1:smartema:([A-Z0-9_]{1,40}):(\d+[mhdwM]):(-?1):(\d{13})$/.exec(data?.id);
  if(!m||typeof data.text!=='string'||data.text.length>3500)return null;
@@ -56,7 +68,7 @@ export function wideIdentity05(data){
  return {kind:'entry',key:data.id};
 }
 export function signalIdentity(data){
- const wide=wideIdentity05(data);if(wide)return wide;
+ const wide=wideIdentity04(data)||wideIdentity05(data);if(wide)return wide;
  const m=/^(bot07|main07):(plan|entry|sos):([A-Z0-9_]{2,30}USDT):([^:]+):([^:]+):?.*$/.exec(String(data?.id||''));
  if(!m)return null;
  const [,scope,kind,sym,tf,side]=m,text=String(data?.text||'');
@@ -312,7 +324,9 @@ export default {async fetch(req,env){
    const data=JSON.parse(body),sig=signalIdentity(data);
    // Retired small-wave senders must not bypass the new filters from cached tabs.
    const alertId=String(data?.id||'');
-   if(/^(?:cancel:)?(?:wave164:|(?:early\d+|entry-reference\d+):smartema:)|:(?:cross253|crossing262|smart252)-(?:macd|ema)(?:-|$)/i.test(alertId)||
+   if(/^(?:early\d+|entry-reference\d+):smartmacd:/.test(alertId)||
+      (/^(?:cancel:)?macd-wide04-v2:/.test(alertId)&&!wideIdentity04(data))||
+      /^(?:cancel:)?(?:wave164:|(?:early\d+|entry-reference\d+):smartema:)|:(?:cross253|crossing262|smart252)-(?:macd|ema)(?:-|$)/i.test(alertId)||
       (/^(?:cancel:)?ema-wide05-v1:/.test(alertId)&&!wideIdentity05(data)))
     return json({ok:false,code:'OLD_WAVE',error:'Tín hiệu vòng cũ hoặc không đạt bộ lọc'},403);
    if(sig?.error)return json({ok:false,code:'SIGNAL_FORMAT_R121',error:sig.error},409);
