@@ -1,0 +1,27 @@
+name: V5.08 BTC ETH paper 50x
+on:
+  push:
+    branches: [lab/bot14-v484-state]
+    paths: [.github/workflows/ai-wave-origin-v508-paper50.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        symbol: [BTCUSDT, ETHUSDT]
+        tf: [3m, 5m, 15m, 30m, 1h, 4h]
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd experiments/ai_self_learning
+          python -m py_compile wave_origin_v508_paper50.py
+          python wave_origin_v508_paper50.py --symbol ${{ matrix.symbol }} --tf ${{ matrix.tf }} --out paper.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper50-${{ matrix.symbol }}-${{ matrix.tf }}
+          path: experiments/ai_self_learning/paper.json
