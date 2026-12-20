@@ -1,0 +1,29 @@
+name: AI handoff gate V5.05
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/bot14-v484-state]
+    paths: ['.github/workflows/ai-handoff-gate.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50563757453
+          pattern: handoff-*
+          path: samples
+      - run: |
+          test "$(find samples -name handoff-samples.json | wc -l)" -eq 16
+          python -m py_compile experiments/ai_self_learning/handoff_gate.py
+          python experiments/ai_self_learning/handoff_gate.py --end 1797724800000 --inputs samples/*/handoff-samples.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: handoff-gate-report
+          path: handoff-gate.json
