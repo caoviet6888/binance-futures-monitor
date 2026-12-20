@@ -729,9 +729,9 @@ function mount06B(historyOf,quote,relayOK,relay){
  <label>BBW thấp %<input type="number" min="1" max="50" required></label>
  <label>Điểm tối thiểu<input type="number" min="70" max="100" required></label>
  <button type="submit">Lưu</button></form>
- <div class="picks06"><label><input class="tg06" type="checkbox"> Telegram tổng</label><label><input class="trade06" type="checkbox"> BOT TRADE · 06B liên tục</label></div>
+ <div class="picks06"><label><input class="tg06" type="checkbox"> Telegram tổng</label><label hidden style="display:none!important"><input class="trade06" type="checkbox"> BOT TRADE · 06B liên tục</label></div>
  <small class="health06"></small>
- <small>BB 20/2 · RSI 14 · MACD 12/26/9. Đối chiếu nến đã đóng M1/M15/H1/H4 riêng. AI dùng 20 mẫu tương tự cùng khung, chỉ tham khảo. SL 1 ATR(14), TP 1/2/3 ATR. PAPER 06B cần bật VÍ ĐỘC LẬP và công tắc 06B. Mỗi nến tối đa 1 lệnh/mã/khung/chiều. Chốt ⅓ mỗi TP, SL theo giá quan sát, tối đa 60 phút. Giữ trang chạy để theo dõi.</small>
+ <small>BB 20/2 · RSI 14 · MACD 12/26/9. Đối chiếu nến đã đóng M1/M15/H1/H4 riêng. AI dùng 20 mẫu tương tự cùng khung, chỉ tham khảo. SL 1 ATR(14), TP 1/2/3 ATR.</small>
  <small class="stats06b"></small><section></section>
  <small>Điểm theo quy tắc. Tín hiệu LIVE có thể đổi trước khi đóng nến. Mô phỏng 60 phút từ giá phát hiện, mỗi mã và khung chỉ giữ một lệnh. PnL % theo giá, chưa tính phí, trượt giá hay đòn bẩy. Tắt 06B sẽ ngừng theo dõi. Quá hạn 60 giây mà thiếu giá thì bỏ kết quả.</small></details>`;
  // The dashboard can rebuild its grid. Reuse this node to retain settings and open panels.
@@ -896,7 +896,7 @@ function mount06B(historyOf,quote,relayOK,relay){
  const pause=document.createElement('button');pause.type='button';pause.onclick=()=>{trade.checked=!state.trade;trade.onchange()};
  ledger.querySelector('pre').before(pause);
  function health(){
-  const text='Telegram '+(!state.tg?'tắt':!relayOK()?'chờ bật tổng và key':tgMsg||'sẵn sàng')+' · PAPER '+(!state.trade?'tắt':tradeOn()?(desk().summary().error||'06B liên tục · đã khớp '+desk().summary().total):window.autoTradeR1?.fleet?.enabled?.()===false?'ví độc lập đang tắt':state.on?'chờ BOT TRADE':'chờ bật 06B')+' · '+(problem||'');
+  const text='Telegram '+(!state.tg?'tắt':!relayOK()?'chờ bật tổng và key':tgMsg||'sẵn sàng')+' · '+(problem||'');
   if(el('.health06').textContent!==text)el('.health06').textContent=text;
  }
  function rest(path,g){
@@ -1090,7 +1090,7 @@ function mount06B(historyOf,quote,relayOK,relay){
   const list=el('section');list.replaceChildren();
   for(const x of [...liveOrders,...state.log.filter(x=>!open(x))].slice(0,40)){
    const line=document.createElement('article');
-   line.textContent=x.k+' · '+(x.side===1?'LONG':'SHORT')+' · '+x.score+'/100 · '+new Date(x.at).toLocaleString('vi-VN')+'\nEntry '+fmt(x.p)+' · '+(open(x)?'Đang mở':x.result===null?'Thiếu giá':'Thoát '+fmt(x.exit)+' · '+x.result.toFixed(3)+'%')+'\n'+plan(x)+'\nBBW '+x.w.toFixed(2)+'% · Vol ×'+x.v.toFixed(2)+' · RSI '+x.r.toFixed(1)+' · MACD '+(x.side>0?'↑':'↓')+' · Δ '+(x.delta===null?'—':fmt(x.delta))+'\n'+explain(x)+'\n'+paperText(x)+(x.notify?' · TG '+x.notify:'');
+   line.textContent=x.k+' · '+(x.side===1?'LONG':'SHORT')+' · '+x.score+'/100 · '+new Date(x.at).toLocaleString('vi-VN')+'\nEntry '+fmt(x.p)+' · '+(open(x)?'Đang mở':x.result===null?'Thiếu giá':'Thoát '+fmt(x.exit)+' · '+x.result.toFixed(3)+'%')+'\n'+plan(x)+'\nBBW '+x.w.toFixed(2)+'% · Vol ×'+x.v.toFixed(2)+' · RSI '+x.r.toFixed(1)+' · MACD '+(x.side>0?'↑':'↓')+' · Δ '+(x.delta===null?'—':fmt(x.delta))+'\n'+explain(x)+(x.notify?' · TG '+x.notify:'');
    list.append(line);
   }
   showPaper();health();
