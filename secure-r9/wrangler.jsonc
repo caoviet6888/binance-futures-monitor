@@ -1,6 +1,6 @@
 {
   "name": "viet-robot-r157-dev",
-  "vars": {"TELEGRAM_MODE":"EMA_WIDE_05"},
+  "vars": {"TELEGRAM_MODE":"ALL_BOTS"},
   "main": "worker.mjs",
   "compatibility_date": "2026-12-11",
   "workers_dev": true,

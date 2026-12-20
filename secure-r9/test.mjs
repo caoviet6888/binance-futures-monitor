@@ -113,6 +113,12 @@ console.log('Manual redirect compatibility regression passed.');
  assert.equal(privateSends,2);assert.equal(oldSends,0);
  assert.equal((await call('/relay/alert',{method:'POST',headers:relayHeaders,body:JSON.stringify(p121)},route07)).status,200);
  assert.equal(oldSends,1);assert.equal(privateSends,2);assert.equal(guards.size,2);
+ for(const id of ['bot07:entry:CXMTUSDT:15m:1:456','bot07:sos:CXMTUSDT:1:123']){
+  const data=payload121(id);
+  assert.equal((await req07('alert',data)).status,200);
+  assert.equal((await (await req07('alert',data)).json()).duplicate,true);
+ }
+ assert.equal(privateSends,4);
  globalThis.fetch=async(url,options)=>{assert.equal(options.redirect,'manual');return new Response(null,{status:302,headers:{Location:'https://other.example'}})};
  const redirected=await req07('alert',{id:'bot07:test:124',text:'Test redirect'});assert.equal(redirected.status,502);assert.equal((await redirected.json()).code,'TG07_REDIRECT');
  globalThis.fetch=async()=>{throw new TypeError('synthetic secret-free network failure')};const failed=await req07('alert',{id:'bot07:test:125',text:'Test error'});assert.equal(failed.status,502);assert.equal((await failed.json()).code,'TG07_TYPE');
@@ -177,22 +183,24 @@ assert.deepEqual(assetPaths148,['/bot10/','/bot10/app.mjs','/bot10/scanner.mjs',
 
 {
  let sent=0;
- const isolated={...env,TELEGRAM_MODE:'EMA_WIDE_05',TELEGRAM_RELAY:{fetch:async()=>{sent++;return Response.json({ok:true})}}};
+ const isolated={...env,TELEGRAM_MODE:'ALL_BOTS',TELEGRAM_RELAY:{fetch:async()=>{sent++;return Response.json({ok:true})}}};
  const guards=new Map();
  isolated.SIGNAL_GUARD={idFromName:x=>x,get(id){
   if(!guards.has(id)){const db=new Map(),storage={async transaction(fn){return fn(this)},async get(k){return db.get(k)},async put(k,v){db.set(k,structuredClone(v))},async delete(k){db.delete(k)},async setAlarm(){}};guards.set(id,new SignalGuardR121({storage},isolated))}
   return guards.get(id)
  }};
  const post=(data,path='/relay/alert')=>call(path,{method:'POST',headers:relayHeaders,body:JSON.stringify(data)},isolated);
- for(const route of ['07','09','10','brain','trade'])assert.equal((await post({},'/relay'+route+'/alert')).status,403);
+ for(const id of ['wave164:BTCUSDT:5m:1:123:early','BTCUSDT:5m:1:123:cross253-ema','BTCUSDT:5m:1:123:cross253-macd'])assert.equal((await post({id,text:'legacy'})).status,403);
  for(const d of [1,-1]){
   const id='ema-wide05-v1:smartema:BTCUSDT:5m:'+d+':1800000000000';
   const text='R182 · EMA VÒNG LỚN · ENTRY XÁC NHẬN · THAM CHIẾU\nBOT 05 · BTCUSDT 5m '+(d===1?'LONG':'SHORT')+' · EARLY\nEMA9 cắt '+(d===1?'lên':'xuống')+' EMA20 · LIVE · t\nVòng 1.23 ATR · 10 nến · Độ tách cực đại 0.332%\nENTRY 100';
-  for(const prefix of ['early182','entry-reference182','ema','main07'])assert.equal((await post({id:id.replace('ema-wide05-v1',prefix),text})).status,403);
+  for(const prefix of ['early182','entry-reference182'])assert.equal((await post({id:id.replace('ema-wide05-v1',prefix),text})).status,403);
   for(const [a,b] of [['1.23 ATR','0.99 ATR'],['0.332%','0.100%'],['10 nến','6 nến'],['BOT 05','BOT 04']])assert.equal((await post({id,text:text.replace(a,b)})).status,403);
   assert.equal((await post({id,text})).status,200);
   assert.equal((await (await post({id,text})).json()).duplicate,true);
  }
  assert.equal(sent,2);
- console.log('BOT05 only: legacy routes, narrow arcs and duplicates blocked. LONG/SHORT passed');
+ for(const id of ['turn-wide-v1:macd','turn-wide-v1:ema','early182:smartmacd','entry-reference182:boll','boll06b:BTCUSDT','test:123'])assert.equal((await post({id:id+':BTCUSDT:5m:1:1800000000000',text:'router test'})).status,200);
+ assert.equal(sent,8);
+ console.log('All Telegram routes: legacy routes, narrow arcs and duplicates blocked. LONG/SHORT passed');
 }

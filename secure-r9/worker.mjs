@@ -212,8 +212,6 @@ export default {async fetch(req,env){
   if(req.method==='GET'&&(path==='/'||path==='/index.html'))return login();
   return json({ok:false,code:'APP_SESSION_REQUIRED',error:'Yêu cầu đăng nhập lại VIET ROBOT'},401);
  }
- if(env.TELEGRAM_MODE==='EMA_WIDE_05'&&/^\/relay(?:07|09|10|brain|trade)\/(?:alert|test)$/.test(path))
-  return json({ok:false,code:'EMA_ONLY',error:'Telegram chỉ nhận BOT 05 EMA vòng lớn'},403);
  if(path==='/relay10/status'||path==='/relay10/alert'||path==='/relay10/test'){
   if(!postOK(req,url))return json({ok:false,error:'Forbidden'},403);
   if(await limited(req,env,'bot10-relay'))return json({ok:false,error:'BOT10 relay rate limit'},429);
@@ -312,7 +310,11 @@ export default {async fetch(req,env){
   if(!env.TELEGRAM_RELAY?.fetch)return json({ok:false,error:'Thiếu kết nối nội bộ Telegram Relay'},503);
   if(path==='/relay/alert'){
    const data=JSON.parse(body),sig=signalIdentity(data);
-   if(env.TELEGRAM_MODE==='EMA_WIDE_05'&&!wideIdentity05(data))return json({ok:false,code:'EMA_ONLY',error:'Đã khóa tin cũ · chỉ nhận BOT 05 EMA vòng lớn'},403);
+   // Retired small-wave senders must not bypass the new filters from cached tabs.
+   const alertId=String(data?.id||'');
+   if(/^(?:cancel:)?(?:wave164:|(?:early\d+|entry-reference\d+):smartema:)|:(?:cross253|crossing262|smart252)-(?:macd|ema)(?:-|$)/i.test(alertId)||
+      (/^(?:cancel:)?ema-wide05-v1:/.test(alertId)&&!wideIdentity05(data)))
+    return json({ok:false,code:'OLD_WAVE',error:'Tín hiệu vòng cũ hoặc không đạt bộ lọc'},403);
    if(sig?.error)return json({ok:false,code:'SIGNAL_FORMAT_R121',error:sig.error},409);
    if(sig){
     if(!env.SIGNAL_GUARD)return json({ok:false,error:'Chưa có kho chống trùng Telegram R12.1'},503);
