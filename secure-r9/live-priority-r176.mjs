@@ -559,10 +559,24 @@ export function selfTestR182(){
  if(cancelReasonR182({side:1,sl:99,expires:2000},{p:98,at:1000},1000,null)!=='GIÁ ĐÃ VƯỢT SL THAM CHIẾU'||cancelReasonR182({side:1,sl:99,expires:2000},null,1500,null)!==null)throw Error('R182 cancel');
  return true;
 }
+// Only the first actual EMA9/20 cross can leave the watch list.
+// Recheck the latest candle because the Telegram queue and paper scanner run independently.
+export function emaDispatchR182(z,r,now){
+ const e=z.early177,key=z.sym+' '+z.tf;
+ if(z.kind!=='EMA'||!z.valid252||e?.phase!=='crossed'||!e.arc181?.ok||!r?.entryReady||!r.plan||r.conflict182||
+    !['NEAR','WAIT_ENTRY'].includes(r.life)||!Number.isFinite(r.score)||r.score<(window.vietThresholdR173?.('smartema')??75)||
+    !(r.coverage>=65)||!r.context?.length||!r.context.every(x=>x.loaded&&x.ok)||!(Number.isFinite(r.quoteAge)&&r.quoteAge<=5000))return null;
+ const snap=coreBridgeR179.snap(key);
+ if(!snap?.bar||+snap.bar[0]!==z.pivot||now>+snap.bar[6]||snap.at<e.at||now-e.at>5000)return null;
+ const live=impulseR177(cache.get(key)?.closed252,snap,now,z.atr);
+ return live?.side===z.side&&live.phases.EMA==='crossed'&&live.arcs181?.EMA?.ok&&waveGateR182(live,'EMA')?live:null;
+}
 export function applyQualityR182(html){
  selfTestR182();
  const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R182 anchor '+a.slice(0,100)+' '+(html.split(a).length-1));html=html.replace(a,()=>b)};
- const js=[arcR182,waveGateR182,retestR182,entryPlanR182,cancelReasonR182].map(f=>f.toString()).join('\n')+'\nconst sentEntryR182=new Map();\n';
+ one("phase=e?.phases[kind];if(!phase)return null;","phase=e?.phases[kind];if(!phase||kind==='EMA'&&phase==='first-confirmed')return null;");
+ one("prior?.early177&&prior.pivot===z.pivot?", "prior?.early177&&prior.pivot===z.pivot&&!(z.kind==='EMA'&&prior.early177.phase==='near'&&z.early177.phase==='crossed')?");
+ const js=[emaDispatchR182,arcR182,waveGateR182,retestR182,entryPlanR182,cancelReasonR182].map(f=>f.toString()).join('\n')+'\nconst sentEntryR182=new Map();\n';
  one('function impulseR177(closed,snap,now,atr){',js+'function impulseR177(closed,snap,now,atr){');
  one("const arcs181={MACD:arcR181(dif,signal,side,atr,'MACD'),EMA:arcR181(ema(a,9),ema(a,20),side,atr,'EMA')}","const arcs181={MACD:arcR182(dif,signal,side,atr,'MACD'),EMA:arcR182(ema(a,9),ema(a,20),side,atr,'EMA')}");
  one('const result=lowerEntryR177(raw,z.pivot,span,z.side,now,price,z.atr);','const result=retestR182(raw,z.pivot,span,z.side,now,price,z.atr);');
@@ -572,7 +586,7 @@ export function applyQualityR182(html){
  one("const late=e.wave180?.stage==='LATE'||(z.kind==='BOLL'&&(e.wave180?.stage==='MID'||e.band180?.phase==='REOPEN'&&e.wave180?.bars>8));","const late=!waveGateR182(e,z.kind);");
  one("contextOK=z.kind==='BOLL'||ctx.ok;","contextOK=ctx.ok;");
  one('return {score,coverage,rr:null,ready,reason,flow:{...f,side:d,bar:e.delta}};','return {score,coverage,rr:null,ready,reason,conflict182:conflict||ctx.conflict,flow:{...f,side:d,bar:e.delta}};');
- one("const e=z.early177,eligible=now<expiry&&z.valid252&&e.wave180?.stage!=='LATE'&&!(z.kind==='BOLL'&&(e.wave180?.stage==='MID'||e.band180?.phase==='REOPEN'&&e.wave180?.bars>8));","const e=z.early177,eligible=now<expiry&&z.valid252&&waveGateR182(e,z.kind);");
+ one("const e=z.early177,eligible=now<expiry&&z.valid252&&e.wave180?.stage!=='LATE'&&!(z.kind==='BOLL'&&(e.wave180?.stage==='MID'||e.band180?.phase==='REOPEN'&&e.wave180?.bars>8));","const e=z.early177,eligible=now<expiry&&z.valid252&&waveGateR182(e,z.kind)&&(z.kind!=='EMA'||e.phase==='crossed');");
  one("const ctx=z.kind==='BOLL'?{ok:true,score:null,frames:[]}:eligible?contextR181(z,now):{ok:false,score:null,frames:[]};","const ctx=eligible?contextR181(z,now):{ok:false,score:null,frames:[]};");
  one("return {frames:out,ok:!!out[0]?.ok&&!conflict,conflict,score:","return {frames:out,ok:out.length>0&&out.every(x=>x.loaded&&x.ok)&&!conflict,conflict,score:");
  one("const lower=eligible&&ctx.ok&&!record?.ended?lowerMultiR178(z,now,price)","const lower=eligible&&ctx.ok&&!record?.ended?lowerMultiR178(z,now,price)");
@@ -595,16 +609,18 @@ export function applyQualityR182(html){
    const id=z.boll266?'boll':crossingOwner262(z.kind);
    if(!alertPrefs249.has(id)||!botMask249.has(id)||!dirTFAllowedR44(id,z.side,z.tf)||!route274(id,z.sym,z.tf))continue;
    let r;try{r=reviewR181(z,now)}catch(e){coreFaultR179('R182 xác nhận',e);continue}
+   const emaLive=id==='smartema'?emaDispatchR182(z,r,now):null;
+   if(id==='smartema'&&!emaLive)continue;
    const ready=r.entryReady,threshold=window.vietThresholdR173?.(id)??75;
    if(r.conflict182||r.life==='ENDED'||r.life==='TOUCHED'||r.coverage<65||r.score<threshold||!r.context?.length||!r.context.every(x=>x.loaded&&x.ok)||!Number.isFinite(r.quoteAge)||r.quoteAge>5000)continue;
    if(!ready){try{if(localStorage.getItem('vietEarlyTG178:'+id)==='0')continue}catch{}}
    const key=[ready?'entry-reference182':'early182',id,z.sym,z.tf,z.side,z.pivot].join(':');
-   if(wasSent237(key)||earlySeenR178.has(key))continue;rows.push({z,id,key,r,ready});
+   if(wasSent237(key)||earlySeenR178.has(key))continue;rows.push({z,id,key,r,ready,emaLive});
   }
   rows.sort((a,b)=>Number(!!b.cancel)-Number(!!a.cancel)||Number(!!b.ready)-Number(!!a.ready)||(b.r?.score||0)-(a.r?.score||0));if(!rows.length)return;
   const x=rows[0],{id,key}=x,fmt=v=>Number.isFinite(v)?String(Number(v.toPrecision(8))):'—',num=({smartmacd:'04',smartema:'05',boll:'06'}[id]);
   let msg;if(x.cancel){msg='R182 · HỦY ENTRY THAM CHIẾU\nBOT '+num+' · '+x.rec.sym+' '+x.rec.tf+' '+(x.rec.side===1?'LONG':'SHORT')+'\nENTRY '+fmt(x.rec.entry)+' | SL '+fmt(x.rec.sl)+'\n'+x.reason+'\nKhông xác nhận khớp/đóng lệnh.';}
-  else{const {z,r,ready}=x,e=z.early177;msg='R182 · '+(ready?'ENTRY XÁC NHẬN · THAM CHIẾU':'CẢNH BÁO SỚM · THEO DÕI')+'\nBOT '+num+' · '+z.sym+' '+z.tf+' '+(z.side===1?'LONG':'SHORT')+' · '+e.wave180.stage+'\nAI '+r.score+'/100 · DL '+r.coverage+'% · RVOL '+e.rv.toFixed(2)+'x · Delta '+e.delta.toFixed(1)+'%'+(e.arc181?'\nVòng '+e.arc181.depth.toFixed(2)+' ATR · '+e.arc181.bars+' nến':e.band180?'\nBOLL mở '+e.band180.speed.toFixed(2)+'% · nến '+e.band180.age:'')+'\nKhung lớn: '+r.context.map(k=>k.tf).join('/')+'\n'+(ready?'ENTRY '+fmt(r.plan.entry)+' | SL '+fmt(r.plan.sl)+'\n'+r.plan.source:r.preview?'Vùng hồi '+r.preview.zone.map(fmt).join(' – '):'Chờ retest')+'\n'+r.reason+'\nKHÔNG TP/RR · KHÔNG GỬI BOT TRADE';}
+  else{const {z,r,ready}=x,e=x.emaLive?{...x.emaLive,arc181:x.emaLive.arcs181.EMA}:z.early177;msg='R182 · '+(ready?'ENTRY XÁC NHẬN · THAM CHIẾU':'CẢNH BÁO SỚM · THEO DÕI')+'\nBOT '+num+' · '+z.sym+' '+z.tf+' '+(z.side===1?'LONG':'SHORT')+' · '+e.wave180.stage+(x.emaLive?'\nEMA9 cắt '+(z.side===1?'lên':'xuống')+' EMA20 · LIVE · '+new Date(e.at).toISOString()+' · Giá '+fmt(e.p):'')+'\nAI '+r.score+'/100 · DL '+r.coverage+'% · RVOL '+e.rv.toFixed(2)+'x · Delta '+e.delta.toFixed(1)+'%'+(e.arc181?'\nVòng '+e.arc181.depth.toFixed(2)+' ATR · '+e.arc181.bars+' nến':e.band180?'\nBOLL mở '+e.band180.speed.toFixed(2)+'% · nến '+e.band180.age:'')+'\nKhung lớn: '+r.context.map(k=>k.tf).join('/')+'\n'+(ready?'ENTRY '+fmt(r.plan.entry)+' | SL '+fmt(r.plan.sl)+'\n'+r.plan.source:r.preview?'Vùng hồi '+r.preview.zone.map(fmt).join(' – '):'Chờ retest')+'\n'+r.reason+'\nKHÔNG TP/RR · KHÔNG GỬI BOT TRADE';}
   earlyAfterR178=now+20000;alertBusy=true;
   Promise.resolve().then(()=>sendRelay(key,msg)).then(()=>{
    earlySeenR178.add(key);if(earlySeenR178.size>1500)earlySeenR178.delete(earlySeenR178.values().next().value);rememberAlert(key);
@@ -1184,6 +1200,10 @@ function scanPaperSourcesR182(){
   const q=freshQuoteR178(now,triQuoteR176(z.sym,now,quotes.get(z.sym)),z.bollQuote266);
   if(!q||z.early177&&z.side*(q.p-z.wick)<=0)continue;
   for(const id of z.owners251||[])if(allowed(id,z)){
+   if(id==='smartema'){
+    if(z.early177?.phase!=='crossed')continue;
+    try{if(!emaDispatchR182(z,reviewR181(z,now),now))continue}catch(err){coreFaultR179('BOT 05 EMA',err);continue}
+   }
    fleet.take(map[id],z.sym,{side:z.side,tf:z.tf,sl:z.sl??z.wick,targets:z.targets239},q.p,q.at,z.pivot??z.detectedAt);
   }
  }
