@@ -43,7 +43,20 @@ export function radarIdentity09(data){
  if(m[4]&&(id.startsWith('bot09stock:')||!text.includes('\nKỊCH BẢN: '+(m[4]==='LONG'?'🟢 LONG':'🔴 SHORT')+'\n')))return null;
  return {kind:'entry',key:id};
 }
+export function wideIdentity05(data){
+ const m=/^(cancel:)?ema-wide05-v1:smartema:([A-Z0-9_]{1,40}):(\d+[mhdwM]):(-?1):(\d{13})$/.exec(data?.id);
+ if(!m||typeof data.text!=='string'||data.text.length>3500)return null;
+ const [,cancel,sym,tf,side,pivot]=m,dir=side==='1'?'LONG':'SHORT';
+ const prefix=(cancel?'R182 · HỦY ENTRY THAM CHIẾU':'R182 · EMA VÒNG LỚN · ENTRY XÁC NHẬN · THAM CHIẾU')+'\nBOT 05 · '+sym+' '+tf+' '+dir;
+ if(!data.text.startsWith(prefix+(cancel?'\nENTRY ':' · ')))return null;
+ if(!cancel){
+  const a=/\nVòng ([\d.]+) ATR · (\d+) nến · Độ tách cực đại ([\d.]+)%/.exec(data.text);
+  if(!a||!(+a[1]>=1&&+a[2]>=7&&+a[3]>=.30)||!data.text.includes('\nEMA9 cắt '+(side==='1'?'lên':'xuống')+' EMA20 · LIVE · ')||!data.text.includes('\nENTRY '))return null;
+ }
+ return {kind:'entry',key:data.id};
+}
 export function signalIdentity(data){
+ const wide=wideIdentity05(data);if(wide)return wide;
  const m=/^(bot07|main07):(plan|entry|sos):([A-Z0-9_]{2,30}USDT):([^:]+):([^:]+):?.*$/.exec(String(data?.id||''));
  if(!m)return null;
  const [,scope,kind,sym,tf,side]=m,text=String(data?.text||'');
@@ -199,6 +212,8 @@ export default {async fetch(req,env){
   if(req.method==='GET'&&(path==='/'||path==='/index.html'))return login();
   return json({ok:false,code:'APP_SESSION_REQUIRED',error:'Yêu cầu đăng nhập lại VIET ROBOT'},401);
  }
+ if(env.TELEGRAM_MODE==='EMA_WIDE_05'&&/^\/relay(?:07|09|10|brain|trade)\/(?:alert|test)$/.test(path))
+  return json({ok:false,code:'EMA_ONLY',error:'Telegram chỉ nhận BOT 05 EMA vòng lớn'},403);
  if(path==='/relay10/status'||path==='/relay10/alert'||path==='/relay10/test'){
   if(!postOK(req,url))return json({ok:false,error:'Forbidden'},403);
   if(await limited(req,env,'bot10-relay'))return json({ok:false,error:'BOT10 relay rate limit'},429);
@@ -297,6 +312,7 @@ export default {async fetch(req,env){
   if(!env.TELEGRAM_RELAY?.fetch)return json({ok:false,error:'Thiếu kết nối nội bộ Telegram Relay'},503);
   if(path==='/relay/alert'){
    const data=JSON.parse(body),sig=signalIdentity(data);
+   if(env.TELEGRAM_MODE==='EMA_WIDE_05'&&!wideIdentity05(data))return json({ok:false,code:'EMA_ONLY',error:'Đã khóa tin cũ · chỉ nhận BOT 05 EMA vòng lớn'},403);
    if(sig?.error)return json({ok:false,code:'SIGNAL_FORMAT_R121',error:sig.error},409);
    if(sig){
     if(!env.SIGNAL_GUARD)return json({ok:false,error:'Chưa có kho chống trùng Telegram R12.1'},503);

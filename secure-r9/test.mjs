@@ -174,3 +174,25 @@ assert.deepEqual(assetPaths148,['/bot10/','/bot10/app.mjs','/bot10/scanner.mjs',
  }finally{globalThis.fetch=before}
  console.log('R182.2 private Telegram all five paths: padded HEX, wrong/malformed key rejection, session, four mocked sends and Trade status PASS');
 }
+
+{
+ let sent=0;
+ const isolated={...env,TELEGRAM_MODE:'EMA_WIDE_05',TELEGRAM_RELAY:{fetch:async()=>{sent++;return Response.json({ok:true})}}};
+ const guards=new Map();
+ isolated.SIGNAL_GUARD={idFromName:x=>x,get(id){
+  if(!guards.has(id)){const db=new Map(),storage={async transaction(fn){return fn(this)},async get(k){return db.get(k)},async put(k,v){db.set(k,structuredClone(v))},async delete(k){db.delete(k)},async setAlarm(){}};guards.set(id,new SignalGuardR121({storage},isolated))}
+  return guards.get(id)
+ }};
+ const post=(data,path='/relay/alert')=>call(path,{method:'POST',headers:relayHeaders,body:JSON.stringify(data)},isolated);
+ for(const route of ['07','09','10','brain','trade'])assert.equal((await post({},'/relay'+route+'/alert')).status,403);
+ for(const d of [1,-1]){
+  const id='ema-wide05-v1:smartema:BTCUSDT:5m:'+d+':1800000000000';
+  const text='R182 · EMA VÒNG LỚN · ENTRY XÁC NHẬN · THAM CHIẾU\nBOT 05 · BTCUSDT 5m '+(d===1?'LONG':'SHORT')+' · EARLY\nEMA9 cắt '+(d===1?'lên':'xuống')+' EMA20 · LIVE · t\nVòng 1.23 ATR · 10 nến · Độ tách cực đại 0.332%\nENTRY 100';
+  for(const prefix of ['early182','entry-reference182','ema','main07'])assert.equal((await post({id:id.replace('ema-wide05-v1',prefix),text})).status,403);
+  for(const [a,b] of [['1.23 ATR','0.99 ATR'],['0.332%','0.100%'],['10 nến','6 nến'],['BOT 05','BOT 04']])assert.equal((await post({id,text:text.replace(a,b)})).status,403);
+  assert.equal((await post({id,text})).status,200);
+  assert.equal((await (await post({id,text})).json()).duplicate,true);
+ }
+ assert.equal(sent,2);
+ console.log('BOT05 only: legacy routes, narrow arcs and duplicates blocked. LONG/SHORT passed');
+}

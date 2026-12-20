@@ -609,14 +609,16 @@ export function applyQualityR182(html){
  one("return {frames:out,ok:!!out[0]?.ok&&!conflict,conflict,score:","return {frames:out,ok:out.length>0&&out.every(x=>x.loaded&&x.ok)&&!conflict,conflict,score:");
  one("const lower=eligible&&ctx.ok&&!record?.ended?lowerMultiR178(z,now,price)","const lower=eligible&&ctx.ok&&!record?.ended?lowerMultiR178(z,now,price)");
  one("referenceOnly:true,life:ended?'ENDED':life,reason,plan:record?.plan||plan,preview,locked:!!record","referenceOnly:true,life:ended?'ENDED':life,reason,plan:record?.plan||plan,preview:record?null:preview,locked:!!record");
+ one('async function flushAlerts(){','async function flushAlerts(){pending.clear()}\nasync function lockedLegacyFlushR182(){');
+ one('const txt=auxDiag4911();',"const txt='TELEGRAM · CHỈ BOT 05 EMA VÒNG LỚN · Các nguồn khác đã khóa';");
  // Replace the reference-alert function inside the relay closure, preserving existing relay and preferences.
  const start=html.indexOf('function earlyWarningR178(now){'),end=html.indexOf('coreBridgeR179.snap=key=>',start);
  if(start<0||end<=start||end-start>15000)throw Error('R182 relay placement');
  const warning=(function earlyWarningR178(now){
   if(!active||!q('vr234tg').checked||!validRelayKey()||alertBusy||bot07RelayBusy18||now<earlyAfterR178||now<alertAfter)return;
-  const candidates=[...crossHits248.values()].filter(z=>z.early177),rows=[];
+  const candidates=[...crossHits248.values()].filter(z=>z.kind==='EMA'&&z.early177),rows=[];
   for(const [key,rec] of sentEntryR182){
-   if(!alertPrefs249.has(rec.id))continue;
+   if(rec.id!=='smartema'||!alertPrefs249.has(rec.id))continue;
    const z=candidates.find(x=>crossIdentity248(x)===rec.identity),snap=coreBridgeR179.snap(rec.sym+' '+rec.tf),quote=freshQuoteR178(now,triQuoteR176(rec.sym,now,quotes.get(rec.sym)),snap?{p:+snap.bar[4],at:snap.at}:null);
    let r=null;try{if(z&&quote)r=reviewR181(z,now)}catch(e){coreFaultR179('R182 theo dõi',e)}
    const reason=cancelReasonR182(rec,quote,now,r);
@@ -632,13 +634,13 @@ export function applyQualityR182(html){
    const ready=r.entryReady,threshold=window.vietThresholdR173?.(id)??75;
    if(r.conflict182||r.life==='ENDED'||r.life==='TOUCHED'||r.coverage<65||r.score<threshold||!r.context?.length||!r.context.every(x=>x.loaded&&x.ok)||!Number.isFinite(r.quoteAge)||r.quoteAge>5000)continue;
    if(!ready){try{if(localStorage.getItem('vietEarlyTG178:'+id)==='0')continue}catch{}}
-   const key=[ready?'entry-reference182':'early182',id,z.sym,z.tf,z.side,z.pivot].join(':');
+   const key=['ema-wide05-v1',id,z.sym,z.tf,z.side,z.pivot].join(':');
    if(wasSent237(key)||earlySeenR178.has(key))continue;rows.push({z,id,key,r,ready,emaLive});
   }
   rows.sort((a,b)=>Number(!!b.cancel)-Number(!!a.cancel)||Number(!!b.ready)-Number(!!a.ready)||(b.r?.score||0)-(a.r?.score||0));if(!rows.length)return;
   const x=rows[0],{id,key}=x,fmt=v=>Number.isFinite(v)?String(Number(v.toPrecision(8))):'—',num=({smartmacd:'04',smartema:'05',boll:'06'}[id]);
   let msg;if(x.cancel){msg='R182 · HỦY ENTRY THAM CHIẾU\nBOT '+num+' · '+x.rec.sym+' '+x.rec.tf+' '+(x.rec.side===1?'LONG':'SHORT')+'\nENTRY '+fmt(x.rec.entry)+' | SL '+fmt(x.rec.sl)+'\n'+x.reason+'\nKhông xác nhận khớp/đóng lệnh.';}
-  else{const {z,r,ready}=x,e=x.emaLive?{...x.emaLive,arc181:x.emaLive.arcs181.EMA}:z.early177;msg='R182 · '+(ready?'ENTRY XÁC NHẬN · THAM CHIẾU':'CẢNH BÁO SỚM · THEO DÕI')+'\nBOT '+num+' · '+z.sym+' '+z.tf+' '+(z.side===1?'LONG':'SHORT')+' · '+e.wave180.stage+(x.emaLive?'\nEMA9 cắt '+(z.side===1?'lên':'xuống')+' EMA20 · LIVE · '+new Date(e.at).toISOString()+' · Giá '+fmt(e.p):'')+'\nAI '+r.score+'/100 · DL '+r.coverage+'% · RVOL '+e.rv.toFixed(2)+'x · Delta '+e.delta.toFixed(1)+'%'+(e.arc181?'\nVòng '+e.arc181.depth.toFixed(2)+' ATR · '+e.arc181.bars+' nến'+(x.emaLive?' · Độ tách cực đại '+e.arc181.peakPct.toFixed(3)+'%':''):e.band180?'\nBOLL mở '+e.band180.speed.toFixed(2)+'% · nến '+e.band180.age:'')+'\nKhung lớn: '+r.context.map(k=>k.tf).join('/')+'\n'+(ready?'ENTRY '+fmt(r.plan.entry)+' | SL '+fmt(r.plan.sl)+'\n'+r.plan.source:r.preview?'Vùng hồi '+r.preview.zone.map(fmt).join(' – '):'Chờ retest')+'\n'+r.reason+'\nKHÔNG TP/RR · KHÔNG GỬI BOT TRADE';}
+  else{const {z,r,ready}=x,e=x.emaLive?{...x.emaLive,arc181:x.emaLive.arcs181.EMA}:z.early177;msg='R182 · EMA VÒNG LỚN · ENTRY XÁC NHẬN · THAM CHIẾU'+'\nBOT '+num+' · '+z.sym+' '+z.tf+' '+(z.side===1?'LONG':'SHORT')+' · '+e.wave180.stage+(x.emaLive?'\nEMA9 cắt '+(z.side===1?'lên':'xuống')+' EMA20 · LIVE · '+new Date(e.at).toISOString()+' · Giá '+fmt(e.p):'')+'\nAI '+r.score+'/100 · DL '+r.coverage+'% · RVOL '+e.rv.toFixed(2)+'x · Delta '+e.delta.toFixed(1)+'%'+(e.arc181?'\nVòng '+e.arc181.depth.toFixed(2)+' ATR · '+e.arc181.bars+' nến'+(x.emaLive?' · Độ tách cực đại '+e.arc181.peakPct.toFixed(3)+'%':''):e.band180?'\nBOLL mở '+e.band180.speed.toFixed(2)+'% · nến '+e.band180.age:'')+'\nKhung lớn: '+r.context.map(k=>k.tf).join('/')+'\n'+(ready?'ENTRY '+fmt(r.plan.entry)+' | SL '+fmt(r.plan.sl)+'\n'+r.plan.source:r.preview?'Vùng hồi '+r.preview.zone.map(fmt).join(' – '):'Chờ retest')+'\n'+r.reason+'\nTín hiệu tham chiếu · Chưa xác nhận khớp lệnh.';}
   earlyAfterR178=now+20000;alertBusy=true;
   Promise.resolve().then(()=>sendRelay(key,msg)).then(()=>{
    earlySeenR178.add(key);if(earlySeenR178.size>1500)earlySeenR178.delete(earlySeenR178.values().next().value);rememberAlert(key);
