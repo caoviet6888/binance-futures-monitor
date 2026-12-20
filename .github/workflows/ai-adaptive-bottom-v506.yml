@@ -1,0 +1,25 @@
+name: AI adaptive bottom V5.06
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/bot14-v484-state]
+    paths: ['.github/workflows/ai-adaptive-bottom-v506.yml']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        symbol: [BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT, XRPUSDT, ADAUSDT, DOGEUSDT, 1000PEPEUSDT, WIFUSDT, FETUSDT, RENDERUSDT, AAVEUSDT, UNIUSDT, ARBUSDT, OPUSDT, ENSOUSDT]
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python -m py_compile experiments/ai_self_learning/adaptive_bottom_v506.py
+          python experiments/ai_self_learning/adaptive_bottom_v506.py --symbol ${{ matrix.symbol }} --end 1797724800000 --out report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: adaptive-v506-${{ matrix.symbol }}
+          path: report.json
