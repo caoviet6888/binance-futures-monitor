@@ -47,11 +47,14 @@ export function wideIdentity04(data){
  const m=/^(cancel:)?macd-wide04-v2:smartmacd:([A-Z0-9_]{1,40}):(\d+[mhdwM]):(-?1):(\d{13})$/.exec(data?.id);
  if(!m||typeof data.text!=='string'||data.text.length>3500)return null;
  const [,cancel,sym,tf,side,pivot]=m,dir=side==='1'?'LONG':'SHORT';
- const prefix=(cancel?'R182 · HỦY ENTRY THAM CHIẾU':'R182 · MACD VÒNG LỚN · GIAO CẮT LIVE')+'\nBOT 04 · '+sym+' '+tf+' '+dir;
+ const prefix=(cancel?'R182 · HỦY ENTRY THAM CHIẾU':'R182 · MACD VÒNG LỚN · GIÁ CHẠM EMA20')+'\nBOT 04 · '+sym+' '+tf+' '+dir;
  if(!data.text.startsWith(prefix+(cancel?'\nENTRY ':' · ')))return null;
  if(!cancel){
-  const a=/\nVòng ([\d.]+) ATR · (\d+) nến · TB ([\d.]+)% đỉnh/.exec(data.text);
-  if(!a||!(+a[1]>=.50&&+a[2]>=7&&+a[3]>=40&&+a[3]<=100)||!data.text.includes('\nMACD cắt '+(side==='1'?'lên':'xuống')+' Signal · LIVE · ')||!(Number(/\nGiá nến LIVE ([^\n]+)\n/.exec(data.text)?.[1])>0))return null;
+  const a=/\nVòng gần nhất ([\d.]+) ATR · DIF quay đầu (lên|xuống)/.exec(data.text);
+  const prices=/\nEMA20 ([^\n]+)\nGiá nến LIVE ([^\n]+)\n/.exec(data.text);
+  if(!a||!(+a[1]>=.50)||a[2]!== (side==='1'?'lên':'xuống')||
+     !data.text.includes('\nGiá chạm EMA20 từ '+(side==='1'?'dưới':'trên')+' · LIVE · ')||
+     !prices||!prices.slice(1).every(v=>Number.isFinite(+v)&&+v>0)||+side*(+prices[2]- +prices[1])< -1e-9*prices[1])return null;
  }
  return {kind:'entry',key:data.id};
 }

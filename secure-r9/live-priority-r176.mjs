@@ -492,7 +492,8 @@ export function applyQualityR181(html){
 /* R182 quality-first, reference-only. No invented targets or automated trade. */
 export function arcR182(fast,slow,side,atr,kind){
  if(!Array.isArray(fast)||!Array.isArray(slow)||fast.length!==slow.length||!(atr>0)||!Number.isFinite(atr)||![1,-1].includes(side))return null;
- if(kind==='EMA'){
+ if(kind==='EMA'||kind==='MACD_TOUCH'){
+  const macd=kind==='MACD_TOUCH',scale=macd?.5:1;
   // Geometry only. A renewed opening after a near-touch retires the previous peak.
   const n=fast.length-1,gap=i=>side*(slow[i]-fast[i])/atr;
   if(!(gap(n-1)>0)||!Number.isFinite(gap(n)))return null;
@@ -501,13 +502,13 @@ export function arcR182(fast,slow,side,atr,kind){
   let peak=start,trough=null;
   for(let i=start+1;i<n;i++){
    const w=gap(i);
-   if(w<=.4&&w<gap(i-1)&&(trough===null||w<trough))trough=w;
-   if(trough!==null&&w-trough>=.04-1e-10){peak=i;trough=null}
+   if(w<=.4*scale&&w<gap(i-1)&&(trough===null||w<trough))trough=w;
+   if(trough!==null&&w-trough>=.04*scale-1e-10){peak=i;trough=null}
    if(w>gap(peak))peak=i;
   }
-  const depth=gap(peak),need=Math.max(1,.003*slow[peak]/atr),peakPct=100*depth*atr/slow[peak];
+  const depth=gap(peak),need=macd?.5:Math.max(1,.003*slow[peak]/atr),peakPct=macd?null:100*depth*atr/slow[peak];
   const recovery=1-Math.max(0,gap(n))/depth;
-  const ok=slow[peak]>0&&Number.isFinite(depth)&&depth>=need&&
+  const ok=(macd||slow[peak]>0)&&Number.isFinite(depth)&&depth>=need&&
    side*(fast[n]-fast[n-1])>0&&gap(n)<gap(n-1);
   return {ok,depth,need,peakPct,recovery,score:ok?Math.min(100,65+15*Math.min(1,depth/(need*2))+20*recovery):0};
  }
@@ -655,6 +656,7 @@ export function tickCrossR182(state,closed,snap,atr,now){
   const ema=(a,k)=>{let v=a[0];return a.map(p=>(v+=(p-v)*2/(k+1)))};
   const a=ema(values,12),b=ema(values,26),dif=a.map((v,i)=>v-b[i]),signal=ema(dif,9),fast=ema(values,9),slow=ema(values,20);
   const step=(line,k,p)=>line.at(-1)+(p-line.at(-1))*2/(k+1);
+  state.ema20=p=>step(slow,20,p);
   state.lines=[
    ['MACD',dif,signal,p=>{const v=step(a,12,p)-step(b,26,p);return [v,step(signal,9,v)]}],
    ['EMA',fast,slow,p=>[step(fast,9,p),step(slow,20,p)]]
@@ -670,9 +672,12 @@ export function tickCrossR182(state,closed,snap,atr,now){
   if(kind==='EMA'){
    // Only the price must cross. arcR182 checks EMA9 direction and narrowing without a proximity gate.
    if(side*(before-y)>0||side*(price-v)<=0||side*(y-x)<=0||side*(v-u)<=0)continue;
-  }else if(side*(x-y)>0||side*(u-v)<=0)continue;
-  const arc=arcR182([...f,u],[...s,v],side,atr,kind);
-  if(arc?.ok)hits.push({kind,side,price,t,at,arc});
+  }else{
+   // A directional touch includes a jump across the live EMA20. No DIF crossover required.
+   if(side*(before-state.ema20(before))>=0||side*(price-state.ema20(price))<0)continue;
+  }
+  const arc=arcR182([...f,u],[...s,v],side,atr,kind==='MACD'?'MACD_TOUCH':kind);
+  if(arc?.ok)hits.push({kind,side,price,t,at,arc,ema20:state.ema20(price)});
  }
  return hits;
 }
@@ -683,15 +688,15 @@ export function notifyCrossR182(key,snap){
  if(!['smartmacd','smartema'].some(id=>alertPrefs249.has(id)&&route274(id,sym,tf)))return;
  const state=liveCrossStatesR182.get(key)||{};
  liveCrossStatesR182.set(key,state);
- for(const {kind,side,price,t,at,arc} of tickCrossR182(state,item.closed252,snap,atr,now)){
+ for(const {kind,side,price,t,at,arc,ema20} of tickCrossR182(state,item.closed252,snap,atr,now)){
   const macd=kind==='MACD',id=macd?'smartmacd':'smartema';
   if(!alertPrefs249.has(id)||!route274(id,sym,tf)||!dirTFAllowedR44(id,side,tf))continue;
   const token=[macd?'macd-wide04-v2':'ema-wide05-v1',id,sym,tf,side,t].join(':');
   if(wasSent237(token)||earlySeenR178.has(token)||crossSendingR182.has(token))continue;
-  const msg='R182 · '+kind+' VÒNG LỚN · '+(macd?'GIAO CẮT LIVE':'GIÁ CẮT EMA20')+'\nBOT '+(macd?'04':'05')+' · '+sym+' '+tf+' '+(side===1?'LONG':'SHORT')+' · LIVE\n'+
-   (macd?'MACD':'Giá')+' cắt '+(side===1?'lên':'xuống')+(macd?' Signal':' EMA20')+' · LIVE · '+new Date(at).toISOString()+
-   (macd?'':'\nEMA9 đang quay về EMA20 · chưa giao cắt')+'\nGiá nến LIVE '+price+(macd?'\nVòng ':'\nVòng gần nhất ')+arc.depth.toFixed(2)+' ATR · '+(macd?arc.bars+' nến · ':'')+
-   (macd?'TB '+(100*arc.area/arc.bars/arc.depth).toFixed(1)+'% đỉnh':'Độ tách cực đại '+arc.peakPct.toFixed(3)+'%')+
+  const msg='R182 · '+kind+' VÒNG LỚN · '+(macd?'GIÁ CHẠM EMA20':'GIÁ CẮT EMA20')+'\nBOT '+(macd?'04':'05')+' · '+sym+' '+tf+' '+(side===1?'LONG':'SHORT')+' · LIVE\n'+
+   (macd?'Giá chạm EMA20 từ '+(side===1?'dưới':'trên'):'Giá cắt '+(side===1?'lên':'xuống')+' EMA20')+' · LIVE · '+new Date(at).toISOString()+
+   (macd?'\nEMA20 '+ema20.toPrecision(10):'\nEMA9 đang quay về EMA20 · chưa giao cắt')+'\nGiá nến LIVE '+price+
+   '\nVòng gần nhất '+arc.depth.toFixed(2)+' ATR · '+(macd?'DIF quay đầu '+(side===1?'lên':'xuống'):'Độ tách cực đại '+arc.peakPct.toFixed(3)+'%')+
    '\nNến chưa đóng · Tín hiệu có thể thay đổi.';
   crossSendingR182.add(token);
   Promise.resolve().then(()=>sendRelay(token,msg)).then(()=>{

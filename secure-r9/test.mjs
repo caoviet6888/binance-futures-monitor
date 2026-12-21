@@ -207,10 +207,10 @@ assert.deepEqual(assetPaths148,['/bot10/','/bot10/app.mjs','/bot10/scanner.mjs',
  assert.equal(sent,7);
  for(const d of [1,-1]){
   const id='macd-wide04-v2:smartmacd:BTCUSDT:5m:'+d+':1800000000000';
-  const text='R182 · MACD VÒNG LỚN · GIAO CẮT LIVE\nBOT 04 · BTCUSDT 5m '+(d===1?'LONG':'SHORT')+' · LIVE\nMACD cắt '+(d===1?'lên':'xuống')+' Signal · LIVE · t\nGiá nến LIVE 100\nVòng 0.61 ATR · 15 nến · TB 50.5% đỉnh';
+  const text='R182 · MACD VÒNG LỚN · GIÁ CHẠM EMA20\nBOT 04 · BTCUSDT 5m '+(d===1?'LONG':'SHORT')+' · LIVE\nGiá chạm EMA20 từ '+(d===1?'dưới':'trên')+' · LIVE · t\nEMA20 100\nGiá nến LIVE 100\nVòng gần nhất 0.61 ATR · DIF quay đầu '+(d===1?'lên':'xuống');
   assert.equal((await post({id,text:text.replace('Giá nến LIVE 100','ENTRY 100')})).status,403);
   for(const prefix of ['early182','entry-reference182'])assert.equal((await post({id:id.replace('macd-wide04-v2',prefix),text})).status,403);
-  for(const [a,b] of [['0.61 ATR','0.48 ATR'],['50.5%','17.0%'],['15 nến','6 nến'],['MACD cắt','MACD gần']])assert.equal((await post({id,text:text.replace(a,b)})).status,403);
+  for(const [a,b] of [['0.61 ATR','0.48 ATR'],['EMA20 100','EMA20 '+(100+d)],['DIF quay đầu','MACD cắt'],['GIÁ CHẠM EMA20','GIAO CẮT LIVE']])assert.equal((await post({id,text:text.replace(a,b)})).status,403);
   assert.equal((await post({id,text})).status,200);
   assert.equal((await (await post({id,text})).json()).duplicate,true);
  }
@@ -221,7 +221,7 @@ assert.deepEqual(assetPaths148,['/bot10/','/bot10/app.mjs','/bot10/scanner.mjs',
 // Use the deployed WebSocket handler logic with a mock transport and real relay validators.
 {
  const {tickCrossR182,notifyCrossR182,arcR182}=await import('./live-priority-r176.mjs');
- for(const [kind,id,drop,len,j] of [['EMA','smartema',.4,16,3],['MACD','smartmacd',.6,4,24]])for(const d of [1,-1]){
+ for(const [kind,id,drop,len,j] of [['EMA','smartema',.4,16,3],['MACD','smartmacd',.6,2,37]])for(const d of [1,-1]){
   const t=1800000000000,at=t+15000,tf='1m',sym='BTCUSDT',key=sym+' '+tf;
   const a=[...Array(100).fill(100),...Array.from({length:16},(_,i)=>100-d*drop*(i+1)),...Array.from({length:len},(_,i)=>100+d*(-drop*16+(i+1)*.05))];
   const closed=a.map((p,i)=>[t+(i-a.length)*60000,p,p,p,p,0,t+(i-a.length+1)*60000-1]);
@@ -247,12 +247,23 @@ assert.deepEqual(assetPaths148,['/bot10/','/bot10/app.mjs','/bot10/scanner.mjs',
    assert(Math.abs(fast-slow)>.4*.6);
    assert(tickCrossR182(far,closed,hit,.6,at).some(h=>h.kind==='EMA'));
   }
+  if(kind==='MACD'){
+   const state={};tickCrossR182(state,closed,pre,1,at);
+   const level=state.lines[1][2].at(-1),[dif,signal]=state.lines[0][3](level);
+   assert(d*(dif-signal)<0); // DIF has not crossed Signal.
+   const touch={at,bar:[t,level,level,level,level,0,t+59999]};
+   assert(tickCrossR182(state,closed,touch,1,at).some(x=>x.kind==='MACD'&&x.price===level));
+   assert(!tickCrossR182(state,closed,snap(j,100),1,at+100).some(x=>x.kind==='MACD'));
+   const arc=values=>arcR182(values.map(g=>-d*g),values.map(()=>0),d,1,'MACD_TOUCH').ok;
+   assert(arc([0,.6,.3])&&arc([0,...Array(130).fill(.6),.3]));
+   assert(!arc([0,.6,.7])&&!arc([0,.8,.05,.25,.15])&&!arc([0,.49,.2]));
+  }
   notify(key,pre);await Promise.resolve();assert.equal(msgs.length,0);
   notify(key,hit);notify(key,snap(j+1,100));await new Promise(setImmediate);
   notify(key,snap(j-1,200));notify(key,snap(j,300));await new Promise(setImmediate);
   assert.equal(msgs.length,1);assert.equal(signalIdentity(msgs[0])?.key,msgs[0].id);
   assert(msgs[0].text.includes('Giá nến LIVE '+hit.bar[4]+'\n'));assert(!msgs[0].text.includes('ENTRY'));
-  assert(msgs[0].text.includes(d===1?'cắt lên':'cắt xuống'));
+  assert(msgs[0].text.includes(kind==='EMA'?(d===1?'cắt lên':'cắt xuống'):(d===1?'DIF quay đầu lên':'DIF quay đầu xuống')));
  }
  console.log('04/05 live large cross, tick price, no stale/duplicate or small arcs, LONG/SHORT PASS');
 }
