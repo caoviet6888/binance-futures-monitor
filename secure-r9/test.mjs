@@ -193,12 +193,12 @@ assert.deepEqual(assetPaths148,['/bot10/','/bot10/app.mjs','/bot10/scanner.mjs',
  for(const id of ['wave164:BTCUSDT:5m:1:123:early','BTCUSDT:5m:1:123:cross253-ema','BTCUSDT:5m:1:123:cross253-macd'])assert.equal((await post({id,text:'legacy'})).status,403);
  for(const d of [1,-1]){
   const id='ema-wide05-v1:smartema:BTCUSDT:5m:'+d+':1800000000000';
-  const text='R182 · EMA VÒNG LỚN · GIÁ CẮT EMA20\nBOT 05 · BTCUSDT 5m '+(d===1?'LONG':'SHORT')+' · LIVE\nGiá cắt '+(d===1?'lên':'xuống')+' EMA20 · LIVE · t\nEMA9 sắp giao cắt · chưa cắt EMA20\nGiá nến LIVE 100\nVòng gần nhất 1.23 ATR · 10 nến · Độ tách cực đại 0.332%';
+  const text='R182 · EMA VÒNG LỚN · GIÁ CẮT EMA20\nBOT 05 · BTCUSDT 5m '+(d===1?'LONG':'SHORT')+' · LIVE\nGiá cắt '+(d===1?'lên':'xuống')+' EMA20 · LIVE · t\nEMA9 sắp giao cắt · chưa cắt EMA20\nGiá nến LIVE 100\nVòng gần nhất 1.23 ATR · Độ tách cực đại 0.332%';
   assert.equal((await post({id,text:text.replace('Giá nến LIVE 100','ENTRY 100')})).status,403);
   assert.equal((await post({id,text:text.replace('Vòng gần nhất','Vòng')})).status,403);
   assert.equal((await post({id,text:text.replace('Giá cắt','EMA9 cắt')})).status,403);
   for(const prefix of ['early182','entry-reference182'])assert.equal((await post({id:id.replace('ema-wide05-v1',prefix),text})).status,403);
-  for(const [a,b] of [['1.23 ATR','0.99 ATR'],['0.332%','0.100%'],['10 nến','6 nến'],['BOT 05','BOT 04']])assert.equal((await post({id,text:text.replace(a,b)})).status,403);
+  for(const [a,b] of [['1.23 ATR','0.99 ATR'],['0.332%','0.100%'],['ATR · Độ','ATR · 10 nến · Độ'],['BOT 05','BOT 04']])assert.equal((await post({id,text:text.replace(a,b)})).status,403);
   assert.equal((await post({id,text})).status,200);
   assert.equal((await (await post({id,text})).json()).duplicate,true);
  }
@@ -265,10 +265,24 @@ assert.deepEqual(assetPaths148,['/bot10/','/bot10/app.mjs','/bot10/scanner.mjs',
   const check=peak=>{
    const gap=[...first,...[.2,.4,.65,.9,1,.9,.7,.5,.3,.2].map(v=>v*peak)];
    const arc=arcR182(gap.map(v=>100-side*v),gap.map(()=>100),side,1,'EMA');
-   assert.equal(arc.bars,9);assert(Math.abs(arc.depth-peak)<1e-9);assert(Math.abs(arc.peakPct-peak)<1e-9);
+   assert(!('bars' in arc));assert(Math.abs(arc.depth-peak)<1e-9);assert(Math.abs(arc.peakPct-peak)<1e-9);
    return arc.ok;
   };
   assert.equal(check(.55),false);assert.equal(check(1.5),true);
  }
- console.log('BOT 05: near-touch resets 87-bar history, latest 9 bars only, both directions PASS');
+ console.log('BOT 05: near-touch resets 87-bar history, latest peak only, both directions PASS');
+}
+
+{
+ const {arcR182}=await import('./live-priority-r176.mjs');
+ for(const side of [1,-1]){
+  const check=g=>arcR182(g.map(v=>100-side*v),g.map(()=>100),side,1,'EMA')?.ok;
+  assert(check([0,1.4,1.39]));
+  assert(check([0,...Array(180).fill(1.4),1.39]));
+  assert(!check([0,...Array(180).fill(.8),.2]));
+  assert(!check([0,1.4,1.41]));
+  assert(!check([0,1.4,1.4]));
+  assert(!arcR182([100,100-side*1.4,100-side*1.5],[100,100,100-side*.5],side,1,'EMA').ok);
+ }
+ console.log('BOT 05 EMA geometry independent of duration, real turn required PASS');
 }

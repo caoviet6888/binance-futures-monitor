@@ -491,43 +491,39 @@ export function applyQualityR181(html){
 
 /* R182 quality-first, reference-only. No invented targets or automated trade. */
 export function arcR182(fast,slow,side,atr,kind){
- if(!Array.isArray(fast)||fast.length!==slow.length||fast.length<80||!(atr>0)||![1,-1].includes(side))return null;
- const g=fast.map((v,i)=>side*(v-slow[i])/atr),n=g.length-1,min=kind==='EMA'?1:.50,eps=kind==='EMA'?.04:.0144;
+ if(!Array.isArray(fast)||!Array.isArray(slow)||fast.length!==slow.length||!(atr>0)||!Number.isFinite(atr)||![1,-1].includes(side))return null;
+ if(kind==='EMA'){
+  // Geometry only. A renewed opening after a near-touch retires the previous peak.
+  const n=fast.length-1,gap=i=>side*(slow[i]-fast[i])/atr;
+  if(!(gap(n-1)>0)||!Number.isFinite(gap(n)))return null;
+  let start=n-1;
+  while(start>0&&gap(start-1)>0)start--;
+  let peak=start,trough=null;
+  for(let i=start+1;i<n;i++){
+   const w=gap(i);
+   if(w<=.4&&w<gap(i-1)&&(trough===null||w<trough))trough=w;
+   if(trough!==null&&w-trough>=.04-1e-10){peak=i;trough=null}
+   if(w>gap(peak))peak=i;
+  }
+  const depth=gap(peak),need=Math.max(1,.003*slow[peak]/atr),peakPct=100*depth*atr/slow[peak];
+  const recovery=1-Math.max(0,gap(n))/depth;
+  const ok=slow[peak]>0&&Number.isFinite(depth)&&depth>=need&&
+   side*(fast[n]-fast[n-1])>0&&gap(n)<gap(n-1);
+  return {ok,depth,need,peakPct,recovery,score:ok?Math.min(100,65+15*Math.min(1,depth/(need*2))+20*recovery):0};
+ }
+ if(kind!=='MACD'||fast.length<80)return null;
+ const g=fast.map((v,i)=>side*(v-slow[i])/atr),n=g.length-1,min=.50,eps=.0144;
  if(g.slice(-101).some(v=>!Number.isFinite(v)))return null;
  let j=n-1;while(j>=n-2&&g[j]>=0)j--;if(j<0||g[j]>=0)return null;
  let start=j;while(start>Math.max(0,n-100)&&g[start-1]<0)start--;
- // BOT 05: a near-touch followed by renewed separation starts a new arc.
- // Use completed bars only. The live bar can confirm convergence, never extend the old peak.
- let reset=false;
- if(kind==='EMA'){
-  let trough=-1;
-  for(let i=start+1;i<=j;i++){
-   if(-g[i]<=.4&&g[i]>g[i-1]&&(trough<0||g[i]>=g[trough]))trough=i;
-   if(trough>=0&&g[trough]-g[i]>=eps-1e-10){
-    start=trough+1;reset=true;trough=-1;
-   }
-  }
- }
  const clipped=start===Math.max(0,n-100)&&start>0&&g[start-1]<0;
  const lobe=g.slice(start,j+1),depth=-Math.min(...lobe),peak=start+lobe.indexOf(-depth),bars=lobe.length;
- const prior=g.slice(Math.max(0,start-60),start).map(Math.abs).sort((a,b)=>a-b);let need=Math.max(min,kind==='EMA'?slow[peak]*.003/atr:0,prior.length>=15?prior[Math.floor(prior.length*.7)]*.85:0);
+ const prior=g.slice(Math.max(0,start-60),start).map(Math.abs).sort((a,b)=>a-b);let need=Math.max(min,prior.length>=15?prior[Math.floor(prior.length*.7)]*.85:0);
  const signs=g.slice(-41,-1).filter(v=>Math.abs(v)>eps),crosses=signs.slice(1).filter((v,i)=>v*signs[i]<0).length;
  const tail=g.slice(peak),turns=tail.slice(1).filter((v,i)=>v-tail[i]>eps*.25).length,ratio=turns/Math.max(1,tail.length-1);
  const recovery=depth>0?1+Math.min(0,g[n])/depth:0,area=lobe.reduce((a,v)=>a-v,0),sustain=lobe.filter(v=>-v>=need*.5).length;
  const trend=side*(fast[n]-fast[n-1])>0&&side*(fast[n]-fast[Math.max(0,n-2)])>0;
- // EMA only: a complete expansion, sustained separation and a turn of EMA9 itself.
  let wide=true,peakPct=null;
- if(kind==='EMA'){
-  peakPct=slow[peak]>0?100*depth*atr/slow[peak]:null;
-  let run=0,best=0,expanding=0,bend=start;
-  for(let i=start;i<=j;i++){
-   run=-g[i]>=.70*need?run+1:0;best=Math.max(best,run);
-   if(i<=peak&&g[i-1]-g[i]>.01)expanding++;
-   if(side*(fast[i]-fast[bend])<0)bend=i;
-  }
-  wide=start>0&&(reset||g[start-1]>=0)&&peakPct!==null&&peak-start>=2&&expanding>=3&&best>=3&&
-       side*(fast[start-1]-fast[bend])>=.5*atr&&side*(fast[n]-fast[bend])>=.25*atr;
- }
  if(kind==='MACD'){
   // The immediately preceding negative lobe must end in a fresh cross.
   if(start===0||j!==n-1||!(g[n]>0&&g[n-1]<0)||depth<min)return null;
@@ -615,7 +611,7 @@ export function selfTestR182(){
      macd([-.02,-.04,-.08,-.77,-.09,-.06,-.04,-.02,.01]))throw Error('BOT04 MACD geometry '+d);
   const pass=(v,base=100)=>arcR182(v.map(x=>base+d*x),v.map(()=>base),d,1,'EMA')?.ok;
   const big=g.map(x=>x*1.6);
-  if(!pass(big)||pass(g)||pass(big,1000)||pass(big.slice(0,-10).concat([-.05,-.2,-.4,-.65,-1.5,-.69,-.55,-.35,-.15,.03])))throw Error('BOT05 wide EMA arc '+d);
+  if(!pass(big)||pass(g)||pass(big,1000)||!pass(big.slice(0,-10).concat([-.05,-.2,-.4,-.65,-1.5,-.69,-.55,-.35,-.15,.03])))throw Error('BOT05 wide EMA arc '+d);
   if(pass(big.slice(0,-4).concat([.01,-.1,-.05,.02])))throw Error('BOT05 reused old arc');
  }
  if(waveGateR182({wave180:{stage:'MID'}},'EMA')||!waveGateR182({wave180:{stage:'EARLY'}},'EMA'))throw Error('R182 stage');
@@ -696,7 +692,7 @@ export function notifyCrossR182(key,snap){
   if(wasSent237(token)||earlySeenR178.has(token)||crossSendingR182.has(token))continue;
   const msg='R182 · '+kind+' VÒNG LỚN · '+(macd?'GIAO CẮT LIVE':'GIÁ CẮT EMA20')+'\nBOT '+(macd?'04':'05')+' · '+sym+' '+tf+' '+(side===1?'LONG':'SHORT')+' · LIVE\n'+
    (macd?'MACD':'Giá')+' cắt '+(side===1?'lên':'xuống')+(macd?' Signal':' EMA20')+' · LIVE · '+new Date(at).toISOString()+
-   (macd?'':'\nEMA9 sắp giao cắt · chưa cắt EMA20')+'\nGiá nến LIVE '+price+(macd?'\nVòng ':'\nVòng gần nhất ')+arc.depth.toFixed(2)+' ATR · '+arc.bars+' nến · '+
+   (macd?'':'\nEMA9 sắp giao cắt · chưa cắt EMA20')+'\nGiá nến LIVE '+price+(macd?'\nVòng ':'\nVòng gần nhất ')+arc.depth.toFixed(2)+' ATR · '+(macd?arc.bars+' nến · ':'')+
    (macd?'TB '+(100*arc.area/arc.bars/arc.depth).toFixed(1)+'% đỉnh':'Độ tách cực đại '+arc.peakPct.toFixed(3)+'%')+
    '\nNến chưa đóng · Tín hiệu có thể thay đổi.';
   crossSendingR182.add(token);
