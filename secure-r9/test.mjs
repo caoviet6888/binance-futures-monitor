@@ -193,8 +193,9 @@ assert.deepEqual(assetPaths148,['/bot10/','/bot10/app.mjs','/bot10/scanner.mjs',
  for(const id of ['wave164:BTCUSDT:5m:1:123:early','BTCUSDT:5m:1:123:cross253-ema','BTCUSDT:5m:1:123:cross253-macd'])assert.equal((await post({id,text:'legacy'})).status,403);
  for(const d of [1,-1]){
   const id='ema-wide05-v1:smartema:BTCUSDT:5m:'+d+':1800000000000';
-  const text='R182 · EMA VÒNG LỚN · GIÁ CẮT EMA20\nBOT 05 · BTCUSDT 5m '+(d===1?'LONG':'SHORT')+' · LIVE\nGiá cắt '+(d===1?'lên':'xuống')+' EMA20 · LIVE · t\nEMA9 sắp giao cắt · chưa cắt EMA20\nGiá nến LIVE 100\nVòng 1.23 ATR · 10 nến · Độ tách cực đại 0.332%';
+  const text='R182 · EMA VÒNG LỚN · GIÁ CẮT EMA20\nBOT 05 · BTCUSDT 5m '+(d===1?'LONG':'SHORT')+' · LIVE\nGiá cắt '+(d===1?'lên':'xuống')+' EMA20 · LIVE · t\nEMA9 sắp giao cắt · chưa cắt EMA20\nGiá nến LIVE 100\nVòng gần nhất 1.23 ATR · 10 nến · Độ tách cực đại 0.332%';
   assert.equal((await post({id,text:text.replace('Giá nến LIVE 100','ENTRY 100')})).status,403);
+  assert.equal((await post({id,text:text.replace('Vòng gần nhất','Vòng')})).status,403);
   assert.equal((await post({id,text:text.replace('Giá cắt','EMA9 cắt')})).status,403);
   for(const prefix of ['early182','entry-reference182'])assert.equal((await post({id:id.replace('ema-wide05-v1',prefix),text})).status,403);
   for(const [a,b] of [['1.23 ATR','0.99 ATR'],['0.332%','0.100%'],['10 nến','6 nến'],['BOT 05','BOT 04']])assert.equal((await post({id,text:text.replace(a,b)})).status,403);
@@ -253,4 +254,21 @@ assert.deepEqual(assetPaths148,['/bot10/','/bot10/app.mjs','/bot10/scanner.mjs',
   assert(msgs[0].text.includes(d===1?'cắt lên':'cắt xuống'));
  }
  console.log('04/05 live large cross, tick price, no stale/duplicate or small arcs, LONG/SHORT PASS');
+}
+
+// An 87-bar continuous sign run can contain a near-touch and a separate small arc.
+{
+ const {arcR182}=await import('./live-priority-r176.mjs');
+ for(const side of [1,-1]){
+  const first=[...Array(80).fill(-.01),...Array.from({length:34},(_,i)=>1.87*(i+1)/34),
+   ...Array.from({length:44},(_,i)=>1.87-1.82*(i+1)/44)];
+  const check=peak=>{
+   const gap=[...first,...[.2,.4,.65,.9,1,.9,.7,.5,.3,.2].map(v=>v*peak)];
+   const arc=arcR182(gap.map(v=>100-side*v),gap.map(()=>100),side,1,'EMA');
+   assert.equal(arc.bars,9);assert(Math.abs(arc.depth-peak)<1e-9);assert(Math.abs(arc.peakPct-peak)<1e-9);
+   return arc.ok;
+  };
+  assert.equal(check(.55),false);assert.equal(check(1.5),true);
+ }
+ console.log('BOT 05: near-touch resets 87-bar history, latest 9 bars only, both directions PASS');
 }

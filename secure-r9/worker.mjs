@@ -62,7 +62,7 @@ export function wideIdentity05(data){
  const prefix=(cancel?'R182 · HỦY ENTRY THAM CHIẾU':'R182 · EMA VÒNG LỚN · GIÁ CẮT EMA20')+'\nBOT 05 · '+sym+' '+tf+' '+dir;
  if(!data.text.startsWith(prefix+(cancel?'\nENTRY ':' · ')))return null;
  if(!cancel){
-  const a=/\nVòng ([\d.]+) ATR · (\d+) nến · Độ tách cực đại ([\d.]+)%/.exec(data.text);
+  const a=/\nVòng gần nhất ([\d.]+) ATR · (\d+) nến · Độ tách cực đại ([\d.]+)%/.exec(data.text);
   if(!a||!(+a[1]>=1&&+a[2]>=7&&+a[3]>=.30)||!data.text.includes('\nEMA9 sắp giao cắt · chưa cắt EMA20\n')||!data.text.includes('\nGiá cắt '+(side==='1'?'lên':'xuống')+' EMA20 · LIVE · ')||!(Number(/\nGiá nến LIVE ([^\n]+)\n/.exec(data.text)?.[1])>0))return null;
  }
  return {kind:'entry',key:data.id};

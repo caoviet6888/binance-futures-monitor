@@ -496,6 +496,18 @@ export function arcR182(fast,slow,side,atr,kind){
  if(g.slice(-101).some(v=>!Number.isFinite(v)))return null;
  let j=n-1;while(j>=n-2&&g[j]>=0)j--;if(j<0||g[j]>=0)return null;
  let start=j;while(start>Math.max(0,n-100)&&g[start-1]<0)start--;
+ // BOT 05: a near-touch followed by renewed separation starts a new arc.
+ // Use completed bars only. The live bar can confirm convergence, never extend the old peak.
+ let reset=false;
+ if(kind==='EMA'){
+  let trough=-1;
+  for(let i=start+1;i<=j;i++){
+   if(-g[i]<=.4&&g[i]>g[i-1]&&(trough<0||g[i]>=g[trough]))trough=i;
+   if(trough>=0&&g[trough]-g[i]>=eps-1e-10){
+    start=trough+1;reset=true;trough=-1;
+   }
+  }
+ }
  const clipped=start===Math.max(0,n-100)&&start>0&&g[start-1]<0;
  const lobe=g.slice(start,j+1),depth=-Math.min(...lobe),peak=start+lobe.indexOf(-depth),bars=lobe.length;
  const prior=g.slice(Math.max(0,start-60),start).map(Math.abs).sort((a,b)=>a-b);let need=Math.max(min,kind==='EMA'?slow[peak]*.003/atr:0,prior.length>=15?prior[Math.floor(prior.length*.7)]*.85:0);
@@ -513,7 +525,7 @@ export function arcR182(fast,slow,side,atr,kind){
    if(i<=peak&&g[i-1]-g[i]>.01)expanding++;
    if(side*(fast[i]-fast[bend])<0)bend=i;
   }
-  wide=start>0&&g[start-1]>=0&&peakPct!==null&&peak-start>=2&&expanding>=3&&best>=3&&
+  wide=start>0&&(reset||g[start-1]>=0)&&peakPct!==null&&peak-start>=2&&expanding>=3&&best>=3&&
        side*(fast[start-1]-fast[bend])>=.5*atr&&side*(fast[n]-fast[bend])>=.25*atr;
  }
  if(kind==='MACD'){
@@ -684,7 +696,7 @@ export function notifyCrossR182(key,snap){
   if(wasSent237(token)||earlySeenR178.has(token)||crossSendingR182.has(token))continue;
   const msg='R182 · '+kind+' VÒNG LỚN · '+(macd?'GIAO CẮT LIVE':'GIÁ CẮT EMA20')+'\nBOT '+(macd?'04':'05')+' · '+sym+' '+tf+' '+(side===1?'LONG':'SHORT')+' · LIVE\n'+
    (macd?'MACD':'Giá')+' cắt '+(side===1?'lên':'xuống')+(macd?' Signal':' EMA20')+' · LIVE · '+new Date(at).toISOString()+
-   (macd?'':'\nEMA9 sắp giao cắt · chưa cắt EMA20')+'\nGiá nến LIVE '+price+'\nVòng '+arc.depth.toFixed(2)+' ATR · '+arc.bars+' nến · '+
+   (macd?'':'\nEMA9 sắp giao cắt · chưa cắt EMA20')+'\nGiá nến LIVE '+price+(macd?'\nVòng ':'\nVòng gần nhất ')+arc.depth.toFixed(2)+' ATR · '+arc.bars+' nến · '+
    (macd?'TB '+(100*arc.area/arc.bars/arc.depth).toFixed(1)+'% đỉnh':'Độ tách cực đại '+arc.peakPct.toFixed(3)+'%')+
    '\nNến chưa đóng · Tín hiệu có thể thay đổi.';
   crossSendingR182.add(token);
