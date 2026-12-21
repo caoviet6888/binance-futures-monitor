@@ -203,7 +203,15 @@ assert.deepEqual(assetPaths148,['/bot10/','/bot10/app.mjs','/bot10/scanner.mjs',
   assert.equal((await (await post({id,text})).json()).duplicate,true);
  }
  assert.equal(sent,2);
- for(const id of ['turn-wide-v1:macd','turn-wide-v1:ema','entry-reference182:boll','boll06b:BTCUSDT','test:123'])assert.equal((await post({id:id+':BTCUSDT:5m:1:1800000000000',text:'router test'})).status,200);
+ for(const id of ['turn-wide-v1:macd','turn-wide-v1:ema'])assert.equal((await post({id:id+':BTCUSDT:5m:1:1800000000000',text:'legacy'})).status,403);
+ for(const [name,bot,d] of [['macd','02',1],['ema','03',-1]]){
+  const id='turn-h3-v2:'+name+':BTCUSDT:5m:'+d+':1800000000000';
+  const text='BOT '+bot+' · '+name.toUpperCase()+' VÒNG LỚN · BTCUSDT 5m '+(d===1?'LONG\n3 cột đỏ rỗng · đáy cao dần':'SHORT\n3 cột xanh rỗng · đỉnh thấp dần')+'\nHistogram LIVE '+[-4,-3,-2,-1].map(v=>v*d).join(' → ')+'\nVòng 1.23 ATR · cột cuối chưa đóng\nAI 80/100 · DL 90%';
+  assert.equal((await post({id,text:text.replace('4 →','2 →')})).status,403);
+  assert.equal((await post({id,text})).status,200);
+  assert.equal((await (await post({id,text})).json()).duplicate,true);
+ }
+ for(const id of ['entry-reference182:boll','boll06b:BTCUSDT','test:123'])assert.equal((await post({id:id+':BTCUSDT:5m:1:1800000000000',text:'router test'})).status,200);
  assert.equal(sent,7);
  for(const d of [1,-1]){
   const id='macd-wide04-v2:smartmacd:BTCUSDT:5m:'+d+':1800000000000';

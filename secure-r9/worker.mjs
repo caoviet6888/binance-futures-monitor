@@ -70,7 +70,20 @@ export function wideIdentity05(data){
  }
  return {kind:'entry',key:data.id};
 }
+function hollowIdentity183(data){
+ const m=/^turn-h3-v2:(macd|ema):([A-Z0-9_]{1,40}):(\d+[mhdwM]):(-?1):(\d{13})$/.exec(data?.id);
+ if(!m||typeof data.text!=='string'||data.text.length>3500)return null;
+ const [,id,sym,tf,d]=m,side=+d,macd=id==='macd';
+ const title='BOT '+(macd?'02 · MACD':'03 · EMA')+' VÒNG LỚN · '+sym+' '+tf+' '+(side===1?'LONG\n3 cột đỏ rỗng · đáy cao dần':'SHORT\n3 cột xanh rỗng · đỉnh thấp dần');
+ if(!data.text.startsWith(title+'\n'))return null;
+ const proof=/\nHistogram LIVE ([^\n]+)\nVòng ([\d.]+) ATR · cột cuối chưa đóng\nAI (\d+)\/100 · DL (\d+)%/.exec(data.text);
+ if(!proof||!(+proof[2]>=(macd?.5:1))||+proof[3]<50||+proof[4]<65)return null;
+ const h=proof[1].split(' → ').map(Number);
+ if(h.length!==4||!h.every((x,i)=>Number.isFinite(x)&&side*x<0&&(!i||side*(x-h[i-1])>0)))return null;
+ return {kind:'entry',key:data.id};
+}
 export function signalIdentity(data){
+ if(String(data?.id).startsWith('turn-h3-v2:'))return hollowIdentity183(data);
  const wide=wideIdentity04(data)||wideIdentity05(data);if(wide)return wide;
  const m=/^(bot07|main07):(plan|entry|sos):([A-Z0-9_]{2,30}USDT):([^:]+):([^:]+):?.*$/.exec(String(data?.id||''));
  if(!m)return null;
@@ -327,7 +340,8 @@ export default {async fetch(req,env){
    const data=JSON.parse(body),sig=signalIdentity(data);
    // Retired small-wave senders must not bypass the new filters from cached tabs.
    const alertId=String(data?.id||'');
-   if(/^(?:early\d+|entry-reference\d+):smartmacd:/.test(alertId)||
+   if(/^turn-wide-v1:/.test(alertId)||(/^turn-h3-v2:/.test(alertId)&&!sig)||
+      /^(?:early\d+|entry-reference\d+):smartmacd:/.test(alertId)||
       (/^(?:cancel:)?macd-wide04-v2:/.test(alertId)&&!wideIdentity04(data))||
       /^(?:cancel:)?(?:wave164:|(?:early\d+|entry-reference\d+):smartema:)|:(?:cross253|crossing262|smart252)-(?:macd|ema)(?:-|$)/i.test(alertId)||
       (/^(?:cancel:)?ema-wide05-v1:/.test(alertId)&&!wideIdentity05(data)))

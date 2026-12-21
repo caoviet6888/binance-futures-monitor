@@ -503,14 +503,14 @@ export function arcR182(fast,slow,side,atr,kind){
   for(let i=start+1;i<n;i++){
    const w=gap(i);
    if(w<=.4*scale&&w<gap(i-1)&&(trough===null||w<trough))trough=w;
-   if(trough!==null&&w-trough>=.04*scale-1e-10){peak=i;trough=null}
+   if(trough!==null&&w-trough>=.04*scale-1e-10){start=i;peak=i;trough=null}
    if(w>gap(peak))peak=i;
   }
   const depth=gap(peak),need=macd?.5:Math.max(1,.003*slow[peak]/atr),peakPct=macd?null:100*depth*atr/slow[peak];
   const recovery=1-Math.max(0,gap(n))/depth;
   const ok=(macd||slow[peak]>0)&&Number.isFinite(depth)&&depth>=need&&
    side*(fast[n]-fast[n-1])>0&&gap(n)<gap(n-1);
-  return {ok,depth,need,peakPct,recovery,score:ok?Math.min(100,65+15*Math.min(1,depth/(need*2))+20*recovery):0};
+  return {ok,depth,need,peakPct,recovery,peak,start,score:ok?Math.min(100,65+15*Math.min(1,depth/(need*2))+20*recovery):0};
  }
  if(kind!=='MACD'||fast.length<80)return null;
  const g=fast.map((v,i)=>side*(v-slow[i])/atr),n=g.length-1,min=.50,eps=.0144;
@@ -706,26 +706,49 @@ export function notifyCrossR182(key,snap){
   }).catch(err=>{coreFaultR179('TG LIVE '+id,err);const st=earlyStatsR178.get(id)||{sent:0,error:0};st.error++;earlyStatsR178.set(id,st)}).finally(()=>crossSendingR182.delete(token));
  }
 }
+// Four same-sign samples prove that all three bars are hollow, including the first.
+export function hollowSideR183(h){
+ if(h.length!==4||!h.every(Number.isFinite))return 0;
+ const side=-Math.sign(h[0]);
+ return side&&h.every((x,i)=>side*x<0&&(!i||side*(x-h[i-1])>0))?side:0;
+}
+export function hollowTurnR183(k,atr,kind,q){
+ if(!k||k.length<4||!(atr>0))return null;
+ const prices=k.map(b=>+b[4]),n=k.length-1;
+ if(prices.some(v=>!Number.isFinite(v)||v<=0))return null;
+ const e26=ema(prices,26),dif=ema(prices,12).map((v,i)=>v-e26[i]),signal=ema(dif,9);
+ const h=dif.map((v,i)=>v-signal[i]),hist=h.slice(-4),side=hollowSideR183(hist);
+ if(!side)return null;
+ const macd=kind==='MACD',f=macd?dif:ema(prices,9),s=macd?signal:ema(prices,20);
+ const gap=side*(s[n]-f[n]);
+ if(!(gap>0))return null;
+ const arc=arcR182(f,s,side,atr,macd?'MACD_TOUCH':'EMA');
+ if(!arc?.ok)return null;
+ const width=arc.depth*atr;
+ const st={kind,j:arc.peak,event:n,c:-1,stage:'turn',start253:arc.start,turning:true,funnel254:true,
+  gap:width,currentGap255:gap,remaining255:gap/width,shrink:arc.recovery,ratio:arc.recovery,eta:null,
+  hist183:hist,bar183:+k[n][0],depth183:arc.depth};
+ return candidate253(k,st,atr,side,q);
+}
+export function indicators253(closed,q,now,tf,atr,smart,macdOn,emaOn){
+ const k=macdOn&&liveBar252(closed,q,now,tf),z=k&&hollowTurnR183(k,atr,'MACD',q);
+ if(macdOn)count256('MACD',z?'Vòng lớn · 3 cột rỗng':'Chờ vòng lớn và 3 cột rỗng');
+ return {out:z?[z]:[],late:[]};
+}
 export function applyQualityR182(html){
  selfTestR182();
  const one=(a,b)=>{if(html.split(a).length!==2)throw Error('R182 anchor '+a.slice(0,100)+' '+(html.split(a).length-1));html=html.replace(a,()=>b)};
- // BOT 02/03 LONG only. Recovery is a fraction of the preceding decline.
- one('const crossBand257=Object.freeze({min:.0005,max:.03});','const crossBand257=Object.freeze({min:.0005,longMin:.000005,max:.03});');
- one('function band257(r){return r>=crossBand257.min-1e-10', 'function band257(r,min=crossBand257.min){return r>=min-(min===crossBand257.longMin?1e-12:1e-10)');
- one('function probe256(fast,slow,price,kind){',"function probe256(fast,slow,price,kind,side){");
- one('const g=probe256(f,d,q.p,kind);','const g=probe256(f,d,q.p,kind,side);');
- one('const band=band257(ratio);',"const earlyLong=side===1&&kind==='MACD',band=band257(ratio,earlyLong?crossBand257.longMin:crossBand257.min);");
- one("?'Dưới 0,05%':!g.turning","?(earlyLong?'Dưới 0,0005%':'Dưới 0,05%'):!g.turning");
- one(":'Đạt 0,05–3%'};",":earlyLong?'Đạt 0,0005–3%':'Đạt 0,05–3%'};");
- one("if(g.state==='Đạt 0,05–3%')out.push","if(g.state==='Đạt 0,0005–3%'||g.state==='Đạt 0,05–3%')out.push");
- one('function emaPreProbe265b(fast,slow,price){','function emaPreProbe265b(fast,slow,price,side){');
- one('emaPreProbe265b(f.map(v=>v*side),d.map(v=>v*side),q.p);','emaPreProbe265b(f.map(v=>v*side),d.map(v=>v*side),q.p,side);');
- one("const band=ratio>.03+1e-10?'late':ratio>=.005-1e-10?'hit':'wait';","const band=side===1?band257(ratio,crossBand257.longMin):ratio>.03+1e-10?'late':ratio>=.005-1e-10?'hit':'wait';");
- one("?'Dưới 0,5% hồi từ cực trị':!g.turning","?(side===1?'Dưới 0,0005% hồi từ cực trị':'Dưới 0,5% hồi từ cực trị'):!g.turning");
- one(":'Đạt đảo chiều 0,5–3%'};",":side===1?'Đạt đảo chiều 0,0005–3%':'Đạt đảo chiều 0,5–3%'};");
- one("if(g.state!=='Đạt đảo chiều 0,5–3%')continue;","if(g.state!=='Đạt đảo chiều 0,0005–3%'&&g.state!=='Đạt đảo chiều 0,5–3%')continue;");
- const label=html.match(/function label253\(z\).*$/m)[0];
- one(label,label.replaceAll('.toFixed(2)', '.toFixed(z.side===1&&z.cross253?6:2)'));
+ // Remove the former percentage probes and both legacy signal generators from the build.
+ const swap=(from,to,body)=>{const i=html.indexOf(from),j=html.indexOf(to,i+1);if(i<0||j<=i)throw Error('H183 '+from);html=html.slice(0,i)+body+'\n'+html.slice(j)};
+ swap('function band257(', 'function emaPreSignal265b(',[hollowSideR183,hollowTurnR183].map(f=>f.toString()).join('\n'));
+ swap('const k=[...closed,x],prices=k.map','function resetAudit256()',`const k=[...closed,x],q={p:+x[4],at:snap.at},z=hollowTurnR183(k,atr,'EMA',q);
+ if(z)out.push({...z,emaPre265b:true,entryQuote265b:q});
+ return {out,audit:[z?'Vòng lớn · 3 cột rỗng':'Chờ vòng lớn và 3 cột rỗng'],q};
+}`);
+ swap('function indicators253(', 'const crossState262=',indicators253.toString());
+ one('function label253(z){',"function label253(z){if(z.hist183)return (z.side===1?'LONG ':'SHORT ')+z.kind+' · 3 cột rỗng';");
+ one('if(!(z.remaining255>=liveGap259.remaining-1e-10&&z.currentGap255/z.price>=liveGap259[z.kind]-1e-12))return false;',
+     "if(!z.hist183||hollowSideR183(z.hist183)!==z.side||!(z.depth183>=(z.kind==='EMA'?1:.5)))return false;");
  one("phase=e?.phases[kind];if(!phase)return null;","phase=e?.phases[kind];if(!phase||kind==='MACD'&&phase!=='crossed'||kind==='EMA'&&phase==='first-confirmed')return null;");
  one("prior?.early177&&prior.pivot===z.pivot?", "prior?.early177&&prior.pivot===z.pivot&&!(z.kind==='EMA'&&prior.early177.phase==='near'&&z.early177.phase==='crossed')?");
  const js=[macdDispatchR182,emaDispatchR182,arcR182,waveGateR182,retestR182,entryPlanR182,cancelReasonR182].map(f=>f.toString()).join('\n')+'\nconst sentEntryR182=new Map();\n';
@@ -750,9 +773,10 @@ export function applyQualityR182(html){
  const start=html.indexOf('function earlyWarningR178(now){'),end=html.indexOf('coreBridgeR179.snap=key=>',start);
  if(start<0||end<=start||end-start>15000)throw Error("R182 relay placement");
  const warning=(function earlyWarningR178(now){
-  if(!active||!q('vr234tg').checked||!validRelayKey()||alertBusy||bot07RelayBusy18||now<earlyAfterR178||now<alertAfter)return;
+  if(!active||!q('vr234tg').checked||!validRelayKey()||alertBusy||bot07RelayBusy18||now<alertAfter||now<earlyWarningR178.retryUntil)return;
+  const turnsOnly=now<earlyAfterR178;
   const candidates=[...crossHits248.values()].filter(z=>z.early177&&z.boll266),rows=[];
-  for(const [key,rec] of sentEntryR182){
+  if(!turnsOnly)for(const [key,rec] of sentEntryR182){
    if(!alertPrefs249.has(rec.id))continue;
    const z=candidates.find(x=>crossIdentity248(x)===rec.identity),snap=coreBridgeR179.snap(rec.sym+' '+rec.tf),quote=freshQuoteR178(now,triQuoteR176(rec.sym,now,quotes.get(rec.sym)),snap?{p:+snap.bar[4],at:snap.at}:null);
    let r=null;try{if(z&&quote)r=reviewR181(z,now)}catch(e){coreFaultR179('R182 theo dõi',e)}
@@ -765,13 +789,18 @@ export function applyQualityR182(html){
    const id=z.kind.toLowerCase(),a=z.wideAI;
    if(!['macd','ema'].includes(id)||a.kind!==z.kind||a.side!==z.side||a.pivot!==z.pivot||!z.owners251?.includes(id))continue;
    if(!alertPrefs249.has(id)||!botMask249.has(id)||!dirTFAllowedR44(id,z.side,z.tf)||!route274(id,z.sym,z.tf))continue;
-   if(!(a.score>=(window.vietThresholdR173?.(id)??65)&&a.coverage>=65&&z.remaining255>=liveGap259.remaining-1e-10&&z.currentGap255/z.price>=liveGap259[z.kind]-1e-12))continue;
+   if(!(a.score>=(window.vietThresholdR173?.(id)??65)&&a.coverage>=65&&z.hist183&&hollowSideR183(z.hist183)===z.side))continue;
    const quote=quotes.get(z.sym),span=span239(z.tf);
    if(!(z.entry>0&&now-z.detectedAt<Math.min(span,180000)&&quote?.p>0&&now-quote.at<=5000&&quote.at<=now+1000&&Math.abs(quote.p-z.entry)<=.65*z.atr)||crossStatus248(z,quote,now,span).done)continue;
-   const key=['turn-wide-v1',id,z.sym,z.tf,z.side,z.pivot].join(':');
-   if(!wasSent237(key)&&!earlySeenR178.has(key))rows.push({z,id,key,r:a,turn:true});
+   const key=['turn-h3-v2',id,z.sym,z.tf,z.side,z.pivot].join(':');
+   if(wasSent237(key)||earlySeenR178.has(key))continue;
+   const item=cache.get(z.sym+' '+z.tf);if(!item?.selected252)continue;
+   const current=id==='ema'?emaPreSignal265b(item.closed252,coreBridgeR179.snap(z.sym+' '+z.tf),now,item.value.atr).out[0]:
+    hollowTurnR183(liveBar252(item.closed252,quote,now,z.tf),item.value.atr,'MACD',quote);
+   if(!current||current.side!==z.side||current.bar183!==z.bar183||current.pivot!==z.pivot||!waveCrossR164(item,current,now))continue;
+   rows.push({z:{...z,...current,sym:z.sym,tf:z.tf,entry:current.price,sl:current.wick},id,key,r:current.wideAI,turn:true});
   }
-  if(!rows.some(x=>x.cancel))for(const z of candidates){
+  if(!turnsOnly&&!rows.some(x=>x.cancel))for(const z of candidates){
    if(!z.valid252||!waveGateR182(z.early177,z.kind)||now-z.early177.at>5000&&!z.early177.closed||now-z.detectedAt>=Math.min(2*span239(z.tf),1800000))continue;
    const id=z.boll266?'boll':crossingOwner262(z.kind);
    if(!alertPrefs249.has(id)||!botMask249.has(id)||!dirTFAllowedR44(id,z.side,z.tf)||!route274(id,z.sym,z.tf))continue;
@@ -787,17 +816,18 @@ export function applyQualityR182(html){
   let msg;if(x.cancel){msg='R182 · HỦY ENTRY THAM CHIẾU\nBOT '+num+' · '+x.rec.sym+' '+x.rec.tf+' '+(x.rec.side===1?'LONG':'SHORT')+'\nENTRY '+fmt(x.rec.entry)+' | SL '+fmt(x.rec.sl)+'\n'+x.reason+'\nKhông xác nhận khớp/đóng lệnh.';}
   else if(x.turn){
    const {z,r}=x;
-   msg='BOT '+num+' · '+z.kind+' VÒNG LỚN · '+z.sym+' '+z.tf+' '+(z.side===1?'LONG':'SHORT')+'\nBắt đầu quay đầu · chưa giao cắt'+(z.side===1&&Number.isFinite(z.ratio253)?' · Hồi '+(100*z.ratio253).toFixed(6)+'% biên độ giảm':'')+'\nAI '+r.score+'/100 · DL '+r.coverage+'% · Độ tách '+(100*z.currentGap255/z.price).toFixed(3)+'%\nEntry tham chiếu '+fmt(z.entry)+' · SL '+fmt(z.sl)+'\nChưa xác nhận khớp lệnh.';
+   msg='BOT '+num+' · '+z.kind+' VÒNG LỚN · '+z.sym+' '+z.tf+' '+(z.side===1?'LONG':'SHORT')+'\n'+(z.side===1?'3 cột đỏ rỗng · đáy cao dần':'3 cột xanh rỗng · đỉnh thấp dần')+'\nHistogram LIVE '+z.hist183.map(String).join(' → ')+'\nVòng '+z.depth183.toFixed(2)+' ATR · cột cuối chưa đóng\nAI '+r.score+'/100 · DL '+r.coverage+'% · Độ tách '+(100*z.currentGap255/z.price).toFixed(3)+'%\nEntry tham chiếu '+fmt(z.entry)+' · SL '+fmt(z.sl)+'\nChưa xác nhận khớp lệnh.';
   }
   else{const {z,r,ready}=x,e=z.early177;msg='R182 · BOLL · '+(ready?'ENTRY XÁC NHẬN · THAM CHIẾU':'CẢNH BÁO SỚM · THEO DÕI')+'\nBOT '+num+' · '+z.sym+' '+z.tf+' '+(z.side===1?'LONG':'SHORT')+' · '+e.wave180.stage+'\nAI '+r.score+'/100 · DL '+r.coverage+'% · RVOL '+e.rv.toFixed(2)+'x · Delta '+e.delta.toFixed(1)+'%'+(e.band180?'\nBOLL mở '+e.band180.speed.toFixed(2)+'% · nến '+e.band180.age:'')+'\nKhung lớn: '+r.context.map(k=>k.tf).join('/')+'\n'+(ready?'ENTRY '+fmt(r.plan.entry)+' | SL '+fmt(r.plan.sl)+'\n'+r.plan.source:r.preview?'Vùng hồi '+r.preview.zone.map(fmt).join(' – '):'Chờ retest')+'\n'+r.reason+'\nTín hiệu tham chiếu · Chưa xác nhận khớp lệnh.';}
-  earlyAfterR178=now+20000;alertBusy=true;
+  if(!x.turn)earlyAfterR178=now+20000;alertBusy=true;
   Promise.resolve().then(()=>sendRelay(key,msg)).then(()=>{
    earlySeenR178.add(key);if(earlySeenR178.size>1500)earlySeenR178.delete(earlySeenR178.values().next().value);rememberAlert(key);
    const st=earlyStatsR178.get(id)||{sent:0,error:0};
    if(x.cancel){sentEntryR182.delete(x.original);st.cancel=(st.cancel||0)+1;}
    else if(x.ready){st.entry=(st.entry||0)+1;const z=x.z,p=x.r.plan;sentEntryR182.set(key,{id,identity:crossIdentity248(z),sym:z.sym,tf:z.tf,side:z.side,entry:p.entry,sl:p.sl,expires:z.detectedAt+Math.min(2*span239(z.tf),1800000)});}
    else st.sent++;earlyStatsR178.set(id,st);
-  }).catch(e=>{coreFaultR179('TG R182 '+id,e);const st=earlyStatsR178.get(id)||{sent:0,error:0};st.error++;earlyStatsR178.set(id,st);earlyAfterR178=Date.now()+60000}).finally(()=>{alertBusy=false});
+   if(rows.some(y=>y!==x&&y.turn))setTimeout(()=>earlyWarningR178(Date.now()),1000);
+  }).catch(e=>{earlyWarningR178.retryUntil=Date.now()+60000;coreFaultR179('TG R182 '+id,e);const st=earlyStatsR178.get(id)||{sent:0,error:0};st.error++;earlyStatsR178.set(id,st);earlyAfterR178=Date.now()+60000}).finally(()=>{alertBusy=false});
  }).toString();
  html=html.slice(0,start)+liveCode+warning+'\n'+html.slice(end);
  const p=html.indexOf('<script id="vr30engine">'),e=html.indexOf('</script>',p);new Function(html.slice(html.indexOf('>',p)+1,e));
