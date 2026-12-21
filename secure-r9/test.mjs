@@ -193,8 +193,9 @@ assert.deepEqual(assetPaths148,['/bot10/','/bot10/app.mjs','/bot10/scanner.mjs',
  for(const id of ['wave164:BTCUSDT:5m:1:123:early','BTCUSDT:5m:1:123:cross253-ema','BTCUSDT:5m:1:123:cross253-macd'])assert.equal((await post({id,text:'legacy'})).status,403);
  for(const d of [1,-1]){
   const id='ema-wide05-v1:smartema:BTCUSDT:5m:'+d+':1800000000000';
-  const text='R182 · EMA VÒNG LỚN · GIAO CẮT LIVE\nBOT 05 · BTCUSDT 5m '+(d===1?'LONG':'SHORT')+' · LIVE\nEMA9 cắt '+(d===1?'lên':'xuống')+' EMA20 · LIVE · t\nGiá nến LIVE 100\nVòng 1.23 ATR · 10 nến · Độ tách cực đại 0.332%';
+  const text='R182 · EMA VÒNG LỚN · GIÁ CẮT EMA20\nBOT 05 · BTCUSDT 5m '+(d===1?'LONG':'SHORT')+' · LIVE\nGiá cắt '+(d===1?'lên':'xuống')+' EMA20 · LIVE · t\nEMA9 sắp giao cắt · chưa cắt EMA20\nGiá nến LIVE 100\nVòng 1.23 ATR · 10 nến · Độ tách cực đại 0.332%';
   assert.equal((await post({id,text:text.replace('Giá nến LIVE 100','ENTRY 100')})).status,403);
+  assert.equal((await post({id,text:text.replace('Giá cắt','EMA9 cắt')})).status,403);
   for(const prefix of ['early182','entry-reference182'])assert.equal((await post({id:id.replace('ema-wide05-v1',prefix),text})).status,403);
   for(const [a,b] of [['1.23 ATR','0.99 ATR'],['0.332%','0.100%'],['10 nến','6 nến'],['BOT 05','BOT 04']])assert.equal((await post({id,text:text.replace(a,b)})).status,403);
   assert.equal((await post({id,text})).status,200);
@@ -219,7 +220,7 @@ assert.deepEqual(assetPaths148,['/bot10/','/bot10/app.mjs','/bot10/scanner.mjs',
 // Use the deployed WebSocket handler logic with a mock transport and real relay validators.
 {
  const {tickCrossR182,notifyCrossR182,arcR182}=await import('./live-priority-r176.mjs');
- for(const [kind,id,drop,len,j] of [['EMA','smartema',.4,17,27],['MACD','smartmacd',.6,4,24]])for(const d of [1,-1]){
+ for(const [kind,id,drop,len,j] of [['EMA','smartema',.4,16,3],['MACD','smartmacd',.6,4,24]])for(const d of [1,-1]){
   const t=1800000000000,at=t+15000,tf='1m',sym='BTCUSDT',key=sym+' '+tf;
   const a=[...Array(100).fill(100),...Array.from({length:16},(_,i)=>100-d*drop*(i+1)),...Array.from({length:len},(_,i)=>100+d*(-drop*16+(i+1)*.05))];
   const closed=a.map((p,i)=>[t+(i-a.length)*60000,p,p,p,p,0,t+(i-a.length+1)*60000-1]);
@@ -234,6 +235,16 @@ assert.deepEqual(assetPaths148,['/bot10/','/bot10/app.mjs','/bot10/scanner.mjs',
    assert.deepEqual(tickCrossR182({},closed,first,1,at),[]);
   }
   const narrow={};tickCrossR182(narrow,closed,pre,20,at);assert.deepEqual(tickCrossR182(narrow,closed,hit,20,at),[]);
+  if(kind==='EMA'){
+   const check={};tickCrossR182(check,closed,pre,1,at);
+   const [fast,slow]=check.lines[1][3](hit.bar[4]);
+   assert(d*(hit.bar[4]-slow)>0&&d*(fast-slow)<0);
+   const late=snap(40,0);
+   assert(d*(check.lines[1][3](late.bar[4])[0]-check.lines[1][3](late.bar[4])[1])>0);
+   assert(!tickCrossR182(check,closed,late,1,at).some(h=>h.kind==='EMA'));
+   const far={};tickCrossR182(far,closed,pre,.6,at);
+   assert(!tickCrossR182(far,closed,hit,.6,at).some(h=>h.kind==='EMA'));
+  }
   notify(key,pre);await Promise.resolve();assert.equal(msgs.length,0);
   notify(key,hit);notify(key,snap(j+1,100));await new Promise(setImmediate);
   notify(key,snap(j-1,200));notify(key,snap(j,300));await new Promise(setImmediate);

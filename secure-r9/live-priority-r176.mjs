@@ -658,7 +658,13 @@ export function tickCrossR182(state,closed,snap,atr,now){
  const hits=[];
  for(const [kind,f,s,next] of state.lines){
   const side=Math.sign(s.at(-1)-f.at(-1)),[u,v]=next(price),[x,y]=next(before);
-  if(!side||side*(x-y)>0||side*(u-v)<=0)continue;
+  if(!side)continue;
+  if(kind==='EMA'){
+   // Price crosses the live EMA20 first. Use the R177 near band, strictly before EMA9 crosses.
+   const gap=side*(v-u),prior=side*(s.at(-1)-f.at(-1));
+   if(side*(before-y)>0||side*(price-v)<=0||side*(y-x)<=0||
+      !(gap>0&&gap<=.4*atr&&prior-gap>=Math.max(.0005*atr,.12*prior)))continue;
+  }else if(side*(x-y)>0||side*(u-v)<=0)continue;
   const arc=arcR182([...f,u],[...s,v],side,atr,kind);
   if(arc?.ok)hits.push({kind,side,price,t,at,arc});
  }
@@ -676,9 +682,9 @@ export function notifyCrossR182(key,snap){
   if(!alertPrefs249.has(id)||!route274(id,sym,tf)||!dirTFAllowedR44(id,side,tf))continue;
   const token=[macd?'macd-wide04-v2':'ema-wide05-v1',id,sym,tf,side,t].join(':');
   if(wasSent237(token)||earlySeenR178.has(token)||crossSendingR182.has(token))continue;
-  const msg='R182 · '+kind+' VÒNG LỚN · GIAO CẮT LIVE\nBOT '+(macd?'04':'05')+' · '+sym+' '+tf+' '+(side===1?'LONG':'SHORT')+' · LIVE\n'+
-   (macd?'MACD':'EMA9')+' cắt '+(side===1?'lên':'xuống')+(macd?' Signal':' EMA20')+' · LIVE · '+new Date(at).toISOString()+
-   '\nGiá nến LIVE '+price+'\nVòng '+arc.depth.toFixed(2)+' ATR · '+arc.bars+' nến · '+
+  const msg='R182 · '+kind+' VÒNG LỚN · '+(macd?'GIAO CẮT LIVE':'GIÁ CẮT EMA20')+'\nBOT '+(macd?'04':'05')+' · '+sym+' '+tf+' '+(side===1?'LONG':'SHORT')+' · LIVE\n'+
+   (macd?'MACD':'Giá')+' cắt '+(side===1?'lên':'xuống')+(macd?' Signal':' EMA20')+' · LIVE · '+new Date(at).toISOString()+
+   (macd?'':'\nEMA9 sắp giao cắt · chưa cắt EMA20')+'\nGiá nến LIVE '+price+'\nVòng '+arc.depth.toFixed(2)+' ATR · '+arc.bars+' nến · '+
    (macd?'TB '+(100*arc.area/arc.bars/arc.depth).toFixed(1)+'% đỉnh':'Độ tách cực đại '+arc.peakPct.toFixed(3)+'%')+
    '\nNến chưa đóng · Tín hiệu có thể thay đổi.';
   crossSendingR182.add(token);

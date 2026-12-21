@@ -59,11 +59,11 @@ export function wideIdentity05(data){
  const m=/^(cancel:)?ema-wide05-v1:smartema:([A-Z0-9_]{1,40}):(\d+[mhdwM]):(-?1):(\d{13})$/.exec(data?.id);
  if(!m||typeof data.text!=='string'||data.text.length>3500)return null;
  const [,cancel,sym,tf,side,pivot]=m,dir=side==='1'?'LONG':'SHORT';
- const prefix=(cancel?'R182 · HỦY ENTRY THAM CHIẾU':'R182 · EMA VÒNG LỚN · GIAO CẮT LIVE')+'\nBOT 05 · '+sym+' '+tf+' '+dir;
+ const prefix=(cancel?'R182 · HỦY ENTRY THAM CHIẾU':'R182 · EMA VÒNG LỚN · GIÁ CẮT EMA20')+'\nBOT 05 · '+sym+' '+tf+' '+dir;
  if(!data.text.startsWith(prefix+(cancel?'\nENTRY ':' · ')))return null;
  if(!cancel){
   const a=/\nVòng ([\d.]+) ATR · (\d+) nến · Độ tách cực đại ([\d.]+)%/.exec(data.text);
-  if(!a||!(+a[1]>=1&&+a[2]>=7&&+a[3]>=.30)||!data.text.includes('\nEMA9 cắt '+(side==='1'?'lên':'xuống')+' EMA20 · LIVE · ')||!(Number(/\nGiá nến LIVE ([^\n]+)\n/.exec(data.text)?.[1])>0))return null;
+  if(!a||!(+a[1]>=1&&+a[2]>=7&&+a[3]>=.30)||!data.text.includes('\nEMA9 sắp giao cắt · chưa cắt EMA20\n')||!data.text.includes('\nGiá cắt '+(side==='1'?'lên':'xuống')+' EMA20 · LIVE · ')||!(Number(/\nGiá nến LIVE ([^\n]+)\n/.exec(data.text)?.[1])>0))return null;
  }
  return {kind:'entry',key:data.id};
 }
