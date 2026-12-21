@@ -63,7 +63,7 @@ export function wideIdentity05(data){
  if(!data.text.startsWith(prefix+(cancel?'\nENTRY ':' · ')))return null;
  if(!cancel){
   const a=/\nVòng gần nhất ([\d.]+) ATR · Độ tách cực đại ([\d.]+)%/.exec(data.text);
-  if(!a||!(+a[1]>=1&&+a[2]>=.30)||!data.text.includes('\nEMA9 sắp giao cắt · chưa cắt EMA20\n')||!data.text.includes('\nGiá cắt '+(side==='1'?'lên':'xuống')+' EMA20 · LIVE · ')||!(Number(/\nGiá nến LIVE ([^\n]+)\n/.exec(data.text)?.[1])>0))return null;
+  if(!a||!(+a[1]>=1&&+a[2]>=.30)||!data.text.includes('\nEMA9 đang quay về EMA20 · chưa giao cắt\n')||!data.text.includes('\nGiá cắt '+(side==='1'?'lên':'xuống')+' EMA20 · LIVE · ')||!(Number(/\nGiá nến LIVE ([^\n]+)\n/.exec(data.text)?.[1])>0))return null;
  }
  return {kind:'entry',key:data.id};
 }

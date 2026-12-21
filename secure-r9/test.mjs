@@ -193,7 +193,7 @@ assert.deepEqual(assetPaths148,['/bot10/','/bot10/app.mjs','/bot10/scanner.mjs',
  for(const id of ['wave164:BTCUSDT:5m:1:123:early','BTCUSDT:5m:1:123:cross253-ema','BTCUSDT:5m:1:123:cross253-macd'])assert.equal((await post({id,text:'legacy'})).status,403);
  for(const d of [1,-1]){
   const id='ema-wide05-v1:smartema:BTCUSDT:5m:'+d+':1800000000000';
-  const text='R182 · EMA VÒNG LỚN · GIÁ CẮT EMA20\nBOT 05 · BTCUSDT 5m '+(d===1?'LONG':'SHORT')+' · LIVE\nGiá cắt '+(d===1?'lên':'xuống')+' EMA20 · LIVE · t\nEMA9 sắp giao cắt · chưa cắt EMA20\nGiá nến LIVE 100\nVòng gần nhất 1.23 ATR · Độ tách cực đại 0.332%';
+  const text='R182 · EMA VÒNG LỚN · GIÁ CẮT EMA20\nBOT 05 · BTCUSDT 5m '+(d===1?'LONG':'SHORT')+' · LIVE\nGiá cắt '+(d===1?'lên':'xuống')+' EMA20 · LIVE · t\nEMA9 đang quay về EMA20 · chưa giao cắt\nGiá nến LIVE 100\nVòng gần nhất 1.23 ATR · Độ tách cực đại 0.332%';
   assert.equal((await post({id,text:text.replace('Giá nến LIVE 100','ENTRY 100')})).status,403);
   assert.equal((await post({id,text:text.replace('Vòng gần nhất','Vòng')})).status,403);
   assert.equal((await post({id,text:text.replace('Giá cắt','EMA9 cắt')})).status,403);
@@ -244,7 +244,8 @@ assert.deepEqual(assetPaths148,['/bot10/','/bot10/app.mjs','/bot10/scanner.mjs',
    assert(d*(check.lines[1][3](late.bar[4])[0]-check.lines[1][3](late.bar[4])[1])>0);
    assert(!tickCrossR182(check,closed,late,1,at).some(h=>h.kind==='EMA'));
    const far={};tickCrossR182(far,closed,pre,.6,at);
-   assert(!tickCrossR182(far,closed,hit,.6,at).some(h=>h.kind==='EMA'));
+   assert(Math.abs(fast-slow)>.4*.6);
+   assert(tickCrossR182(far,closed,hit,.6,at).some(h=>h.kind==='EMA'));
   }
   notify(key,pre);await Promise.resolve();assert.equal(msgs.length,0);
   notify(key,hit);notify(key,snap(j+1,100));await new Promise(setImmediate);
@@ -285,4 +286,28 @@ assert.deepEqual(assetPaths148,['/bot10/','/bot10/app.mjs','/bot10/scanner.mjs',
   assert(!arcR182([100,100-side*1.4,100-side*1.5],[100,100,100-side*.5],side,1,'EMA').ok);
  }
  console.log('BOT 05 EMA geometry independent of duration, real turn required PASS');
+}
+
+// Simulated 4h history matching the displayed ETH EMA values and its LONG mirror.
+{
+ const {tickCrossR182}=await import('./live-priority-r176.mjs');
+ const span=14400000,t=1800000000000,at=t+60000,p=1515.91;
+ const fast=(1537.45-.2*p)/.8,slow=(1518.21-2*p/21)*21/19;
+ const rise=(fast-slow)/((19/21)**8-.8**8),base=slow-rise*(1-(19/21)**8);
+ for(const side of [-1,1]){
+  const mirror=v=>side===-1?v:2*slow-v;
+  const closed=Array.from({length:120},(_,i)=>{
+   const v=mirror(i<112?base:base+rise);
+   return [t+(i-120)*span,v,v,v,v,0,t+(i-119)*span-1];
+  });
+  const state={},tick=(v,ms)=>tickCrossR182(state,closed,{at:at+ms,bar:[t,slow,slow+4,slow-4,mirror(v),0,t+span-1]},20,at+ms);
+  assert(!tick(slow+1,-200).some(x=>x.kind==='EMA'));
+  assert(!tick(slow+.1,-100).some(x=>x.kind==='EMA'));
+  const hit=tick(p,0).find(x=>x.kind==='EMA');
+  assert.equal(hit?.side,side);assert.equal(hit.price,mirror(p));
+  const [f,s]=state.lines[1][3](mirror(p));
+  assert(Math.abs(f-mirror(1537.45))<1e-8&&Math.abs(s-mirror(1518.21))<1e-8);
+  assert(!tick(p-.1,100).some(x=>x.kind==='EMA'));
+ }
+ console.log('BOT 05 ETH 4h synthetic SHORT and mirrored LONG PASS');
 }
