@@ -116,3 +116,32 @@ for(const side of [1,-1]){
  assert.equal(flowView(base,{...sample,live:{...sample.live,end:ms*2}}).delta,null)
 }
 console.log('V4 mirrored BTC delta, independent regions, invalidation, OI and sample boundaries PASS')
+import {tape14} from './live14.mjs'
+const tape=tape14()
+for(const side of [1,-1]){
+ const s=tape.state(),start=100*ms,t=start+301000
+ s.seed={end:start-1,c:100,fast:100,slow:100,a:100,z:100,signal:0,hist:0,high:101,low:99,mean:100,atr:2,volumes:Array(20).fill(100),ranges:Array(14).fill(2)}
+ const candle=(at,price,x=false)=>tape.ingest(s,{e:'kline',E:at,k:{i:'15m',t:start,T:start+ms-1,o:100,l:96,h:104,c:price,q:180,x}},at)
+ for(let i=0;i<301;i++){
+  const T=start+i*1000,d={e:'aggTrade',a:i,p:100+side*Math.max(0,i-285)/6,q:1,m:i<286?side>0:side<0,T}
+  tape.ingest(s,d,T);tape.ingest(s,d,T)
+ }
+ candle(t,100+side*3)
+ const r=tape.sample(s,t)
+ assert.equal(r.side,side)
+ assert.equal(Object.keys(r.windows).length,7)
+ assert.equal(r.windows[15].delta,side*100)
+ assert.equal(r.windows[1].largest,100+side*2.5)
+ assert.equal(tape.step(s,r,t).kind,'open')
+ assert.equal(tape.step(s,r,t+1),null)
+ assert.equal(tape.sample(s,t+7000).side,0)
+ assert.equal(tape.step(s,{...r,windows:{15:{delta:-side*25}}},t+500).kind,'cancel')
+ assert.equal(tape.step(s,r,t+600),null)
+ tape.ingest(s,{e:'aggTrade',a:305,p:100,q:1,m:true,T:t},t)
+ assert.equal(tape.sample(s,t).side,0)
+ candle(start+ms,102,true)
+ assert.equal(s.seed.end,start+ms-1)
+ assert.equal(s.seed.fast,100.4)
+ tape.reset(s);assert.equal(s.bins.size,0);assert.equal(s.k,null)
+}
+console.log('V5 LIVE windows, bidirectional signals, duplicates, expiry, gaps and M15 rollover PASS')

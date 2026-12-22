@@ -2,7 +2,16 @@ import assert from 'node:assert/strict';import fs from 'node:fs';import http fro
 const require=createRequire('/tmp/vr-pc-smoke/package.json'),{chromium}=require('playwright');
 const html=fs.readFileSync('secure-r9/dist/index.html');const server=http.createServer((req,res)=>{const path=new URL(req.url,'http://localhost').pathname;if(path==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(html)}if(path==='/top10-v2.0.29-price-cursor.js'){res.setHeader('Content-Type','text/javascript');return res.end(fs.readFileSync('secure-r9/dist/top10-v2.0.29-price-cursor.js'))}if(['/session/status','/session/renew','/verify'].includes(path)){res.setHeader('Content-Type','application/json');return res.end('{"ok":true}')}res.statusCode=404;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;const browser=await chromium.launch({executablePath:process.env.PC_CHROME,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});const page=await browser.newPage({viewport:{width:430,height:932},isMobile:true,hasTouch:true});page.setDefaultTimeout(20000);const errors=[];page.on('pageerror',e=>{if(errors.length<30)errors.push(e.message)});
-await page.routeWebSocket('**/*',()=>{});
+await page.routeWebSocket('**/*',ws=>{
+ if(!ws.url().includes('btcusdt@aggTrade/btcusdt@kline_15m'))return
+ let a=0
+ const timer=setInterval(()=>{
+  const T=Date.now(),t=Math.floor(T/900000)*900000
+  ws.send(JSON.stringify({data:{s:'BTCUSDT',e:'aggTrade',T,a:a++,m:false,p:'131.234',q:'3'}}))
+  ws.send(JSON.stringify({data:{s:'BTCUSDT',e:'kline',E:T,k:{t,T:t+899999,i:'15m',h:'135',l:'125',o:'130',c:'131.234',q:'7000',x:false}}}))
+ },250)
+ ws.onClose(()=>clearInterval(timer))
+});
 await page.route('**/*',route=>{const u=new URL(route.request().url());if(u.origin===base)return route.continue();if(u.hostname==='fapi.binance.com'&&u.pathname==='/fapi/v1/exchangeInfo')return route.fulfill({json:{symbols:['BTCUSDT','ETHUSDT','XAUUSDT','SOLUSDT'].map(symbol=>({symbol,status:'TRADING',quoteAsset:'USDT',contractType:'PERPETUAL'}))}});if(u.hostname==='fapi.binance.com'&&u.pathname==='/fapi/v1/klines'){const tf=u.searchParams.get('interval')||'15m',n=Number(tf.slice(0,-1)),span=n*({m:60000,h:3600000,d:86400000,w:604800000,M:2592000000}[tf.slice(-1)]||60000),now=Math.floor(Date.now()/span)*span;return route.fulfill({json:Array.from({length:300},(_,i)=>{const t=now-(299-i)*span,o=100+i*.1+Math.sin(i/3),c=o+.1*Math.sin(i);return [t,String(o),String(Math.max(o,c)+.3),String(Math.min(o,c)-.3),String(c),'100',t+span-1,'10000',100,'55','5500','0']})})}return route.abort()});
 try{
  await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});await page.waitForFunction(()=>typeof window.r148IndependentViewer?.open==='function'&&typeof window.bot07Charts==='function');
@@ -11,7 +20,9 @@ try{
  await page.waitForSelector('#vietBot14',{state:'attached',timeout:7000})
  await page.evaluate(()=>{document.querySelector('#vietBot14').open=true;document.querySelector('#vietBot14 [data-start]').click()})
  await page.waitForFunction(()=>document.querySelector('#vietBot14 [data-msg]').textContent.includes('2/2 mã'),null,{timeout:16000})
- assert.equal(await page.locator('#vietBot14 tbody tr').count(),7)
+ await page.waitForFunction(()=>document.querySelector('#vietBot14 [data-ws]').textContent.includes('131.234'),null,{timeout:7000})
+ assert.equal(await page.locator('#vietBot14 [data-ws] tbody tr').count(),7)
+ assert.equal(await page.locator('#vietBot14 [data-board] tbody tr').count(),7)
  assert.equal(await page.locator("#vietBot14 .b14meter").count(),10)
  assert.equal(await page.locator("#vietBot14 [data-live]").isChecked(),false)
  await page.evaluate(()=>{document.querySelector('#vietBot14 [data-stop]').click();document.querySelector('#vietBot14').open=false})
@@ -19,7 +30,7 @@ try{
  assert.equal(await page.locator('#vietBot14 [data-control]').count(),1)
  assert.equal(await page.locator('#vietBot14 [data-v4] [data-lane]').count(),4)
  assert.equal(await page.locator('#vietBot14 [data-flow]').count(),1)
- console.log('BOT14 browser PASS V4 + V3 + V2')
+ console.log('BOT14 browser PASS V5 WS + V4 + V3 + V2')
  const dashboard=await page.evaluate(()=>['macd','ema','smartmacd','smartema','boll'].map(id=>window.vietAuxResultsR173.snapshot(id)));
  assert.equal(dashboard.length,5);for(const s of dashboard){assert.equal(s.threshold,['smartmacd','smartema','boll'].includes(s.id)?75:65);assert(Array.isArray(s.sides.long.frames));assert(Array.isArray(s.sides.short.frames));assert(Number.isFinite(s.telegram.waiting));}
  await page.evaluate(()=>document.querySelector('[data-results-r171="boll"]>button').click());
