@@ -25,7 +25,8 @@ native++;window.vietThresholdR173=()=>75
 if(!waveCrossR164(item,z,now))continue
 assert(!waveCrossR164(item,{...z,close:now-6000},now))
 assert(!waveCrossR164(item,{...z,hist183:null},now))
-for(const fail of [{macd184:.49},{ema184:.99},{pct184:.29}])assert(!waveCrossR164(item,{...z,...fail},now))
+for(const fail of id==='macd'?[{macd184:.49}]:[{ema184:.99},{pct184:.29}])assert(!waveCrossR164(item,{...z,...fail},now))
+assert(waveCrossR164(item,{...z,...(id==='macd'?{ema184:null,pct184:null}:{macd184:null})},now))
 const savedApi=window.vietWaveR164;
 for(const [api,expected] of [[null,null],[{review:()=>{throw Error('offline')}},null],[{review:()=>({score:1,coverage:5,side:d,owners:[z.kind]})},1]]){
  window.vietWaveR164=api;const copy={...z};assert(waveCrossR164(item,copy,now));assert.equal(copy.wideAI.score,expected)
@@ -85,6 +86,10 @@ console.log('Two hollow bars and continuing live window PASS');
   assert.equal(msgs.length,1);assert.equal(signalIdentity(msgs[0])?.key,msgs[0].id);assert(msgs[0].text.includes(id==='ema'?'chưa có điểm':'1/100'));
   earlyWarningR178(now);await new Promise(setImmediate);assert.equal(msgs.length,1);
   assert.equal(msgs[0].id.split(':').at(-1),String(v.waveAt))
+  const widths=(m,e,p)=>signalIdentity({...msgs[0],text:msgs[0].text.replace(/\nMACD .* ATR .*%/,'\nMACD '+m+' ATR · EMA '+e+' ATR · '+p+'%')})
+  assert(widths(...(id==='macd'?[.5,'—','—']:['—',1,.3])))
+  assert(!widths(...(id==='macd'?[.49,2,1]:[1,.99,1])))
+  if(id==='ema')assert(!widths(1,2,.29))
   const proof=h=>signalIdentity({...msgs[0],text:msgs[0].text.replace(/Histogram [^\n]+/,'Histogram '+h.join(' → '))})
   assert(proof(v.side===1?[-5,-4,-3,-2,-1]:[1,2,3,4,3,2]))
   assert(!proof(v.side===1?[-5,-4,-3,-2,1,-1]:[1,2,3,4,-1,2,1]))
@@ -141,4 +146,23 @@ for(const side of [1,-1]){
  assert(hits.MACD.length>=2)
  assert(hits.EMA[0][0]>hits.MACD[0][0])
  console.log('Delayed line turn and stable wave ID',side,'PASS')
+}
+// Exercise the actual scanner with one narrow indicator, not just the relay.
+for(const target of ['MACD','EMA']){
+ let found=false
+ outer:for(const len of [8,12,18,30,45,65])for(const bump of [1,2,3,5,8,10])for(const atr of [.25,.5,1,1.5,2,3,4,5,6]){
+  const prices=Array.from({length:120},(_,i)=>1000-Math.min(len-2,Math.max(0,i-119+len))*1.1)
+  prices.push(prices.at(-1)+bump)
+  const bars=prices.map((p,i)=>[t+(i-120)*span,p,p,p,p,1,t+(i-119)*span-1])
+  const q={at:now,p:prices.at(-1)}
+  const z=hollowTurnR183(bars,atr,target,q)
+  if(!z)continue
+  if(target==='MACD'?z.ema184>=1&&z.pct184>=.3:z.macd184>=.5)continue
+  const diag={}
+  assert.equal(hollowTurnR183(bars,atr,target==='MACD'?'EMA':'MACD',q,diag),null)
+  assert.match(diag.reason,/chưa đạt/)
+  console.log('Independent scanner PASS',target,z.macd184,z.ema184,z.pct184)
+  found=true;break outer
+ }
+ assert(found,target)
 }

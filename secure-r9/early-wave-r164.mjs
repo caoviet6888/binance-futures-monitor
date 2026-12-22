@@ -99,7 +99,7 @@ export function waveCrossR164(item,z,now){
     !Number.isFinite(z.close)||now-z.close>5000||z.close>now+1000)return false;
  const {sym,tf}=item.value,id=z.kind.toLowerCase();
  if(!['macd','ema'].includes(id)||!z.owners251?.includes(id)||!dirTFAllowedR44(id,z.side,tf)||!route274(id,sym,tf))return false;
- if(!z.hist183||hollowSideR183(z.hist183)!==z.side||!(z.macd184>=.5&&z.ema184>=1&&z.pct184>=.3))return false;
+ if(!z.hist183||hollowSideR183(z.hist183)!==z.side||!(id==='macd'?z.macd184>=.5:z.ema184>=1&&z.pct184>=.3))return false;
  z.wideAI={kind:z.kind,side:z.side,pivot:z.pivot,score:null,coverage:null};
  if(!api)return true;
  try{

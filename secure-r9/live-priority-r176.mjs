@@ -710,44 +710,56 @@ export function notifyCrossR182(key,snap){
 }
 // Two history references, two completed hollow bars, then the forming bar.
 // Reject an already running sequence so bar 4 cannot masquerade as bar 3.
-export function hollowTurnR183(k,atr,kind,q){
+export function hollowTurnR183(k,atr,kind,q,diag){
+ const reject=reason=>{if(diag)diag.reason=reason;return null};
  if(!k||k.length<4||!(atr>0))return null;
  const prices=k.map(b=>+b[4]),n=k.length-1;
  if(prices.some(v=>!Number.isFinite(v)||v<=0))return null;
  const e26=ema(prices,26),dif=ema(prices,12).map((v,i)=>v-e26[i]),signal=ema(dif,9);
  const h=dif.map((v,i)=>v-signal[i]),side=-Math.sign(h[n]);
- if(!side)return null;
+ if(!side)return reject('Histogram bằng 0');
+ if(diag)diag.side=side;
  const e9=ema(prices,9),e20=ema(prices,20);
  const m=arcR182(dif,signal,side,atr,'MACD_TOUCH',true),e=arcR182(e9,e20,side,atr,'EMA',true);
- if(!m?.ok||!e?.ok)return null;
+ const macd=kind==='MACD',arc=macd?m:e;
+ if(diag)Object.assign(diag,{depth:arc?.depth,pct:macd?null:arc?.peakPct});
+ if(!arc?.ok)return reject(macd?'MACD chưa đạt 0,5 ATR':'EMA chưa đạt 1 ATR và 0,3%');
+ // The other arc must not determine eligibility or reset this bot.
+ let start=arc.start;
+ if(!macd){
+  let signStart=n;
+  while(signStart>0&&side*h[signStart-1]<0)signStart--;
+  start=Math.max(start,signStart);
+ }
  // Never carry an armed pair across an EMA/MACD reset. Keep the first
  // eligible candle as the relay key even when the line turns much later.
  let first=-1,last=-1;
- for(let j=Math.max(2,m.start,e.start);j<=n-2;j++){
+ for(let j=Math.max(2,start);j<=n-2;j++){
   if(h[j-1]<h[j]&&h[j]<h[j+1]&&side*h[j]<0&&side*h[j+1]<0){
    if(first<0)first=j;
    last=j;
   }
  }
- if(first<0)return null;
+ if(first<0)return reject('Chưa có 2 cột rỗng liên tiếp');
  const hist=h.slice(last-2);
- if(hollowSideR183(hist)!==side)return null;
- const waveAt=+k[first+2][0];
- const macd=kind==='MACD',arc=macd?m:e,gap=side*(macd?-h[n]:e20[n]-e9[n]);
+ if(hollowSideR183(hist)!==side)return reject('Chờ cột xanh đặc thấp hơn');
+ const waveAt=+k[arc.start][0];
+ const gap=side*(macd?-h[n]:e20[n]-e9[n]);
  // Histogram contraction alone cannot establish a turn of DIF or EMA9.
  // Compare the forming bar with the last closed bar, never with another live tick.
  const line=macd?dif:e9,turn185=[line[n-1],line[n]];
- if(!(side*(turn185[1]-turn185[0])>0))return null;
+ if(!(side*(turn185[1]-turn185[0])>0))return reject(macd?'DIF chưa quay đầu':'EMA9 chưa quay đầu');
  const width=arc.depth*atr;
  const st={kind,j:n-1,event:n,c:-1,stage:'turn',start253:arc.start,turning:true,funnel254:true,
   gap:width,currentGap255:gap,remaining255:gap/width,shrink:arc.recovery,ratio:arc.recovery,eta:null,
-  turn185,macd184:m.depth,ema184:e.depth,pct184:e.peakPct,hist183:hist,waveAt,bar183:+k[n][0],depth183:arc.depth};
+  turn185,macd184:m?.depth??null,ema184:e?.depth??null,pct184:e?.peakPct??null,hist183:hist,waveAt,bar183:+k[n][0],depth183:arc.depth};
  return candidate253(k,st,atr,side,q);
 }
 export function indicators253(closed,q,now,tf,atr,smart,macdOn,emaOn){
- const k=macdOn&&liveBar252(closed,q,now,tf),z=k&&hollowTurnR183(k,atr,'MACD',q);
- if(macdOn)count256('MACD',z?'MACD + EMA · từ cột 3':'Chờ hai vòng lớn và quay đầu từ cột 3');
- return {out:z?[z]:[],late:[]};
+ const diag={};
+ const k=macdOn&&liveBar252(closed,q,now,tf),z=k&&hollowTurnR183(k,atr,'MACD',q,diag);
+ if(macdOn)count256('MACD',z?'MACD · từ cột 3':'Chờ MACD và Histogram');
+ return {out:z?[z]:[],late:[],diag};
 }
 export function applyQualityR182(html){
  selfTestR182();
@@ -755,9 +767,9 @@ export function applyQualityR182(html){
  // Remove the former percentage probes and both legacy signal generators from the build.
  const swap=(from,to,body)=>{const i=html.indexOf(from),j=html.indexOf(to,i+1);if(i<0||j<=i)throw Error('H183 '+from);html=html.slice(0,i)+body+'\n'+html.slice(j)};
  swap('function band257(', 'function emaPreSignal265b(',[hollowSideR183,hollowTurnR183].map(f=>f.toString()).join('\n'));
- swap('const k=[...closed,x],prices=k.map','function resetAudit256()',`const k=[...closed,x],q={p:+x[4],at:snap.at},z=hollowTurnR183(k,atr,'EMA',q);
+ swap('const k=[...closed,x],prices=k.map','function resetAudit256()',`const k=[...closed,x],q={p:+x[4],at:snap.at},diag={},z=hollowTurnR183(k,atr,'EMA',q,diag);
  if(z)out.push({...z,emaPre265b:true,entryQuote265b:q});
- return {out,audit:[z?'MACD + EMA · từ cột 3':'Chờ hai vòng lớn và quay đầu từ cột 3'],q};
+ return {out,audit:[z?'EMA · từ cột 3':'Chờ EMA và Histogram'],q,diag};
 }`);
  swap('function indicators253(', 'const crossState262=',indicators253.toString());
  one('function label253(z){',"function label253(z){if(z.hist183)return (z.side===1?'LONG ':'SHORT ')+z.kind+' · 2 cột rỗng + cột LIVE';");
@@ -831,7 +843,7 @@ export function applyQualityR182(html){
    msg='BOT '+num+' · '+(z.side===1?'ĐÁY LONG':'ĐỈNH SHORT')+' · '+z.sym+' '+z.tf+
     '\n'+(z.side===1?'2 đỏ rỗng · từ cột 3 đỏ LIVE':'2 xanh rỗng · từ cột 3 xanh đặc LIVE')+
     '\nHistogram '+z.hist183.map(String).join(' → ')+
-    '\nMACD '+z.macd184.toFixed(3)+' ATR · EMA '+z.ema184.toFixed(3)+' ATR · '+z.pct184.toFixed(3)+'%'+
+    '\nMACD '+(z.macd184?.toFixed(3)??'—')+' ATR · EMA '+(z.ema184?.toFixed(3)??'—')+' ATR · '+(z.pct184?.toFixed(3)??'—')+'%'+
     '\n'+(id==='macd'?'DIF':'EMA9')+' '+z.turn185.join(' → ')+
     '\nEntry tham chiếu '+fmt(z.entry)+' · AI tham khảo '+(r.score==null?'chưa có điểm':r.score+'/100 · DL '+r.coverage+'%')+
     '\nNến chưa đóng · Chưa xác nhận khớp lệnh.';

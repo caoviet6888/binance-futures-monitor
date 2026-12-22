@@ -79,8 +79,11 @@ function hollowIdentity183(data){
   (side===1?'2 đỏ rỗng · cột 3 đỏ LIVE':'2 xanh rỗng · cột 3 xanh đặc LIVE');
  const extended=data.text.startsWith(title.replace('· cột 3','· từ cột 3')+'\n');
  if(!extended&&!data.text.startsWith(title+'\n'))return null;
- const proof=/\nHistogram ([^\n]+)\nMACD ([\d.]+) ATR · EMA ([\d.]+) ATR · ([\d.]+)%\n(DIF|EMA9) ([^\s]+) → ([^\s]+)\nEntry tham chiếu /.exec(data.text);
- if(!proof||!(+proof[2]>=.5&&+proof[3]>=1&&+proof[4]>=.3))return null;
+ const proof=/\nHistogram ([^\n]+)\nMACD (\d+(?:\.\d+)?|—) ATR · EMA (\d+(?:\.\d+)?|—) ATR · (\d+(?:\.\d+)?|—)%\n(DIF|EMA9) ([^\s]+) → ([^\s]+)\nEntry tham chiếu /.exec(data.text);
+ if(!proof)return null;
+ const mOK=Number.isFinite(+proof[2])&&+proof[2]>=.5;
+ const eOK=Number.isFinite(+proof[3])&&Number.isFinite(+proof[4])&&+proof[3]>=1&&+proof[4]>=.3;
+ if(!(extended?(macd?mOK:eOK):mOK&&eOK))return null;
  // Fail closed for old clients that sent identical 02/03 signals without a line turn.
  if(proof[5] !== (macd?'DIF':'EMA9')||!Number.isFinite(+proof[6])||!Number.isFinite(+proof[7])||
     !(side*(+proof[7]- +proof[6])>0))return null;

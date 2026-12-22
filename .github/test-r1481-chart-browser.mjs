@@ -54,6 +54,7 @@ try{
  await viewer.locator('[data-close]').click();await viewer.waitFor({state:'detached'});assert(await old.evaluate(e=>e.isConnected));assert.equal(await page.locator('#master07entry .mc36pane').count(),3);
  await page.evaluate(()=>window.canvas85Main('BTCUSDT','15m'));await viewer.waitFor({state:'visible'});await page.keyboard.press('Escape');await viewer.waitFor({state:'detached'});assert(await old.evaluate(e=>e.isConnected));
  console.log('PASS mobile V190 actual canvas, symbol/frame change, close and Escape keep original BOT07 chart nodes.');
+ await page.waitForSelector('#turnAudit23',{state:'attached',timeout:7000})
  await import('../secure-r9/test-flow-audit.mjs');
  await page.waitForSelector('#vietFlowAudit',{state:'attached',timeout:7000})
  await import('../secure-r9/test-bot13.mjs');
@@ -104,6 +105,19 @@ await page.waitForSelector('#vietFlowAudit [data-focus]:has-text("Rút chân CÓ
 await page.evaluate(()=>window.testFlow('dual-h3-v3:macd:BTCUSDT:1m:1:123'))
 assert.equal(await page.evaluate(()=>JSON.parse(localStorage['viet.flow.audit.v1'])[0].delta),-60)
 assert(await page.evaluate(()=>document.documentElement.scrollWidth<=360))
+const {turnAudit}=await import('../secure-r9/turn-audit.mjs')
+await page.addScriptTag({content:'window.testTurns=('+turnAudit.toString()+')()'})
+await page.evaluate(()=>{
+ window.testTurns('macd','BTCUSDT 15m','DIF chưa quay đầu',1,.62,null)
+ window.testTurns('ema','ETHUSDT 1h','EMA9 chưa quay đầu',-1,1.1,.45)
+})
+await page.click('#turnAudit23 > summary')
+await page.fill('#turnAudit23 input[type=search]','BTC')
+await page.fill('#turnAudit23 input[aria-label="Khung kiểm tra"]','M15')
+const reasons=await page.locator('#turnAudit23 [data-latest]').innerText()
+assert(reasons.includes('DIF chưa quay đầu')&&!reasons.includes('ETHUSDT'))
+assert(await page.evaluate(()=>document.documentElement.scrollWidth<=360))
+console.log('Mobile turn audit PASS')
 console.log('Mobile flow audit PASS',n)
 console.log('Mobile mock PASS',n)
 await page.close()
