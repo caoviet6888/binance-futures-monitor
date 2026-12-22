@@ -60,9 +60,9 @@ assert(found,id+' '+d+' no native signal approved')
 }
 for(const live of [-1,-2,-4])assert.equal(hollowSideR183([-3,-4,-3,-2,live]),1);
 assert.equal(hollowSideR183([2,1,3,4,2]),-1);
-for(const v of [[-5,-4,-3,-2,-1],[-2,-4,-4,-1,-2],[-3,-4,-3,-2,0],[-3,-4,-3,-2,1],[1,2,3,4,2],[2,1,3,4,4],[2,1,3,4,5],[2,1,3,4,-1],[2,1,3,4,NaN]])assert.equal(hollowSideR183(v),0);
+for(const v of [/* broken sequences */[-2,-4,-4,-1,-2],[-3,-4,-3,-2,0],[-3,-4,-3,-2,1],[2,1,3,4,4],[2,1,3,4,5],[2,1,3,4,-1],[2,1,3,4,NaN]])assert.equal(hollowSideR183(v),0);
 assert(!html.includes('function probe256(')&&!html.includes('function emaPreProbe265b('));
-console.log('Two hollow bars then third live bar only PASS');
+console.log('Two hollow bars and continuing live window PASS');
 
 ;(async()=>{
  const {signalIdentity}=await import('./worker.mjs');
@@ -84,6 +84,10 @@ console.log('Two hollow bars then third live bar only PASS');
   live=snap;quotes.set(sym,quote);earlyWarningR178(now);await new Promise(setImmediate);
   assert.equal(msgs.length,1);assert.equal(signalIdentity(msgs[0])?.key,msgs[0].id);assert(msgs[0].text.includes(id==='ema'?'chưa có điểm':'1/100'));
   earlyWarningR178(now);await new Promise(setImmediate);assert.equal(msgs.length,1);
+  assert.equal(msgs[0].id.split(':').at(-1),String(v.waveAt))
+  const proof=h=>signalIdentity({...msgs[0],text:msgs[0].text.replace(/Histogram [^\n]+/,'Histogram '+h.join(' → '))})
+  assert(proof(v.side===1?[-5,-4,-3,-2,-1]:[1,2,3,4,3,2]))
+  assert(!proof(v.side===1?[-5,-4,-3,-2,1,-1]:[1,2,3,4,-1,2,1]))
  }
  console.log('02/03 Telegram mock: LIVE reversal, accepted messages and dedupe PASS');
 })().catch(e=>{console.error(e);process.exitCode=1});
@@ -111,3 +115,30 @@ for(const side of [1,-1]){
  [100,98,96,93,97,96,95,93,90,87,91,90,95,94,97,102,101,99,100,104,98.91]),['EMA']);
 }
 console.log('Independent DIF and EMA9 turn checks for LONG/SHORT PASS');
+assert.equal(hollowSideR183([-5,-4,-3,-2,-1]),1)
+assert.equal(hollowSideR183([1,2,3,4,2]),-1)
+assert.equal(hollowSideR183([2,1,3,4,2,1]),-1)
+assert.equal(hollowSideR183([-3,-4,-3,-2,-3,-1]),1)
+assert.equal(hollowSideR183([-3,-4,-3,-2,1,-1]),0)
+assert.equal(hollowSideR183([2,1,3,4,0,2,1]),0)
+for(const side of [1,-1]){
+ const prices=Array.from({length:120},(_,i)=>100-side*Math.min(Math.max(i-104,0),13)*1.1)
+ if(side<0){prices[117]=prices[116];prices[118]=prices[117]+2;prices[119]=prices[118]+2}
+ const hits={MACD:[],EMA:[]}
+ for(let j=0;j<9;j++){
+  const p=prices.at(-1)+side*(j<4?-.1:2.0)
+  prices.push(p)
+  const bars=prices.map((v,i)=>[t+(i-120)*span,v,v,v,v,1,t+(i-119)*span-1])
+  for(const kind of Object.keys(hits)){
+   const z=hollowTurnR183(bars,1,kind,{p,at:bars.at(-1)[0]+1})
+   if(z)hits[kind].push([j,z.waveAt,z.bar183])
+  }
+ }
+ for(const rows of Object.values(hits)){
+  assert(rows.length&&rows.every(([,start,bar])=>bar>start))
+  assert.equal(new Set(rows.map(r=>r[1])).size,1)
+ }
+ assert(hits.MACD.length>=2)
+ assert(hits.EMA[0][0]>hits.MACD[0][0])
+ console.log('Delayed line turn and stable wave ID',side,'PASS')
+}
