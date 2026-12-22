@@ -43,3 +43,40 @@ for(const d of [-1,1]){
  assert.equal(preview(a,now+60000,closed),null)
 }
 console.log('V2 live mirrored reversal, stronger pressure, first scan, repeats and expiry PASS')
+const {transition}=trend14()
+for (const side of [1,-1]){
+ const series=Array.from({length:235},(_,i)=>[i*ms,100,101,99,100,1,(i+1)*ms-1,100,1,1,50])
+ const steps=[[100,100,93,94,250,50],[94,99,93,98,110,45],[95,98,90,96,250,75],
+  [96,101,96,100,180,110],[100,104,100,103,170,100],[103,108,103,107,180,110],[107,108,89,89,100,20]]
+ let prev,anchor
+ for (const [i,[o,h,l,c,v,b]] of steps.entries()){
+  const t=series.length*ms,closed=read(series,'15m',t)
+  series.push([t,...(side===1?[o,h,l,c]:[200-o,200-l,200-h,200-c]),1,t+ms-1,v,1,1,side===1?b:v-b])
+  const live=preview(series,t+100,closed)
+  assert.deepEqual(read(series,'15m',t+100),closed)
+  const r=read(series,'15m',t+ms)
+  assert.equal(r.v3.stage,(i+1)%7)
+  if(i===2)anchor=r.v3.at
+  if(i>=2&&i<6){
+   assert.equal(r.v3.at,anchor)
+   assert(r.v3.memory>0)
+   assert.equal(r.v3.side,side)
+  }
+  if(i===3){
+   assert.equal(side>0?r.wick:r.top,0)
+   assert(transition({live:prev},{live},t+100))
+   assert(!transition(null,{live},t+100))
+   assert(!transition({live},{live:{...live,seen:t+200}},t+200))
+   assert(!transition({live:prev},{live},t+ms))
+  }
+  if(i===4)assert.equal(live.v3.stage,4)
+  if(i===6){
+   assert.equal(r.v3.memory,0)
+   assert(r.v3.invalid)
+   series.at(-1)[4]=side===1?107:93
+   assert.equal(preview(series,t+200,closed).v3.at,anchor)
+  }
+  prev=live
+ }
+}
+console.log('V3 six phases, wickless continuation, tentative invalidation, reset and mirrored alerts PASS')

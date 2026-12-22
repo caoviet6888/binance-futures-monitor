@@ -15,7 +15,9 @@ try{
  assert.equal(await page.locator("#vietBot14 .b14meter").count(),10)
  assert.equal(await page.locator("#vietBot14 [data-live]").isChecked(),false)
  await page.evaluate(()=>{document.querySelector('#vietBot14 [data-stop]').click();document.querySelector('#vietBot14').open=false})
- console.log('BOT14 browser PASS')
+ assert.equal(await page.locator('#vietBot14 [data-v3]').count(),2)
+ assert.equal(await page.locator('#vietBot14 [data-control]').count(),1)
+ console.log('BOT14 browser PASS V3 + V2')
  const dashboard=await page.evaluate(()=>['macd','ema','smartmacd','smartema','boll'].map(id=>window.vietAuxResultsR173.snapshot(id)));
  assert.equal(dashboard.length,5);for(const s of dashboard){assert.equal(s.threshold,['smartmacd','smartema','boll'].includes(s.id)?75:65);assert(Array.isArray(s.sides.long.frames));assert(Array.isArray(s.sides.short.frames));assert(Number.isFinite(s.telegram.waiting));}
  await page.evaluate(()=>document.querySelector('[data-results-r171="boll"]>button').click());
