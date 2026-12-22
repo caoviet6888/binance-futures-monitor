@@ -54,6 +54,8 @@ try{
  await viewer.locator('[data-close]').click();await viewer.waitFor({state:'detached'});assert(await old.evaluate(e=>e.isConnected));assert.equal(await page.locator('#master07entry .mc36pane').count(),3);
  await page.evaluate(()=>window.canvas85Main('BTCUSDT','15m'));await viewer.waitFor({state:'visible'});await page.keyboard.press('Escape');await viewer.waitFor({state:'detached'});assert(await old.evaluate(e=>e.isConnected));
  console.log('PASS mobile V190 actual canvas, symbol/frame change, close and Escape keep original BOT07 chart nodes.');
+ await import('../secure-r9/test-flow-audit.mjs');
+ await page.waitForSelector('#vietFlowAudit',{state:'attached',timeout:7000})
  await import('../secure-r9/test-bot13.mjs');
  await page.waitForSelector('#vietBot13',{state:'attached',timeout:7000});
  await (async()=>{
@@ -86,6 +88,23 @@ assert.equal(await page.evaluate(()=>JSON.parse(localStorage['viet13.paper.v3'])
 assert.equal(await page.evaluate(()=>Object.keys(JSON.parse(localStorage['viet13.paper.v4']).books).length),7)
 assert(await page.evaluate(()=>document.documentElement.scrollWidth<=360))
 await page.click('button:text-is("Dừng")')
+const {flowPanel,flowEngine}=await import('../secure-r9/flow-audit.mjs')
+await page.evaluate(()=>{
+ const host=document.createElement('div');host.id='vr249controls';host.innerHTML='<div class="vr249grid"></div>';document.body.append(host)
+})
+await page.evaluate(()=>{
+ const t=Date.now()-45000
+ const row=x=>[x,98,101,90,100,1,x+59999,100,1,1,20]
+ const item={selected252:true,closed252:Array.from({length:20},(_,i)=>row(t+(i-20)*60000))}
+ window.mockFeed={active:()=>true,items:()=>[['BTCUSDT 1m',item]],get:()=>item,snap:()=>({at:Date.now(),bar:row(t)}),quote:()=>null,flow:()=>({})}
+})
+await page.addScriptTag({content:'window.testFlow=('+flowPanel.toString()+')('+flowEngine.toString()+',window.mockFeed)'})
+await page.click('#vietFlowAudit > summary')
+await page.waitForSelector('#vietFlowAudit [data-focus]:has-text("Rút chân CÓ")',{timeout:5000})
+await page.evaluate(()=>window.testFlow('dual-h3-v3:macd:BTCUSDT:1m:1:123'))
+assert.equal(await page.evaluate(()=>JSON.parse(localStorage['viet.flow.audit.v1'])[0].delta),-60)
+assert(await page.evaluate(()=>document.documentElement.scrollWidth<=360))
+console.log('Mobile flow audit PASS',n)
 console.log('Mobile mock PASS',n)
 await page.close()
 })();

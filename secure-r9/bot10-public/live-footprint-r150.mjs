@@ -42,8 +42,28 @@ export function makeLiveFootprintR150({clock=Date.now,Socket=WebSocket,maxSymbol
   return {source:'WS',windowMs:ms,at:t,last:last.t,price:last.p,count,spanMs:coverage,complete,delta,move,absorption,divergence,pocShift,exhaustion,truncated:coverage<ms-1000,footprint:{poc,buy,sell,buyStack:complete?buyStack:null,sellStack:complete?sellStack:null,quality:complete?'LIVE_OK':'WARMUP'},levels:[...levels.values()].sort((a,b)=>(b.b+b.s)-(a.b+a.s)).slice(0,8).sort((a,b)=>b.price-a.price)};
  }
  function snapshot(sym,t=clock()){const s=states.get(sym);if(!s||!s.ws||!s.last||t<s.last||t-s.last>5000)return null;if(s.memo&&t-s.memoAt<1000&&t>=s.memoAt)return s.memo;const out={};for(let i=0;i<windows.length;i++)out[names[i]]=measure(s,t,windows[i]);s.memo=out;s.memoAt=t;return out;}
+ // Summarize only observed trades inside the requested candle and price bands.
+ function zones(sym,start,end,low,high,t=clock()){
+  const s=states.get(sym),from=Math.max(start,t-60000),until=Math.min(t,end)
+  if(!s?.ws||!(high>low&&low>0&&until>from)||t-s.last>5000||s.last>t)return null
+  const bottom=low+.2*(high-low),top=high-.2*(high-low)
+  let buy=0,sell=0,bb=0,bs=0,tb=0,ts=0,n=0,early=0,late=0,eb=0,lb=0
+  for(let i=s.rows.length-1;i>=s.head;i--){
+   const x=s.rows[i]
+   if(x.t<from)break
+   if(x.t>until)continue
+   if(x.p<low||x.p>high)return null
+   n++;buy+=x.b;sell+=x.s
+   if(x.t<(from+until)/2){early+=x.s;eb+=x.b}else{late+=x.s;lb+=x.b}
+   if(x.p<=bottom){bb+=x.b;bs+=x.s}
+   if(x.p>=top){tb+=x.b;ts+=x.s}
+  }
+  const span=until-from
+  if(span<10000||n<10||s.rows[s.head]?.t>from+1000||until-s.last>5000||!(buy+sell>0))return null
+  return {buy,sell,bb,bs,tb,ts,n,span,bottom,top,early,late,eb,lb}
+ }
  function status(){return [...states.values()].map(s=>({sym:s.sym,state:s.state,count:s.rows.length-s.head,age:s.last?Math.max(0,clock()-s.last):null}));}
  function stop(){for(const s of states.values())close(s);states.clear();}
- return Object.freeze({watch,release,maintain,snapshot,status,stop});
+ return Object.freeze({watch,release,maintain,snapshot,status,stop,zones});
 }
 export function liveFootprintBriefR150(v){if(!v)return 'FP LIVE: chưa có mẫu mới';return ['30s','M1','M3','M5'].map(k=>{const f=v[k];return k+' '+(!f?'—':f.complete?'Δ '+f.delta.toFixed(1)+'% · '+f.count+' mẫu':'đang tích lũy '+Math.floor(f.spanMs/1000)+'s / '+Math.floor(f.windowMs/1000)+'s');}).join(' | ');}
