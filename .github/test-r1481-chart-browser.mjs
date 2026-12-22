@@ -69,7 +69,7 @@ await page.route('**/*',r=>{
  const json=u.pathname.includes('klines')?Array.from({length:1000},(_,i)=>{
  const t=end-(1000-i)*300000
  return [t,100,105,95,100+Math.sin(t/300000),50,t+299999,0,0,20]
- }):{asks:[[100.01,250]],bids:[[100,250]],E:Date.now(),lastFundingRate:.0001,openInterest:100}
+ }):{asks:[[100.01,250]],bids:[[100,250]],E:Date.now(),lastFundingRate:.0001,openInterest:100,time:Date.now()}
  return r.fulfill({json,headers:{'Access-Control-Allow-Origin':'*'}})
 })
 await page.goto('https://test.local/')
@@ -79,7 +79,7 @@ await page.click('button:text-is("Kiểm tra lịch sử")')
 await page.waitForSelector('text=Hoàn tất kiểm tra lịch sử',{timeout:6000})
 await page.click('button:text-is("Theo dõi")')
 await page.waitForSelector('output:has-text("Đang theo dõi")',{timeout:6000})
-assert.equal(await page.evaluate(()=>JSON.parse(localStorage['viet13.paper.v1']).length),8)
+assert.equal(await page.evaluate(()=>JSON.parse(localStorage['viet13.paper.v2']).log.length),8)
 assert(await page.evaluate(()=>document.documentElement.scrollWidth<=360))
 await page.click('button:text-is("Dừng")')
 console.log('Mobile mock PASS',n)
