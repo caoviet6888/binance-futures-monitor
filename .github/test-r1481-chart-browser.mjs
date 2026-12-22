@@ -17,6 +17,37 @@ try{
  await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});await page.waitForFunction(()=>typeof window.r148IndependentViewer?.open==='function'&&typeof window.bot07Charts==='function');
  await page.waitForFunction(()=>!!document.getElementById('bot07OpenDock'));
  await page.waitForFunction(()=>typeof window.vietAuxResultsR173?.snapshot==='function'&&document.querySelector('[data-results-r171="boll"]'));
+ await page.waitForSelector('#viet06B .head06b button',{state:'attached'})
+ await page.evaluate(()=>{
+  const key='viet.1822.06b.v1',button=document.querySelector('#viet06B .head06b button')
+  const original=window.fetch
+  let signal
+  window.fetch=(url,opts)=>{if(String(url).endsWith('/exchangeInfo')){
+   signal=opts.signal
+   return new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(Error('stopped'))))
+  }return original(url,opts)}
+  try{
+   button.click()
+   const saved=localStorage.getItem(key)
+   if(!signal||!JSON.parse(saved).on)throw Error('06B did not start')
+   button.click()
+   if(!signal.aborted||localStorage.getItem(key+'.run')||JSON.parse(localStorage.getItem(key)).on)throw Error('06B did not stop')
+   localStorage.setItem(key,saved)
+  }finally{window.fetch=original}
+ })
+ await page.reload({waitUntil:'domcontentloaded'})
+ await page.waitForSelector('#viet06B button[aria-pressed=false]',{state:'attached'})
+ await page.evaluate(()=>{
+  const btn=document.querySelector('#viet06B .head06b button')
+  btn.click()
+  if(btn.getAttribute('aria-pressed')!=='true')throw Error('06B cannot restart')
+  const frame=document.createElement('iframe')
+  document.body.append(frame)
+  frame.contentWindow.localStorage.removeItem('viet.1822.06b.v1.run')
+  frame.remove()
+ })
+ await page.waitForFunction(()=>document.querySelector('#viet06B .status06b').textContent==='Đã tắt')
+ console.log('06B stop, abort, stale reload and cross-tab stop PASS')
  await page.waitForSelector('#vietBot14',{state:'attached',timeout:7000})
  await page.evaluate(()=>{document.querySelector('#vietBot14').open=true;document.querySelector('#vietBot14 [data-start]').click()})
  await page.waitForFunction(()=>document.querySelector('#vietBot14 [data-msg]').textContent.includes('2/2 mã'),null,{timeout:16000})
