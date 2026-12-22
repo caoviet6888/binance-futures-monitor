@@ -179,6 +179,26 @@ async function privateBrain(env,key,body){
  try{const r=await fetch('https://api.telegram.org/bot'+env.BRAIN_TELEGRAM_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:env.BRAIN_TELEGRAM_CHAT_ID,text:JSON.parse(body).text}),redirect:'manual',signal:AbortSignal.timeout(12000)});let x;try{x=await r.json()}catch{}if(r.ok&&x?.ok===true)return json({ok:true,message_id:x.result?.message_id??null});return json({ok:false,error:'Telegram SUPER BRAIN HTTP '+r.status},[400,401,403,429].includes(r.status)?r.status:502);}catch{return json({ok:false,error:'Telegram SUPER BRAIN lỗi kết nối; kết quả chưa xác định'},502);}
 }
 
+// Compact only after validation and dedupe. Keep the original relay identity.
+function compactSignal184(data,body){
+ const [route,owner,symbol,tf,d]=String(data.id).split(':');
+ if(!['dual-h3-v3','macd-wide04-v2','ema-wide05-v1'].includes(route))return body;
+ const price=data.text.match(/\n(?:Entry tham chiếu|Giá nến LIVE) ([^\s]+)/)?.[1];
+ if(!Number.isFinite(+price)||!(+price>0))return body;
+ const long=d==='1',num={macd:'02',ema:'03',smartmacd:'04',smartema:'05'}[owner];
+ const frame=tf.replace(/^(\d+)([mhdwM])$/,(_,n,u)=>(u==='M'?'mo':u)+n);
+ const coin=symbol.replace(/USDT$/,'')||symbol;
+ let event;
+ if(route==='dual-h3-v3'){
+  event=owner.toUpperCase()+' '+(long?'ĐÁY':'ĐỈNH');
+ }else if(route==='macd-wide04-v2'){
+  const level=Number(data.text.match(/\nEMA20 ([^\n]+)/)?.[1]);
+  event='MACD · Giá '+((long?1:-1)*(price-level)>1e-9*level?'X':'chạm')+' EMA20';
+ }else event='Giá X EMA20';
+ const score=data.text.match(/AI tham khảo (\d+)\/100/)?.[1];
+ const text=(long?'🟢':'🔴')+' '+coin+' '+frame+' '+event+' · '+price+(score?' · AI '+score:'')+' · B'+num;
+ return JSON.stringify({...data,text});
+}
 export class SignalGuardR121{
  constructor(ctx,env){this.ctx=ctx;this.env=env}
  async fetch(req){
@@ -199,7 +219,7 @@ export class SignalGuardR121{
   if(decision==='BUSY')return json({ok:false,error:'Telegram đang xử lý cùng Entry · không gửi trùng'},409);
   if(decision==='UNKNOWN')return json({ok:false,...(route==='2'?{code:'TRADE_UNKNOWN'}:{}),error:'Kết quả gửi trước chưa xác định · tạm khóa Entry để tránh tin trùng'},409);
   await storage.setAlarm(now+ttl);
-  const response=route==='4'?await privateBrain(this.env,key,body):route==='3'?await privateRelay09(this.env,key,body):separate?await privateRelay07(this.env,key,body):await forwardRelay(this.env,key,'/relay/alert',body);
+  const response=route==='4'?await privateBrain(this.env,key,body):route==='3'?await privateRelay09(this.env,key,body):separate?await privateRelay07(this.env,key,body):await forwardRelay(this.env,key,'/relay/alert',compactSignal184(data,body));
   let payload;try{payload=await response.clone().json()}catch{}
   await storage.transaction(async tx=>{
    const state=await tx.get('state')||{};

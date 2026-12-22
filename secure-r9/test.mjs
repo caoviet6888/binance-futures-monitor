@@ -182,8 +182,8 @@ assert.deepEqual(assetPaths148,['/bot10/','/bot10/app.mjs','/bot10/scanner.mjs',
 }
 
 {
- let sent=0;
- const isolated={...env,TELEGRAM_MODE:'ALL_BOTS',TELEGRAM_RELAY:{fetch:async()=>{sent++;return Response.json({ok:true})}}};
+ let sent=0;const compact=[];
+ const isolated={...env,TELEGRAM_MODE:'ALL_BOTS',TELEGRAM_RELAY:{fetch:async req=>{sent++;compact.push(await req.json());return Response.json({ok:true})}}};
  const guards=new Map();
  isolated.SIGNAL_GUARD={idFromName:x=>x,get(id){
   if(!guards.has(id)){const db=new Map(),storage={async transaction(fn){return fn(this)},async get(k){return db.get(k)},async put(k,v){db.set(k,structuredClone(v))},async delete(k){db.delete(k)},async setAlarm(){}};guards.set(id,new SignalGuardR121({storage},isolated))}
@@ -224,6 +224,12 @@ assert.deepEqual(assetPaths148,['/bot10/','/bot10/app.mjs','/bot10/scanner.mjs',
   assert.equal((await (await post({id,text})).json()).duplicate,true);
  }
  assert.equal(sent,9);
+ assert.deepEqual(compact.filter(x=>x.text.startsWith('🟢')||x.text.startsWith('🔴')).map(x=>x.text),[
+  '🟢 BTC m5 Giá X EMA20 · 100 · B05','🔴 BTC m5 Giá X EMA20 · 100 · B05',
+  '🟢 BTC m5 MACD ĐÁY · 100 · AI 12 · B02','🔴 BTC m5 EMA ĐỈNH · 100 · AI 12 · B03',
+  '🟢 BTC m5 MACD · Giá chạm EMA20 · 100 · B04','🔴 BTC m5 MACD · Giá chạm EMA20 · 100 · B04'
+ ]);
+
  console.log('All Telegram routes: legacy routes, narrow arcs and duplicates blocked. LONG/SHORT passed');
 }
 
