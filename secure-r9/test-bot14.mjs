@@ -145,3 +145,49 @@ for(const side of [1,-1]){
  tape.reset(s);assert.equal(s.bins.size,0);assert.equal(s.k,null)
 }
 console.log('V5 LIVE windows, bidirectional signals, duplicates, expiry, gaps and M15 rollover PASS')
+// V6 regression: synthetic pressure spike 19 seconds after entry, then a sustained reversal.
+for(const side of [1,-1]){
+ const t=10*ms,now=t+100000,end=t+ms-1
+ const m={end:t-1,fast:45568,hist:0,v4:{lead:{side,stage:6}}}
+ const make=()=>({...tape.state(),seed:m,k:{end,event:now,l:45550,h:45590,c:45568.5}})
+ function sample(s,at,ds,flip=false){
+  s.k.event=at
+  const windows=Object.fromEntries([15,30,60,300,600,900].map((n,i)=>[n,{delta:ds[i]*side,move:(flip?-1:1)*side}]))
+  return {side,prev:-11.7*side,k:s.k,windows,ema:m.fast+(flip?-1:1)*side,hist:(flip?-1:1)*side}
+ }
+ const aligned=[55.6,20,6,10,10,8],reverse=[-50,-30,-18,12,10,9],spike=[-58.1,-10.4,-13.9,23.4,10,9]
+ const s=make()
+ const run=(sec,ds,flip=false)=>tape.step6(s,sample(s,now+sec*1000,ds,flip),now+sec*1000,m)
+ assert.equal(run(0,aligned).kind,'open')
+ s.k.c+=side*6.9
+ assert.equal(run(19,spike),null)
+ assert(s.live6)
+ for(let n=20;n<26;n++)assert.equal(run(n,reverse,true),null)
+ assert.equal(run(26,aligned),null)
+ for(let n=27;n<37;n++)assert.equal(run(n,reverse,true),null)
+ assert.match(run(37,reverse,true).reason,/15\/30\/60/)
+ assert.equal(run(38,aligned),null)
+ const edge=make()
+ const attempt=(ds,base=m)=>tape.step6(edge,sample(edge,now,ds),now,base)
+ assert.equal(attempt(spike,{...m,v4:{lead:{side:-side,stage:6}}}),null)
+ assert.equal(attempt(aligned).kind,'open')
+ if(side>0)edge.k.l-=1;else edge.k.h+=1
+ assert.equal(tape.step6(edge,{windows:{}},now+1,m).kind,'cancel')
+ const q=make()
+ const short=sample(q,now,aligned)
+ delete short.windows[300]
+ assert.equal(tape.step6(q,short,now,m),null)
+ assert.equal(tape.step6(q,sample(q,now,aligned),now,{...m,v4:{lead:null}}).kind,'open')
+ assert.equal(tape.step6(q,{},end+1,m).kind,'end')
+}
+{
+ const s=tape.state(),start=100*ms
+ for(let i=0;i<=900;i++)tape.ingest(s,{e:'aggTrade',a:i,p:10,q:1,m:i<=300,T:start+i*1000},start+i*1000)
+ const w=tape.sample(s,start+901000).windows
+ assert.equal(w[900].sell,3000)
+ assert.equal(w[600].buy,6000)
+ assert.equal(w[300].buy,3000)
+ tape.reset(s)
+ assert.equal(tape.sample(s,start+902000).windows[900],undefined)
+}
+console.log('V6 5/10/15m, 19s noise, sustained reversal, breach and expiry PASS')

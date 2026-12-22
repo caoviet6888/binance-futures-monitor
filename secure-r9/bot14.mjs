@@ -221,21 +221,21 @@ export function mount14(make,relay,makeTape){
  #vietBot14 .b14meter{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(40px,1fr) 32px;align-items:center;gap:5px;font-size:13px;margin:5px 0}
  #vietBot14 .b14meter b{text-align:right;cursor:default}
  </style>
- <summary>BOT 14 V5 · AI TREND RADAR · Futures</summary>
+ <summary>BOT 14 V6 · AI TREND RADAR · Futures</summary>
  <small>M15 LIVE + nến đóng · Chạy trong tab này · Không đặt lệnh</small><br>
  <select aria-label="Nhóm mã"><option>BTC + ETH</option><option>Top 10 khối lượng</option><option>Top 50 khối lượng</option><option>Tất cả USDT vĩnh cửu</option><option>Tự chọn</option></select>
  <input type="text" aria-label="Danh sách mã" placeholder="BTC, ETH, SOL" hidden>
  <button data-start>Quét</button> <button data-stop disabled>Dừng</button><br>
  <label><input type="checkbox"> Telegram B14 · dùng Relay chính</label><br>
- <label><input type="checkbox" data-live> Gửi tín hiệu và hủy LIVE V5</label>
+ <label><input type="checkbox" data-live> Gửi tín hiệu và hủy LIVE V6</label>
  <div data-ws></div>
- <details open><summary>Nhật ký LIVE V5</summary><div data-events></div></details>
+ <details open><summary>Nhật ký LIVE V6</summary><div data-events style="max-height:280px;overflow:auto"></div></details><details><summary>V5 · Nhật ký đối chứng</summary><div data-shadow></div></details>
 
  <div data-msg role="status">Chưa quét</div><div data-tg></div>
  <details open><summary>V4 · Đối chứng M15 và đa khung</summary><div data-board></div></details>
  <details><summary>Lịch sử V4 · đối chứng M15</summary><div data-log></div></details>
  <details><summary>Cách đọc và giới hạn</summary>
- V5 dùng giao dịch và nến M15 qua WebSocket. So sánh Δ 45 giây trước với 15 giây mới nhất, yêu cầu đổi dấu và đạt ít nhất 10% mỗi phía, Δ 5 giây cùng chiều ≥5%, giá, EMA9 và MACD cùng hướng. Cần râu ≥30%, RVOL ≥1 hoặc dòng tiền dài hơn cùng hướng. RVOL dùng khối lượng hiện có so với 20 nến hoàn tất. Đợi đủ mẫu sau khi mất kết nối. Tín hiệu hết hạn cuối nến hoặc hủy khi giá phá mốc, Δ 15 giây ngược ≥10% hay EMA và MACD cùng đảo lại. Hai ô Telegram và công tắc chính phải cùng bật. V4, V3 và V2 chỉ đối chứng.
+ V6 dùng tín hiệu nhanh V5 sau khi có 5 phút dữ liệu liên tục. Nếu V4 pha 5–6 cùng chiều, Δ 5 phút phải trên −5% theo hướng tín hiệu. Nếu thiếu xu hướng hoặc ngược hướng, cần Δ 1 và 5 phút cùng hướng từ 5%, cùng đa số các kỳ 5/10/15 phút đã có. Vượt mốc nến lúc báo thì hủy ngay. Trường hợp khác cần Δ 15/30/60 giây cùng ngược từ 10%, giá 30 giây đi ngược và EMA9 cùng MACD hoặc toàn bộ Δ dài hạn đảo chiều trong 10 giây liên tục. Chốt lời là giả thuyết. Tín hiệu hết hạn cuối M15. V5 và V4 chỉ đối chứng. Nhật ký V6 giữ 100 sự kiện gần nhất trên thiết bị. Telegram cần bật cả hai ô và công tắc chính.
  V4 theo dõi riêng vùng đáy LONG và vùng đỉnh SHORT. Tên chu kỳ chỉ hướng đang theo dõi. Hai vùng có thể tồn tại đồng thời. Khi vượt mốc bất lợi, chỉ vùng tương ứng bị hủy. Nến LIVE không ghi đè nến đã đóng. Nhận định dòng tiền dùng hai lượt quét cách nhau tối đa 3 phút trong cùng nến. So sánh thay đổi giá với Δ giao dịch mới từ 5% và biến động OI từ 0,05%. Đóng vị thế và hồi kỹ thuật là giả thuyết.
  V4 dựng lại chu kỳ từ tối đa 499 nến M15. Pha 1 áp lực mạnh, 2 suy yếu, 3 hấp thụ, 4 dòng tiền đổi chiều, 5 xác nhận, 6 xu hướng mới. Có thể bỏ qua pha nếu thiếu bằng chứng. Hấp thụ ước tính khi thử cực trị 10 nến, râu ≥35%, RVOL ≥1,4 và Δ ngược ≥10%. Giữ mốc hấp thụ cho đến khi giá đóng vượt mốc bất lợi hoặc xuất hiện hấp thụ mới cùng phía. LIVE chỉ là bản tạm tính. Pha 5 cần hai nến liên tiếp thuận chiều, vượt biên nến mốc và MACD cải thiện. Pha 6 cần EMA và dòng tiền đồng hướng.
  Điểm tiến trình dùng quy tắc, không phải xác suất. Δ từng nến là chênh lệch mua bán chủ động, Δ trong bảng tính trên 3 nến. Chu kỳ dẫn đầu là bên có số pha cao hơn. Nếu bằng nhau, chỉ theo dõi. V2 và V3 chỉ đối chứng trên các lần chu kỳ dẫn đầu V4 đổi pha có hướng, không gửi Telegram. Thống kê bên dưới chỉ dành cho phiên bản đối chứng. Lưu tối đa 500 thay đổi trên trình duyệt, chấm hướng theo giá đóng M15 tiếp theo, chưa trừ phí.</details>`
@@ -332,7 +332,11 @@ export function mount14(make,relay,makeTape){
  board.onchange=e=>{selected=e.target.value;draw()}
  function stream(symbols,signal){
   const ticks=new Map(symbols.map(s=>[s,tape.state()])),connections=new Set(),timers=new Set()
-  const sent=new Map(),queue=new Map(),recent=[]
+  const sent=new Map(),queue=new Map(),recent=[],shadow=[]
+  const key='viet14.v6.events'
+  try{recent.push(...JSON.parse(localStorage.getItem(key)||'[]').filter(v=>typeof v==='string').slice(0,100))}catch{}
+  const renderLog=()=>{$('[data-events]').innerText=recent.slice(0,100).join('\n')}
+  renderLog();$('[data-shadow]').textContent='Chưa có thay đổi'
   let lastTick=Date.now()
   function connect(group,delay=1500){
    if(signal.aborted)return
@@ -365,15 +369,17 @@ export function mount14(make,relay,makeTape){
   }
   function publish(s,event,r){
    const {kind,side,end}=event
-   const text=(kind==='open'?dot(side):'✖')+' '+s.slice(0,-4)+' m15 '+(kind==='open'?'LIVE '+(side>0?'LONG':'SHORT')+' Δ '+fmt(r.prev)+'→'+fmt(r.windows[15].delta)+'%':'HỦY LIVE')+' · '+r.k.c+' · B14 V5'
-   recent.unshift(time(Date.now())+' · '+text);recent.length=Math.min(8,recent.length)
-   $('[data-events]').innerText=recent.join('\n')
+   const text=(kind==='open'?dot(side):kind==='cancel'?'✖':'⚪')+' '+s.slice(0,-4)+' m15 '+(kind==='open'?'LIVE '+(side>0?'LONG':'SHORT')+' Δ '+fmt(r.prev)+'→'+fmt(r.windows[15].delta)+'%':kind==='cancel'?'HỦY '+(side>0?'LONG':'SHORT'):'HẾT LIVE')+' · '+(event.price??'—')+' · '+event.reason+' · B14 V6'
+   recent.unshift(time(Date.now())+' · '+text);recent.length=Math.min(100,recent.length)
+   try{localStorage.setItem(key,JSON.stringify(recent))}catch{}
+   renderLog()
+   if(kind==='end')return
    const enabled=()=>!signal.aborted&&tg.checked&&$('[data-live]').checked
    if(!enabled())return
    const job=(queue.get(s)||Promise.resolve()).then(async()=>{
     if(!enabled()||Date.now()>end||kind==='cancel'&&sent.get(s)!==end)return
     if(!document.getElementById('vr234tg')?.checked)throw Error('Telegram chính đang tắt')
-    await relay('/alert',{id:'trend14v5:'+s+':15m:'+end+':'+kind,text})
+    await relay('/alert',{id:'trend14v6:'+s+':15m:'+end+':'+kind,text})
     if(kind==='open')sent.set(s,end)
     if(!signal.aborted)$('[data-tg]').textContent='Đã gửi '+text
    }).catch(e=>{if(!signal.aborted)$('[data-tg]').textContent='Chưa xác nhận gửi '+s+' · '+e.message})
@@ -389,18 +395,26 @@ export function mount14(make,relay,makeTape){
     if(now-lastTick>6000)tape.reset(t)
     const m=data.get(s)?.m
     if(m&&(!t.seed||m.end>=t.seed.end))t.seed=m
-    const r=tape.sample(t,now),event=tape.step(t,r,now)
-    if(event&&event.kind!=='end')publish(s,event,r)
+    const r=tape.sample(t,now),control=tape.step(t,r,now)
+    if(control){
+     const why=control.kind==='open'?'Báo':control.kind==='end'?'Hết nến':
+      control.side*(r.k.c-control.edge)<0?'Hủy · phá mốc':control.side*r.windows[15].delta<=-10?'Hủy · Δ15s ngược':'Hủy · EMA9 và MACD'
+     shadow.unshift(time(now)+' · '+s+' '+(control.side>0?'LONG':'SHORT')+' · '+why)
+     shadow.length=Math.min(12,shadow.length)
+     $('[data-shadow]').innerText=shadow.join('\n')
+    }
+    const event=tape.step6(t,r,now,m)
+    if(event)publish(s,event,r)
     if(r.k)count++
-    if(r.k&&r.hist!=null&&r.windows[60])ready++
-    if(t.active)active.push(s.slice(0,-4)+(t.active.side>0?' ↑':' ↓')+(r.k&&r.windows[15]?'':' (chờ)'))
+    if(r.k&&r.hist!=null&&r.windows[300])ready++
+    if(t.live6)active.push(s.slice(0,-4)+(t.live6.side>0?' ↑':' ↓')+(r.k&&r.windows[15]?'':' (chờ)'))
     if(s===current)focus=r
    }
    lastTick=now
    const r=focus
-   $('[data-ws]').innerHTML=`<article><strong>V5 · ${current} · ${r.k?r.k.c:'—'}</strong><br>
-    <small>${time(now)} · Có dữ liệu ${count}/${ticks.size} · Đủ 60s ${ready}</small><br>
-    <b>${r.reason}</b><br>Đang theo dõi · ${active.join(' · ')||'—'}
+   $('[data-ws]').innerHTML=`<article><strong>V6 · ${current} · ${r.k?r.k.c:'—'}</strong><br>
+    <small>${time(now)} · Có dữ liệu ${count}/${ticks.size} · Đủ 5 phút ${ready}</small><br>
+    <b>${r.note}</b><br><small>${r.context||'Đang đồng bộ'} · V5 đối chứng · ${r.reason}</small><br>Đang theo dõi · ${active.join(' · ')||'—'}
     ${r.hist==null?'':`<br><small>Râu dưới ${fmt(r.wick*100)}% · trên ${fmt(r.top*100)}% · RVOL ${fmt(r.rv)}×<br>
      EMA9 ${r.ema.toPrecision(6)} · Hist ${r.hist.toPrecision(4)}<br>
      ${r.absorbed?'Có dấu hiệu hấp thụ':'Chưa rõ hấp thụ'} · ${r.support?'Dòng tiền dài hơn cùng chiều':'Chưa xác nhận dài hơn'}</small>`}
@@ -417,7 +431,7 @@ export function mount14(make,relay,makeTape){
   signal.addEventListener('abort',()=>{
    clearInterval(timer);for(const id of timers)clearTimeout(id)
    for(const entry of connections)entry.stop()
-   $('[data-ws]').textContent='V5 đã dừng'
+   $('[data-ws]').textContent='V6 đã dừng'
   },{once:true})
   tick()
  }

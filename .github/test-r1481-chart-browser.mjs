@@ -21,7 +21,7 @@ try{
  await page.evaluate(()=>{document.querySelector('#vietBot14').open=true;document.querySelector('#vietBot14 [data-start]').click()})
  await page.waitForFunction(()=>document.querySelector('#vietBot14 [data-msg]').textContent.includes('2/2 mã'),null,{timeout:16000})
  await page.waitForFunction(()=>document.querySelector('#vietBot14 [data-ws]').textContent.includes('131.234'),null,{timeout:7000})
- assert.equal(await page.locator('#vietBot14 [data-ws] tbody tr').count(),7)
+ assert.equal(await page.locator('#vietBot14 [data-ws] tbody tr').count(),9)
  assert.equal(await page.locator('#vietBot14 [data-board] tbody tr').count(),7)
  assert.equal(await page.locator("#vietBot14 .b14meter").count(),10)
  assert.equal(await page.locator("#vietBot14 [data-live]").isChecked(),false)
@@ -30,7 +30,7 @@ try{
  assert.equal(await page.locator('#vietBot14 [data-control]').count(),1)
  assert.equal(await page.locator('#vietBot14 [data-v4] [data-lane]').count(),4)
  assert.equal(await page.locator('#vietBot14 [data-flow]').count(),1)
- console.log('BOT14 browser PASS V5 WS + V4 + V3 + V2')
+ console.log('BOT14 browser PASS V6 + V5 WS + V4 + V3 + V2')
  const dashboard=await page.evaluate(()=>['macd','ema','smartmacd','smartema','boll'].map(id=>window.vietAuxResultsR173.snapshot(id)));
  assert.equal(dashboard.length,5);for(const s of dashboard){assert.equal(s.threshold,['smartmacd','smartema','boll'].includes(s.id)?75:65);assert(Array.isArray(s.sides.long.frames));assert(Array.isArray(s.sides.short.frames));assert(Number.isFinite(s.telegram.waiting));}
  await page.evaluate(()=>document.querySelector('[data-results-r171="boll"]>button').click());

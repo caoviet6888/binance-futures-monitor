@@ -1,23 +1,23 @@
 // Pure, bounded per-symbol stream reducer. Window edges are UTC seconds.
 export function tape14(){
- const periods=[1,5,15,30,60,180,300]
+ const periods=[1,5,15,30,60,180,300,600,900]
  const e=(a,n,c)=>a+(c-a)*2/(n+1)
  const state=()=>({bins:new Map(),last:-1,seen:0,start:0,k:null,seed:null,active:null,sent:0})
  function reset(s){
-  s.bins.clear();s.start=s.seen=0;s.k=null;s.last=-1
+  s.pending6=null;s.bins.clear();s.start=s.seen=0;s.k=null;s.last=-1
  }
  function ingest(s,d,now){
   if(d.e==='aggTrade'){
    const n=d.p*d.q
    if(!Number.isSafeInteger(d.a)||d.a<=s.last||!Number.isFinite(n)||n<=0||typeof d.m!=='boolean'||
     !Number.isFinite(d.T)||d.T<now-5000||d.T>now+1000)return
-   if(s.last>=0&&d.a!==s.last+1){s.start=0;s.bins.clear()}
+   if(s.last>=0&&d.a!==s.last+1){s.pending6=null;s.start=0;s.bins.clear()}
    s.last=d.a;s.seen=now
    const sec=Math.floor(d.T/1000)
    if(!s.start)s.start=sec+1
    const b=s.bins.get(sec)||[0,0,+d.p,+d.p,0]
    b[Number(d.m)]+=n;b[3]=+d.p;b[4]=Math.max(b[4],n);s.bins.set(sec,b)
-   while(s.bins.size>305)s.bins.delete(s.bins.keys().next().value)
+   while(s.bins.size>905)s.bins.delete(s.bins.keys().next().value)
   }else if(d.e==='kline'){
    const k=d.k
    if(k?.i!=='15m'||k.T!==k.t+899999||!Number.isFinite(d.E)||now-d.E>5000||d.E>now+1000||
@@ -38,7 +38,7 @@ export function tape14(){
  function sample(s,now){
   const sec=Math.floor(now/1000),windows={}
   let buy=0,sell=0,first,last,largest=0
-  for(let n=1;n<=300;n++){
+  for(let n=1;n<=900;n++){
    const b=s.bins.get(sec-n)
    if(b){buy+=b[0];sell+=b[1];largest=Math.max(largest,b[4]);first=b[2];last??=b[3]}
    if(periods.includes(n)&&s.start&&sec-n>=s.start&&buy+sell>0)
@@ -90,5 +90,52 @@ export function tape14(){
   }
   return null
  }
- return {state,ingest,reset,sample,step,periods}
+ // V5 remains a separate shadow state. Never use its active/sent flags in V6.
+ function step6(s,r,now,m){
+  const a=s.live6,k=s.k,w=r.windows
+  const close=(kind,reason)=>{
+   s.live6=null;s.pending6=null;r.note=reason
+   return {...a,kind,reason,price:k?.c}
+  }
+  if(a&&now>a.end)return close('end','Hết nến M15')
+  // The running extremes retain a breach even if price recovered between UI ticks.
+  if(a&&k?.end===a.end&&now-k.event<=6000&&(a.side>0?k.l<a.edge:k.h>a.edge))
+   return close('cancel',(a.side>0?'Thủng đáy ':'Vượt đỉnh ')+a.edge)
+  const wait=reason=>{s.pending6=null;r.note=reason;return null}
+  if(!r.k||r.hist==null||!w[15]||!w[30]||!w[60])return wait('Chờ dữ liệu LIVE liên tục')
+  const lead=m?.end+900000===k.end?m.v4?.lead:null
+  const base=lead?.stage>=5?lead.side:0
+  const long=[300,600,900].filter(n=>w[n])
+  const direction=a?.side||base||r.side
+  const against=direction&&direction*w[15].delta<=-10
+  const recent=direction&&[15,30,60].every(n=>direction*w[n].delta<=-10)
+  const deep=long.length>0&&long.every(n=>direction*w[n].delta<=-5)
+  const flipped=direction*(r.ema-s.seed.fast)<0&&direction*(r.hist-s.seed.hist)<0
+  const falling=direction*w[30].move<0
+  const confirmed=recent&&falling&&(flipped||deep)
+  r.context=confirmed?'Có dấu hiệu đảo chiều':against&&w[300]&&direction*w[300].delta>0?
+   'Nhịp hồi ngắn · có thể chốt lời':against?'Áp lực ngược ngắn hạn':'Chưa có áp lực ngược rõ'
+  if(a){
+   if(!confirmed)return wait('Giữ '+(a.side>0?'LONG':'SHORT')+' · Mốc '+a.edge)
+   if(!s.pending6||now-s.pending6.last>2500)s.pending6={since:now}
+   s.pending6.last=now
+   const seconds=Math.floor((now-s.pending6.since)/1000)
+   if(seconds<10){r.note='Xác nhận lực ngược '+seconds+'/10 giây';return null}
+   return close('cancel','Δ 15/30/60s ngược 10s · giá 30s ngược · '+(flipped?'EMA9 và MACD đảo':'Δ dài hạn đảo'))
+  }
+  if(s.sent6===k.end)return wait('Đã báo trong nến này')
+  if(!w[300])return wait('Chờ đủ 5 phút dòng tiền')
+  if(!m||m.end+900000!==k.end)return wait('Chờ V4 cập nhật nến đóng')
+  if(!r.side)return wait(r.reason)
+  const d=r.side
+  const backing=long.filter(n=>d*w[n].delta>=5).length
+  const reversal=d*w[60].delta>=5&&d*w[300].delta>=5&&backing>long.length/2
+  if(base!==d&&!reversal)return wait(base?'Ngược V4 · chờ Δ 1p và 5–15p':'Chờ xác nhận Δ 1p và 5–15p')
+  if(base===d&&(d*w[300].delta<=-5||long.filter(n=>d*w[n].delta<=-5).length>long.length/2))return wait('Dòng tiền dài hạn ngược V4')
+  const edge=d>0?k.l:k.h
+  s.sent6=k.end;s.live6={side:d,end:k.end,edge}
+  r.note=(base===d?'Thuận V4':'Δ dài hạn xác nhận')+' · EMA9 và MACD cùng hướng'
+  return {...s.live6,kind:'open',price:k.c,reason:r.note+' · Δ5p '+w[300].delta.toFixed(1)+'% · Mốc '+edge}
+ }
+ return {state,ingest,reset,sample,step,step6,periods}
 }
