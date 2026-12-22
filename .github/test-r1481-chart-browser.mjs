@@ -54,4 +54,35 @@ try{
  await viewer.locator('[data-close]').click();await viewer.waitFor({state:'detached'});assert(await old.evaluate(e=>e.isConnected));assert.equal(await page.locator('#master07entry .mc36pane').count(),3);
  await page.evaluate(()=>window.canvas85Main('BTCUSDT','15m'));await viewer.waitFor({state:'visible'});await page.keyboard.press('Escape');await viewer.waitFor({state:'detached'});assert(await old.evaluate(e=>e.isConnected));
  console.log('PASS mobile V190 actual canvas, symbol/frame change, close and Escape keep original BOT07 chart nodes.');
+ await import('../secure-r9/test-bot13.mjs');
+ await page.waitForSelector('#vietBot13',{state:'attached',timeout:7000});
+ await (async()=>{
+const page=await browser.newPage({viewport:{width:360,height:760}})
+const js=fs.readFileSync('secure-r9/dist/index.html','utf8').split('<script id="bot13">')[1].split('</script>')[0]
+let n=0
+page.on('pageerror',console.error)
+await page.route('**/*',r=>{
+ const u=new URL(r.request().url())
+ if(u.host==='test.local')return r.fulfill({contentType:'text/html',body:'<div id="vietBot10R148"></div><script>'+js+'</script>'})
+ n++
+ const end=+u.searchParams.get('endTime')+1
+ const json=u.pathname.includes('klines')?Array.from({length:1000},(_,i)=>{
+ const t=end-(1000-i)*300000
+ return [t,100,105,95,100+Math.sin(t/300000),50,t+299999,0,0,20]
+ }):{asks:[[100.01,250]],bids:[[100,250]],E:Date.now(),lastFundingRate:.0001,openInterest:100}
+ return r.fulfill({json,headers:{'Access-Control-Allow-Origin':'*'}})
+})
+await page.goto('https://test.local/')
+await page.click('summary:first-child')
+assert.equal(n,0)
+await page.click('button:text-is("Kiểm tra lịch sử")')
+await page.waitForSelector('text=Hoàn tất kiểm tra lịch sử',{timeout:6000})
+await page.click('button:text-is("Theo dõi")')
+await page.waitForSelector('output:has-text("Đang theo dõi")',{timeout:6000})
+assert.equal(await page.evaluate(()=>JSON.parse(localStorage['viet13.paper.v1']).length),8)
+assert(await page.evaluate(()=>document.documentElement.scrollWidth<=360))
+await page.click('button:text-is("Dừng")')
+console.log('Mobile mock PASS',n)
+await page.close()
+})();
 }catch(e){console.error('Browser failure:',e.message,JSON.stringify(errors));try{console.error('Viewer diagnostics',await page.evaluate(()=>({body:document.body.className,html:document.documentElement.className,host:[...document.querySelectorAll('#r148IndependentChart,#r148IndependentChart .mc36,#r148IndependentChart canvas')].map(x=>({tag:x.tagName,id:x.id,open:x.open,display:getComputedStyle(x).display,visibility:getComputedStyle(x).visibility,rect:x.getBoundingClientRect().toJSON()})),panes:window.r148IndependentViewer?.panes().map(p=>({symbol:p.symbol.value,tf:p.tf.value,status:p.status.textContent,n:p.data.length}))}))) }catch{}throw e}finally{await browser.close();await new Promise(r=>server.close(r))}
