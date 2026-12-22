@@ -80,3 +80,39 @@ for (const side of [1,-1]){
  }
 }
 console.log('V3 six phases, wickless continuation, tentative invalidation, reset and mirrored alerts PASS')
+const {freshSignal,flowView}=trend14()
+for(const side of [1,-1]){
+ const rows=Array.from({length:225},(_,i)=>[i*ms,100,101,99,100,1,(i+1)*ms-1,100,1,1,50])
+ const primary=side===1?'long':'short',opposite=side===1?'short':'long'
+ function push(o,h,l,c,v,d){
+  const t=rows.length*ms
+  rows.push([t,...(side===1?[o,h,l,c]:[200-o,200-l,200-h,200-c]),1,t+ms-1,v,1,1,v*(1+side*d/100)/2])
+  return read(rows,'15m',t+ms)
+ }
+ const anchor=push(100,101,90,99.5,200,-19.3)
+ assert.equal(anchor.v4[primary].stage,3)
+ const quiet=push(99.5,100,95,97,40,-9.5)
+ const spike=push(97,105,97,104,200,17.2)
+ assert.equal(spike.v4[primary].stage,4)
+ assert.equal(spike.v4[opposite].stage,1)
+ const next=push(104,109,103,108,95,8.7)
+ assert.equal(next.v4[primary].stage,5)
+ assert.equal(next.v4[opposite].stage,0)
+ assert.equal(next.v4[primary].at,anchor.v4[primary].at)
+ const check=(a,b)=>freshSignal({live:{...a,seen:a.end}},{live:{...b,seen:b.end}},b.end)
+ assert.equal(check(quiet,spike).side,side)
+ assert.equal(check(spike,next),null)
+ const counter=push(108,110,97,98,250,-21)
+ assert.equal(counter.v4[primary].at,anchor.v4[primary].at)
+ assert(counter.v4[primary].memory>0)
+ const invalid=push(98,99,88,89,90,-18)
+ assert.equal(invalid.v4[primary].memory,0)
+ const base={totalOI:100,live:{end:ms,seen:1,c:100,buy:30,sell:30}}
+ const sample={totalOI:99,macro:-side,live:{end:ms,seen:60001,c:100+side,buy:60+side*5,sell:60-side*5}}
+ assert.match(flowView(base,sample).note,side===1?/đóng SHORT/:/đóng LONG/)
+ assert.match(flowView(base,sample).note,/hồi kỹ thuật/)
+ assert.match(flowView(base,{...sample,totalOI:101}).note,/OI tăng/)
+ assert.equal(flowView(null,sample).delta,null)
+ assert.equal(flowView(base,{...sample,live:{...sample.live,end:ms*2}}).delta,null)
+}
+console.log('V4 mirrored BTC delta, independent regions, invalidation, OI and sample boundaries PASS')

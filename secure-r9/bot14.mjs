@@ -8,7 +8,7 @@ export function trend14(){
  }
  // All five readings are rule-based. Keep partial volume out of closed-bar comparisons.
  // Reconstruct the same episode on every scan. Only the last preview row is provisional.
- function episode(rows,fast,slow,hist,partial){
+ function episode(rows,fast,slow,hist,partial,lane=0){
   let e=null,stage=0,streak=0,invalid='',lastDelta=null,progress=0
   for(let i=20;i<rows.length;i++){
    const [,o,h,l,c,end,v,b]=rows[i],prev=rows[i-1][4]
@@ -25,15 +25,15 @@ export function trend14(){
    if(e){
     const broken=e.side*(c-e.edge)<0
     const counter=impulse&&delta*e.side<0&&stage>=4
-    if(broken||counter||absorb===-e.side){
+    if(broken||(!lane&&(counter||absorb===-e.side))){
      invalid=broken?'Giá vượt vùng đã giữ':counter?'Áp lực ngược trở lại':'Hấp thụ ngược chiều'
      e=null;stage=0;streak=0
     }
    }
-   if(absorb){
+   if(absorb&&(!lane||absorb===lane)){
     e={side:absorb,edge:absorb>0?l:h,pivot:absorb>0?h:l,at:end,memory:Math.round(Math.min(100,40+30*Math.min(rv/2,1)+30*Math.min(Math.abs(delta)/25,1)))}
     stage=3;streak=0
-   }else if(impulse&&(!e||stage<3&&delta*e.side<0)){
+   }else if(impulse&&(!lane||lane*delta<0)&&(!e||stage<3&&delta*e.side<0)){
     const side=-Math.sign(delta)
     e={side,edge:side>0?l:h,pivot:side>0?h:l,at:end,memory:0}
     stage=1;streak=0
@@ -42,6 +42,9 @@ export function trend14(){
     const d=e.side,flow=d*delta,macd=d*(hist[i]-hist[i-1])>0
     const follow=flow>0&&d*(c-prev)>=0
     streak=follow?streak+1:0
+    // V4 keeps the original support/resistance until its own boundary breaks.
+    if(lane&&stage>=5&&flow<0&&impulse)stage=e.memory?3:2
+    if(lane&&stage===1&&streak>=2&&macd)stage=2
     if(stage===2&&flow<=-10&&impulse&&!macd)stage=1
     if(stage===1&&lastDelta!=null&&d*lastDelta<0&&delta!=null&&d*(delta-lastDelta)>=5&&macd)stage=2
     if(stage>=2&&stage<=4){
@@ -52,7 +55,7 @@ export function trend14(){
      if(d*(c-e.pivot)<0&&flow<0)stage=e.memory?3:2
      else if(!live)stage=d*(fast[i]-slow[i])>0&&d*(slow[i]-slow[i-1])>0&&flow>0?6:5
     }
-    progress=Math.min(100,[0,5,20,35,50,75,90][stage]+(e.memory?5:0)+(streak>=2?10:0)+(macd?5:0))
+    progress=Math.min(100,[0,5,20,35,50,75,90][stage]+(e.memory?5:0)+(streak>=2?10:0)+(macd?5:0)+(lane&&stage===4&&follow?5:0))
    }
    lastDelta=delta
   }
@@ -63,6 +66,40 @@ export function trend14(){
   const bias=stage>=4?side:stage>0?-side:0
   return {stage,side,title,bias,invalid,delta:lastDelta,edge:e?.edge,at:e?.at,memory:e?.memory||0,
    reversal:e?progress:0,streak,early:stage===4&&progress>=60&&lastDelta*side>0}
+ }
+ function dual(rows,fast,slow,hist,partial){
+  const long=episode(rows,fast,slow,hist,partial,1)
+  const short=episode(rows,fast,slow,hist,partial,-1)
+  // The two candidate regions coexist. A tie is observation only.
+  const lead=long.stage===short.stage?null:long.stage>short.stage?long:short
+  return {long,short,lead}
+ }
+ function freshSignal(before,x,now){
+  const a=before?.live,b=x.live
+  if(!a||!b||b.seen<=a.seen||b.seen-a.seen>900000||now>b.end)return null
+  for(const k of ['long','short']){
+   const v=b.v4[k]
+   if(v.early&&!a.v4[k].early)return v
+  }
+  return null
+ }
+ function flowView(before,x){
+  const a=before?.live,b=x.live
+  const wait={note:'Chờ hai mẫu OI và giá trong cùng nến',delta:null,oi:null}
+  if(!a||!b||a.end!==b.end||b.seen<=a.seen||b.seen-a.seen>180000||
+   !(before.totalOI>0&&x.totalOI>0))return wait
+  const buy=b.buy-a.buy,sell=b.sell-a.sell
+  if(buy<0||sell<0||!(buy+sell>0))return wait
+  const delta=100*(buy-sell)/(buy+sell),oi=100*(x.totalOI/before.totalOI-1)
+  const d=Math.sign(b.c-a.c),against=x.macro*d<0
+  let note='Chưa rõ hướng dòng tiền'
+  if(d*delta>=5){
+   if(oi<=-.05)note=d>0?'Có thể đóng SHORT':'Có thể đóng LONG'
+   else if(oi>=.05)note=d>0?'Mua chủ động · OI tăng':'Bán chủ động · OI tăng'
+   else note=d>0?'Lực mua trội · OI ít đổi':'Lực bán trội · OI ít đổi'
+   if(against&&oi<.05)note+=' · Có thể hồi kỹ thuật'
+  }else if(d*delta<=-5)note='Giá và dòng tiền trái chiều'
+  return {note,delta,oi}
  }
  function transition(before,x,now){
   const a=before?.live,b=x.live
@@ -142,7 +179,7 @@ export function trend14(){
   const strong=Math.abs(base)>=5&&dir*momentum>-.01*atr&&dir*f>5&&Math.abs(spread)>.5*atr
   const state=dir*(weak?1:strong?3:2)
   const r={atr,slope:(slow.at(-1)-slow.at(-4))/atr,vol20:rows.slice(-20).reduce((n,r)=>n+r[6],0),tf,end,c,state,structure,breakout,f,prev,rv,cvd,wick,top,absorb,buy:b,sell:v-b,spread:spread/atr,mom:momentum/atr,change:change/atr,acc:acc/atr}
-  if(tf==='15m'){r.g=grade(rows,r,partial);r.v3=episode(rows,fast,slow,hist,partial)}
+  if(tf==='15m'){r.g=grade(rows,r,partial);r.v3=episode(rows,fast,slow,hist,partial);r.v4=dual(rows,fast,slow,hist,partial)}
   return r
  }
  function combine(rows,oi,funding,liq){
@@ -160,11 +197,11 @@ export function trend14(){
   const score=Math.round(100*active.filter(x=>x*bias>0).length/(active.length||1))
   return {rows,m,phase,bias,score,macro,oi,funding,liq,key:m.state+'|'+phase+'|'+bias}
  }
- return {frames,names,read,combine,preview,crossing,transition}
+ return {frames,names,read,combine,preview,crossing,transition,freshSignal,flowView}
 }
 export function mount14(make,relay){
  if(document.getElementById('vietBot14'))return
- const {frames,names,read,combine,preview,transition}=make()
+ const {frames,names,read,combine,preview,freshSignal,flowView}=make()
  const root=document.createElement('details')
  root.id='vietBot14'
  root.innerHTML=`<style>
@@ -180,7 +217,7 @@ export function mount14(make,relay){
  #vietBot14 .b14meter{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(40px,1fr) 32px;align-items:center;gap:5px;font-size:13px;margin:5px 0}
  #vietBot14 .b14meter b{text-align:right;cursor:default}
  </style>
- <summary>BOT 14 V3 · AI TREND RADAR · Futures</summary>
+ <summary>BOT 14 V4 · AI TREND RADAR · Futures</summary>
  <small>M15 LIVE + nến đóng · Chạy trong tab này · Không đặt lệnh</small><br>
  <select aria-label="Nhóm mã"><option>BTC + ETH</option><option>Top 10 khối lượng</option><option>Top 50 khối lượng</option><option>Tất cả USDT vĩnh cửu</option><option>Tự chọn</option></select>
  <input type="text" aria-label="Danh sách mã" placeholder="BTC, ETH, SOL" hidden>
@@ -192,25 +229,36 @@ export function mount14(make,relay){
  <div data-board></div>
  <details><summary>Lịch sử chuyển trạng thái M15</summary><div data-log></div></details>
  <details><summary>Cách đọc và giới hạn</summary>
- V3 dựng lại chu kỳ từ tối đa 499 nến M15. Pha 1 áp lực mạnh, 2 suy yếu, 3 hấp thụ, 4 dòng tiền đổi chiều, 5 xác nhận, 6 xu hướng mới. Có thể bỏ qua pha nếu thiếu bằng chứng. Hấp thụ ước tính khi thử cực trị 10 nến, râu ≥35%, RVOL ≥1,4 và Δ ngược ≥10%. Giữ mốc cho đến khi giá đóng vượt mốc bất lợi, lực ngược mạnh trở lại sau pha 4 hoặc xuất hiện hấp thụ mới. LIVE chỉ là bản tạm tính. Pha 5 cần hai nến liên tiếp thuận chiều, vượt biên nến mốc và MACD cải thiện. Pha 6 cần EMA và dòng tiền đồng hướng.
- Điểm tiến trình dùng quy tắc, không phải xác suất. Δ từng nến là chênh lệch mua bán chủ động, Δ trong bảng tính trên 3 nến. V2 chỉ đối chứng trên các lần V3 đổi pha có hướng, không gửi Telegram. LIVE báo khi mới đạt pha 4 và ≥60 điểm, tối đa một lần mỗi mã mỗi nến trong phiên quét.
- Quét lần lượt, nhóm lớn cập nhật chậm. Telegram nến đóng chỉ báo khi giai đoạn V3 trên M15 thay đổi sau lần đầu. Lưu tối đa 500 thay đổi trên trình duyệt, chấm hướng theo giá đóng M15 tiếp theo, chưa trừ phí.</details>`
+ V4 theo dõi riêng vùng đáy LONG và vùng đỉnh SHORT. Tên chu kỳ chỉ hướng đang theo dõi. Hai vùng có thể tồn tại đồng thời. Khi vượt mốc bất lợi, chỉ vùng tương ứng bị hủy. Nến LIVE không ghi đè nến đã đóng. Nhận định dòng tiền dùng hai lượt quét cách nhau tối đa 3 phút trong cùng nến. So sánh thay đổi giá với Δ giao dịch mới từ 5% và biến động OI từ 0,05%. Đóng vị thế và hồi kỹ thuật là giả thuyết.
+ V4 dựng lại chu kỳ từ tối đa 499 nến M15. Pha 1 áp lực mạnh, 2 suy yếu, 3 hấp thụ, 4 dòng tiền đổi chiều, 5 xác nhận, 6 xu hướng mới. Có thể bỏ qua pha nếu thiếu bằng chứng. Hấp thụ ước tính khi thử cực trị 10 nến, râu ≥35%, RVOL ≥1,4 và Δ ngược ≥10%. Giữ mốc hấp thụ cho đến khi giá đóng vượt mốc bất lợi hoặc xuất hiện hấp thụ mới cùng phía. LIVE chỉ là bản tạm tính. Pha 5 cần hai nến liên tiếp thuận chiều, vượt biên nến mốc và MACD cải thiện. Pha 6 cần EMA và dòng tiền đồng hướng.
+ Điểm tiến trình dùng quy tắc, không phải xác suất. Δ từng nến là chênh lệch mua bán chủ động, Δ trong bảng tính trên 3 nến. Chu kỳ dẫn đầu là bên có số pha cao hơn. Nếu bằng nhau, chỉ theo dõi. V2 và V3 chỉ đối chứng trên các lần chu kỳ dẫn đầu V4 đổi pha có hướng, không gửi Telegram. LIVE báo khi mới đạt pha 4 và ≥60 điểm, tối đa một lần mỗi mã mỗi nến trong phiên quét.
+ Quét lần lượt, nhóm lớn cập nhật chậm. Telegram nến đóng chỉ báo khi giai đoạn dẫn đầu V4 trên M15 thay đổi sau lần đầu. Lưu tối đa 500 thay đổi trên trình duyệt, chấm hướng theo giá đóng M15 tiếp theo, chưa trừ phí.</details>`
  const $=s=>root.querySelector(s),group=$('select'),custom=$('[type=text]'),start=$('[data-start]'),stop=$('[data-stop]'),msg=$('[data-msg]'),tg=$('[type=checkbox]'),board=$('[data-board]')
  function mount(){if(!root.isConnected)document.getElementById('vietBot13')?.after(root)}
  mount();setInterval(mount,3000)
  group.onchange=()=>custom.hidden=group.selectedIndex!==4
  const notified=new Map()
- const data=new Map(),interest=new Map(),cache=new Map(),events=[],storage='viet14.trend.v3'
+ const data=new Map(),interest=new Map(),cache=new Map(),events=[],storage='viet14.trend.v4'
  let history=[],run,ws,selected=''
  const valid=s=>typeof s==='string'&&/^[A-Z0-9_]{1,32}USDT$/.test(s)
  try{history=JSON.parse(localStorage.getItem(storage)||'[]').filter(x=>valid(x?.s)&&Number.isFinite(x.t)).slice(0,500)}catch{}
  const fmt=x=>x==null?'—':Number(x).toFixed(1),money=x=>x==null?'—':Math.round(x).toLocaleString('en-US'),time=t=>new Date(t).toLocaleString('vi-VN')
  const label=r=>names[r.state+3],dot=x=>x>0?'🟢':x<0?'🔴':'⚪'
  function log(){
-  const done=history.filter(x=>x.hit!=null&&x.controlHit!=null)
-  $('[data-log]').innerText='Cùng mẫu · V3 đúng '+done.filter(x=>x.hit).length+'/'+done.length+' · V2 đúng '+done.filter(x=>x.controlHit).length+'/'+done.length+'\n'+history.map(x=>time(x.t)+' '+x.s+' '+x.title+' · V3 '+(x.hit==null?'—':x.hit?'Đúng':'Sai')+' · V2 '+(x.controlHit==null?'—':x.controlHit?'Đúng':'Sai')).join('\n')
+  const done=history.filter(x=>x.hit!=null&&x.controlHit!=null&&x.oldHit!=null)
+  $('[data-log]').innerText='Cùng mẫu · V4 đúng '+done.filter(x=>x.hit).length+'/'+done.length+' · V3 đúng '+done.filter(x=>x.oldHit).length+'/'+done.length+' · V2 đúng '+done.filter(x=>x.controlHit).length+'/'+done.length+'\n'+history.map(x=>time(x.t)+' '+x.s+' '+x.title+' · V3 '+(x.oldHit==null?'—':x.oldHit?'Đúng':'Sai')+' · V4 '+(x.hit==null?'—':x.hit?'Đúng':'Sai')+' · V2 '+(x.controlHit==null?'—':x.controlHit?'Đúng':'Sai')).join('\n')
  }
  log()
+ function dualPanel(r,live=false){
+  const line=(v,name)=>`<div data-lane="${name}" style="border-left:3px solid ${name==='LONG'?'#70dfc0':'#fb8997'};padding-left:9px;margin:8px 0">
+   <b>${name}</b> · ${v.stage?v.stage+'/6 · ':''}${v.title}
+   ${v.stage?'<br><small>Tiến trình '+v.reversal+'/100 · '+v.streak+' nến thuận chiều<br>Mốc '+v.edge+' · '+(live&&r.end===v.at?'tạm tính':time(v.at+1))+(v.memory?'<br>Ghi nhớ hấp thụ '+v.memory+'/100':'')+'</small>':''}
+   ${v.invalid?'<br><small>'+(live?'Tạm tính · ':'')+v.invalid+'</small>':''}</div>`
+  return `<div data-v4 class="b14scores"><strong>${live?'M15 LIVE · '+time(r.seen):'M15 đã đóng · '+time(r.end+1)}</strong>
+   ${line(r.v4.long,'LONG')}${line(r.v4.short,'SHORT')}
+   <small>Δ từng nến (%) · ${r.g.deltas.map(fmt).join(' → ')}<br>Cường độ dòng tiền ${r.g.flow??'—'}/100
+   ${live?'<br>Nến chưa đóng · Có thể thay đổi':''}</small></div>`
+ }
  function phasePanel(r,live=false){
   const v=r.v3
   return `<div class="b14scores" data-v3><strong>${live?'M15 LIVE · '+time(r.seen):'M15 đã đóng · '+time(r.end+1)}</strong><br>
@@ -239,22 +287,30 @@ export function mount14(make,relay){
    ${live?'Nến chưa đóng · Điểm có thể thay đổi.':''}</small></div>`
  }
  function draw(){
-  const all=[...data.values()],top=(title,list)=>'<article><strong>'+title+'</strong><br>'+(list.slice(0,6).map(x=>'<button data-s="'+x.s+'">'+x.s.slice(0,-4)+' '+x.score+'</button>').join(' ')||'—')+'</article>'
+  const all=[...data.values()],top=(title,list)=>'<article><strong>'+title+'</strong><br>'+(list.slice(0,6).map(x=>'<button data-s="'+x.s+'">'+x.s.slice(0,-4)+' '+(x.mark||'')+x.score+'</button>').join(' ')||'—')+'</article>'
   const order=(a,b)=>b.score-a.score
-  const rank=items=>items.map(a=>({...a,score:a.m.v3.reversal})).sort(order)
+  const rank=(check,live=false)=>all.flatMap(a=>{
+   const r=live?a.live:a.m
+   if(!r||live&&Date.now()>r.end)return []
+   return [r.v4.long,r.v4.short].filter(check).map(v=>({s:a.s,mark:v.side>0?'↑':'↓',score:v.reversal}))
+  }).sort(order)
   const x=data.get(selected)||all[0]
   if(!x){board.replaceChildren();return}
   const m=x.m
   const expanded=board.querySelector('[data-control]')?.open
-  board.innerHTML=top('V3 · Xu hướng tăng',rank(all.filter(a=>a.m.v3.stage===6&&a.m.v3.side>0)))+
-   top('V3 · Xu hướng giảm',rank(all.filter(a=>a.m.v3.stage===6&&a.m.v3.side<0)))+
-   top('Theo dõi đảo chiều · M15',rank(all.filter(a=>[3,4,5].includes(a.m.v3.stage))))+
-   top('Cảnh báo sớm LIVE',all.filter(a=>a.live?.v3.early&&Date.now()<=a.live.end).map(a=>({...a,score:a.live.v3.reversal})).sort(order))+
+  board.innerHTML=top('V4 · Xu hướng tăng',rank(v=>v.stage===6&&v.side>0))+
+   top('V4 · Xu hướng giảm',rank(v=>v.stage===6&&v.side<0))+
+   top('Theo dõi đảo chiều · M15',rank(v=>[3,4,5].includes(v.stage)))+
+   top('Cảnh báo sớm LIVE',rank(v=>v.early,true))+
    '<select aria-label="Xem mã">'+all.map(a=>'<option '+(a===x?'selected':'')+'>'+a.s+'</option>').join('')+'</select>'+
    `<article><strong>${x.s} · ${m.c} · M15</strong>
+   <div data-flow><b>${x.flow.note}</b>${x.flow.oi==null?'':'<br><small>Giữa hai lượt · Δ '+fmt(x.flow.delta)+'% · OI '+x.flow.oi.toFixed(3)+'%</small>'}</div>
+   ${dualPanel(m)}
+   ${x.live&&Date.now()<=x.live.end?dualPanel(x.live,true):'<br>Chưa có nến LIVE hợp lệ'}
+   <details data-control><summary>V3 + V2 · Đối chứng</summary><strong>V3 · Một chu kỳ</strong>
    ${phasePanel(m)}
    ${x.live&&Date.now()<=x.live.end?phasePanel(x.live,true):'<br>Chưa có nến LIVE hợp lệ'}
-   <details data-control><summary>V2 · Đối chứng · ${dot(x.bias)} ${x.score}/100</summary>
+   <strong>V2 · ${dot(x.bias)} ${x.score}/100</strong><br>
    ${label(m)} · ${x.phase||'Đa khung'} · Đồng thuận ${x.score}/100
    ${x.live&&Date.now()<=x.live.end?panel(x.live,true):''}
    ${panel(m)}</details>
@@ -345,15 +401,17 @@ export function mount14(make,relay){
       const samples=events.filter(e=>e.s===s&&e.t>Date.now()-300000)
       const x={s,live,totalOI:oi>0?oi:null,...combine(rows,delta,fund.get(s),samples.length?samples.reduce((a,e)=>a+e.n,0):null)}
       const before=data.get(s),m=x.m
+      x.flow=flowView(before,x)
+      const alert=freshSignal(before,x,Date.now())
       data.set(s,x)
-      if(transition(before,x,Date.now())&&notified.get(s)!==live.end){
-       const text=dot(live.v3.side)+' '+s.slice(0,-4)+' m15 LIVE · '+live.v3.title+' '+live.v3.reversal+'/100 · '+live.c+' · B14 V3'
+      if(alert&&notified.get(s)!==live.end){
+       const text=dot(alert.side)+' '+s.slice(0,-4)+' m15 LIVE · '+alert.title+' '+alert.reversal+'/100 · '+live.c+' · '+x.flow.note+' · B14 V4'
        $('[data-early]').textContent=time(live.seen)+' · '+text
        notified.set(s,live.end)
        if(tg.checked&&$('[data-live]').checked){
         try{
          if(!document.getElementById('vr234tg')?.checked)throw Error('Telegram chính đang tắt')
-         await relay('/alert',{id:'trend14live:'+s+':15m:'+live.end,text})
+         await relay('/alert',{id:'trend14v4live:'+s+':15m:'+live.end,text})
          if(!signal.aborted)$('[data-tg]').textContent='Đã gửi LIVE '+s
         }catch(e){if(!signal.aborted)$('[data-tg]').textContent='Chưa xác nhận gửi LIVE '+s+' · '+e.message}
         signal.throwIfAborted()
@@ -361,17 +419,17 @@ export function mount14(make,relay){
       }
       let dirty=false
       for(const item of history)if(item.s===s&&item.hit==null&&item.bias&&item.t+900000===m.end+1){
-       item.hit=(m.c-item.c)*item.bias>0;item.controlHit=item.control?(m.c-item.c)*item.control>0:null;dirty=true
+       item.hit=(m.c-item.c)*item.bias>0;item.oldHit=item.old?(m.c-item.c)*item.old>0:null;item.controlHit=item.control?(m.c-item.c)*item.control>0:null;dirty=true
       }
-      const v=m.v3,old=before?.m.v3
-      const changed=old&&v.stage>0&&(old.stage!==v.stage||old.side!==v.side)&&m.end-before.m.end===900000
+      const v=m.v4.lead,old=before?.m.v4.lead
+      const changed=before&&v&&(old?.stage!==v.stage||old?.side!==v.side)&&m.end-before.m.end===900000
       if(changed&&!history.some(a=>a.s===s&&a.t===m.end+1)){
        const title=dot(v.bias)+' '+v.title
-       history.unshift({s,title,t:m.end+1,c:m.c,bias:v.bias,control:x.bias});history.length=Math.min(history.length,500);dirty=true
+       history.unshift({s,title,t:m.end+1,c:m.c,bias:v.bias,old:m.v3.bias,control:x.bias});history.length=Math.min(history.length,500);dirty=true
        if(tg.checked){
         try{
          if(!document.getElementById('vr234tg')?.checked)throw Error('Telegram chính đang tắt')
-         await relay('/alert',{id:'trend14:'+s+':15m:'+m.end,text:dot(v.bias)+' '+s.slice(0,-4)+' m15 '+v.title+' · Δ '+fmt(v.delta)+'% · B14 V3'})
+         await relay('/alert',{id:'trend14v4:'+s+':15m:'+m.end,text:dot(v.bias)+' '+s.slice(0,-4)+' m15 '+v.title+' · Δ '+fmt(v.delta)+'% · B14 V4'})
          if(!signal.aborted)$('[data-tg]').textContent='Đã gửi '+s
         }catch(e){if(!signal.aborted)$('[data-tg]').textContent='Chưa xác nhận gửi '+s+' · '+e.message}
        }
