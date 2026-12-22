@@ -73,7 +73,7 @@ await page.route('**/*',r=>{
  return r.fulfill({json,headers:{'Access-Control-Allow-Origin':'*'}})
 })
 await page.goto('https://test.local/')
-await page.click('summary:first-child')
+await page.click('#vietBot13 > summary')
 assert.equal(n,0)
 await page.click('button:text-is("Kiểm tra lịch sử")')
 await page.waitForSelector('text=Hoàn tất kiểm tra lịch sử',{timeout:6000})
