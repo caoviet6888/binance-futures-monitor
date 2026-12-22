@@ -1,3 +1,4 @@
+import {install14} from './bot14.mjs';
 import {installTurnAudit} from './turn-audit.mjs';
 import {installFlowAudit} from './flow-audit.mjs';
 import {install13} from './bot13.mjs';
@@ -352,6 +353,7 @@ html+= '<script id="vietReleaseBadgeR1561Script">('+function(){
 html=install13(html);
 html=installFlowAudit(html);
 html=installTurnAudit(html);
+html=install14(html);
 const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
 for(const m of scripts){if(m[0].includes('id="vrGlobalPasswordLockR6"')||m[1].includes('function relayURL(path)'))new Function(m[1])}
 fs.mkdirSync('secure-r9/dist',{recursive:true});fs.writeFileSync('secure-r9/dist/index.html',html);fs.copyFileSync('top10-v2.0.29-price-cursor.js','secure-r9/dist/top10-v2.0.29-price-cursor.js');fs.cpSync('secure-r9/bot10-public','secure-r9/dist/bot10',{recursive:true});
