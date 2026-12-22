@@ -19,3 +19,27 @@ for(const d of [-1,0,1]){
 const up=read(candles(1),'15m',now),down=read(candles(-1),'15m',now)
 assert.equal(combine([up,up,{...down,change:1,f:20},down,down,down,down]).phase,'Đảo chiều sớm')
 console.log('B14 closed candles, stale, missing, trend, flow and transition PASS')
+const {preview,crossing}=trend14()
+for(const d of [-1,1]){
+ const a=candles(d),closed=read(a,'15m',now)
+ const before={live:preview(a,now,closed)}
+ assert.equal(before.live.g.early,false)
+ a[250].splice(1,4,...(d<0?[251,254,246,253]:[749,754,746,747]))
+ a[250][7]=200;a[250][10]=100-20*d
+ const live=preview(a,now+60000,closed)
+ assert.deepEqual(read(a,'15m',now+60000),closed)
+ assert.equal(live.g.side,-d)
+ assert.equal(live.g.early,true)
+ for(const k of ['trend','flow','absorption','exhaustion','reversal'])assert(live.g[k]>=0&&live.g[k]<=100)
+ assert(!crossing(null,{live},now+60000))
+ assert(crossing(before,{live},now+60000))
+ assert(!crossing({live},{live:{...live,seen:now+120000}},now+120000))
+ assert(!crossing(before,{live},now+ms))
+ assert.equal(preview(a,now+ms,closed),null)
+ a[250][7]=40;a[250][10]=20+12*d
+ const weak=preview(a,now+60000,closed)
+ assert(!weak.g.early&&weak.g.absorption<40&&!weak.g.weakening)
+ a[250][10]=42
+ assert.equal(preview(a,now+60000,closed),null)
+}
+console.log('V2 live mirrored reversal, stronger pressure, first scan, repeats and expiry PASS')

@@ -12,6 +12,8 @@ try{
  await page.evaluate(()=>{document.querySelector('#vietBot14').open=true;document.querySelector('#vietBot14 [data-start]').click()})
  await page.waitForFunction(()=>document.querySelector('#vietBot14 [data-msg]').textContent.includes('2/2 mã'),null,{timeout:16000})
  assert.equal(await page.locator('#vietBot14 tbody tr').count(),7)
+ assert.equal(await page.locator("#vietBot14 .b14meter").count(),10)
+ assert.equal(await page.locator("#vietBot14 [data-live]").isChecked(),false)
  await page.evaluate(()=>{document.querySelector('#vietBot14 [data-stop]').click();document.querySelector('#vietBot14').open=false})
  console.log('BOT14 browser PASS')
  const dashboard=await page.evaluate(()=>['macd','ema','smartmacd','smartema','boll'].map(id=>window.vietAuxResultsR173.snapshot(id)));
