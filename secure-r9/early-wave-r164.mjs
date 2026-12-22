@@ -95,15 +95,20 @@ export function waveBrowserR164(makeBrain){
 }
 export function waveCrossR164(item,z,now){
  const api=window.vietWaveR164;
- if(!api||!item.selected252||!z?.cross253||!z.funnel254||!z.turning||!z.valid252||!(z.price>0))return false;
+ if(!item.selected252||!z?.cross253||!z.funnel254||!z.turning||!z.valid252||!(z.price>0)||
+    !Number.isFinite(z.close)||now-z.close>5000||z.close>now+1000)return false;
  const {sym,tf}=item.value,id=z.kind.toLowerCase();
  if(!['macd','ema'].includes(id)||!z.owners251?.includes(id)||!dirTFAllowedR44(id,z.side,tf)||!route274(id,sym,tf))return false;
- if(!(z.remaining255>=liveGap259.remaining-1e-10&&z.currentGap255/z.price>=liveGap259[z.kind]-1e-12))return false;
+ if(!z.hist183||hollowSideR183(z.hist183)!==z.side||!(z.macd184>=.5&&z.ema184>=1&&z.pct184>=.3))return false;
+ z.wideAI={kind:z.kind,side:z.side,pivot:z.pivot,score:null,coverage:null};
+ if(!api)return true;
+ try{
  const hs=['15m','1h','4h','1d'].filter(t=>span239(t)>span239(tf)).map(t=>{const a=cache.get(sym+' '+t)?.closed252;return Array.isArray(a)&&a.length>80&&now- +a.at(-1)[6]<=2*span239(t)?api.higher(a,t,now):null}).filter(Number.isFinite);
  const fp=window.vietLiveFootprintR150?.snapshot(sym,now)?.['30s'];
  const ai=api.review(item.closed252,tf,now,hs.length?hs.reduce((a,b)=>a+b,0)/hs.length:null,fp,z);
- if(!ai||ai.side!==z.side||ai.owners?.[0]!==z.kind||!(ai.coverage>=65&&ai.score>=(window.vietThresholdR173?.(id)??65)))return false;
- z.wideAI={score:ai.score,coverage:ai.coverage,parts:ai.parts,kind:z.kind,side:z.side,pivot:z.pivot};
+ if(ai?.side===z.side&&ai.owners?.[0]===z.kind&&Number.isFinite(ai.score)&&Number.isFinite(ai.coverage))
+  Object.assign(z.wideAI,{score:ai.score,coverage:ai.coverage,parts:ai.parts});
+ }catch(err){if(typeof coreFaultR179==='function')coreFaultR179('AI tham khảo 02/03',err)}
  return true;
 }
 

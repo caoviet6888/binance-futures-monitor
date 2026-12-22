@@ -14,9 +14,10 @@ for(let d of [1,-1])for(let id of ['macd','ema']){
 window.vietLiveFootprintR150={snapshot:()=>({'30s':{complete:true,last:now,delta:100*d}})};let fleet=paperFleetR182({});window.autoTradeR1={fleet};crossHits248.clear()
 let found=false,native=0
 outer:for(let len=4;len<=35;len++)for(let j=1;j<=280;j++){
-let prices=Array.from({length:120},(_,i)=>100+d*(i<120-len?0:-Math.min(i-119+len,len-(id==='ema'?2:0))*1.1))
+let prices=Array.from({length:120},(_,i)=>100+d*(i<120-len?0:-Math.min(i-119+len,len-(d===1?2:0))*1.1))
+if(d===-1){prices[117]=prices[116];prices[118]=prices[117]+2;prices[119]=prices[118]+2}
 let k=prices.map((p,i)=>[t+(i-120)*span,p,p+(d===1?2.8:.9),p-(d===1?.9:2.8),p,1,t+(i-119)*span-1,100,0,0,d>0?90:10])
-k[90][d===1?3:2]=100-d*(1.1*(len-(id==='ema'?2:0))+.4);let p=prices.at(-1)+d*j*.02,q={at:now,p},snap={at:now,bar:[t,prices.at(-1),Math.max(p,prices.at(-1)),Math.min(p,prices.at(-1)),p,1,t+span-1]}
+k[90][d===1?3:2]=100-d*(1.1*(len-(d===1?2:0))+.4);let p=prices.at(-1)+d*j*.02,q={at:now,p},snap={at:now,bar:[t,prices.at(-1),Math.max(p,prices.at(-1)),Math.min(p,prices.at(-1)),p,1,t+span-1]}
 const item={closed252:k,value:{sym,tf},selected252:true}
 const z=(id==='macd'?indicators253(k,q,now,tf,1.0,false,true,false):emaPreSignal265b(k,snap,now,1.0)).out.find(z=>z.side===d)
 if(!z)continue
@@ -24,8 +25,14 @@ native++;window.vietThresholdR173=()=>75
 if(!waveCrossR164(item,z,now))continue
 assert(!waveCrossR164(item,{...z,close:now-6000},now))
 assert(!waveCrossR164(item,{...z,hist183:null},now))
+for(const fail of [{macd184:.49},{ema184:.99},{pct184:.29}])assert(!waveCrossR164(item,{...z,...fail},now))
+const savedApi=window.vietWaveR164;
+for(const [api,expected] of [[null,null],[{review:()=>{throw Error('offline')}},null],[{review:()=>({score:1,coverage:5,side:d,owners:[z.kind]})},1]]){
+ window.vietWaveR164=api;const copy={...z};assert(waveCrossR164(item,copy,now));assert.equal(copy.wideAI.score,expected)
+}
+window.vietWaveR164=savedApi;
 assert(!waveCrossR164(item,{...z,hist183:[-4,-3,-3,-1]},now))
-window.vietThresholdR173=()=>100;assert(!waveCrossR164(item,{...z},now));window.vietThresholdR173=()=>75
+window.vietThresholdR173=()=>100;assert(waveCrossR164(item,{...z},now));window.vietThresholdR173=()=>75
 quotes.set(sym,q);const v=buildLocked251({...z,sym,tf,detectedAt:now},q,now)
 crossHits248.set(1,{...v,wideAI:null});scanPaperSourcesR182();assert.equal(fleet.report(id==='macd'?'02':'03').open,0)
 crossHits248.set(1,v);scanPaperSourcesR182();scanPaperSourcesR182()
@@ -51,13 +58,11 @@ assert(found,id+' '+d+' no native signal approved')
  assert.equal(fleet.report('03').list[0].end,'TP1');
  console.log('Private wallets OFF after saved ON, 01-10 and 06B reject new entries, existing TP retained');
 }
-for(const d of [1,-1]){
- const check=v=>hollowSideR183(v.map(x=>x*d));
- assert.equal(check([-4,-3,-2,-1]),d);
- for(const v of [[-2,-3,-2,-1],[-4,-2,-3,-1],[-4,-3,-2,-2],[-4,-3,-2,0],[-4,-3,-2,1],[-4,-3,-2,NaN],[-3,-2,-1]])assert.equal(check(v),0);
-}
+for(const live of [-1,-2,-4])assert.equal(hollowSideR183([-3,-4,-3,-2,live]),1);
+assert.equal(hollowSideR183([2,1,3,4,2]),-1);
+for(const v of [[-5,-4,-3,-2,-1],[-2,-4,-4,-1,-2],[-3,-4,-3,-2,0],[-3,-4,-3,-2,1],[1,2,3,4,2],[2,1,3,4,4],[2,1,3,4,5],[2,1,3,4,-1],[2,1,3,4,NaN]])assert.equal(hollowSideR183(v),0);
 assert(!html.includes('function probe256(')&&!html.includes('function emaPreProbe265b('));
-console.log('Three consecutive hollow bars only PASS');
+console.log('Two hollow bars then third live bar only PASS');
 
 ;(async()=>{
  const {signalIdentity}=await import('./worker.mjs');
@@ -72,11 +77,12 @@ console.log('Three consecutive hollow bars only PASS');
  for(const {v,item,snap,quote,id} of examples){
   item.value.atr=1;cache.set(sym+' '+tf,item);crossHits248.set(1,v);msgs.length=0;
   window.vietLiveFootprintR150={snapshot:()=>({'30s':{complete:true,last:now,delta:100*v.side}})};
-  const wrong=quote.p-5*v.side;
+  const wrong=quote.p+100;
   live={...snap,bar:[t,wrong,wrong,wrong,wrong,1,t+span-1]};quotes.set(sym,{at:now,p:wrong});
   earlyWarningR178(now);await new Promise(setImmediate);assert.equal(msgs.length,0);
+  window.vietWaveR164=id==='ema'?null:{review:()=>({side:v.side,owners:[v.kind],score:1,coverage:5})};
   live=snap;quotes.set(sym,quote);earlyWarningR178(now);await new Promise(setImmediate);
-  assert.equal(msgs.length,1);assert.equal(signalIdentity(msgs[0])?.key,msgs[0].id);
+  assert.equal(msgs.length,1);assert.equal(signalIdentity(msgs[0])?.key,msgs[0].id);assert(msgs[0].text.includes(id==='ema'?'chưa có điểm':'1/100'));
   earlyWarningR178(now);await new Promise(setImmediate);assert.equal(msgs.length,1);
  }
  console.log('02/03 Telegram mock: LIVE reversal, accepted messages and dedupe PASS');
