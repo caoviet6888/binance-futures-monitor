@@ -87,3 +87,27 @@ console.log('Two hollow bars then third live bar only PASS');
  }
  console.log('02/03 Telegram mock: LIVE reversal, accepted messages and dedupe PASS');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+// All fixtures pass the same candle pattern and both width filters.
+// Only the selected line's direction should decide which bot emits.
+for(const side of [1,-1]){
+ const len=side===1?10:11;
+ const prices=Array.from({length:120},(_,i)=>100-side*Math.max(0,Math.min(i-119+len,len-(side===1?2:0)))*1.1);
+ if(side<0){prices[117]=prices[116];prices[118]=prices[117]+2;prices[119]=prices[118]+2}
+ const verify=(values,expected)=>{
+  const slow=ema(values,26),dif=ema(values,12).map((v,i)=>v-slow[i]),sig=ema(dif,9);
+  assert.equal(hollowSideR183(dif.map((v,i)=>v-sig[i]).slice(-5)),side);
+  assert(arcR182(dif,sig,side,1,'MACD_TOUCH',true).ok);
+  assert(arcR182(ema(values,9),ema(values,20),side,1,'EMA',true).ok);
+  const bars=values.map((p,i)=>[t+(i-values.length+1)*span,p,p,p,p,1,t+(i-values.length+2)*span-1]);
+  const actual=['MACD','EMA'].filter(kind=>hollowTurnR183(bars,1,kind,{p:values.at(-1),at:now}));
+  assert.deepEqual(actual,expected);
+ };
+ verify(prices.concat(prices.at(-1)),[]);
+ verify(prices.concat(prices.at(-1)+(side>0?1.5:-3.7)),['MACD']);
+ verify(prices.concat(prices.at(-1)+(side>0?2.6:-5)),['MACD','EMA']);
+ verify(Array(100).fill(100).concat(side===1?
+ [103,105,108,109,112,113,113,115,116,112,113,112,108,108,108,103,100,101,103,103,104.69]:
+ [100,98,96,93,97,96,95,93,90,87,91,90,95,94,97,102,101,99,100,104,98.91]),['EMA']);
+}
+console.log('Independent DIF and EMA9 turn checks for LONG/SHORT PASS');

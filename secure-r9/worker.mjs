@@ -77,8 +77,11 @@ function hollowIdentity183(data){
  const title='BOT '+(macd?'02':'03')+' · '+(side===1?'ĐÁY LONG':'ĐỈNH SHORT')+' · '+sym+' '+tf+'\n'+
   (side===1?'2 đỏ rỗng · cột 3 đỏ LIVE':'2 xanh rỗng · cột 3 xanh đặc LIVE');
  if(!data.text.startsWith(title+'\n'))return null;
- const proof=/\nHistogram ([^\n]+)\nMACD ([\d.]+) ATR · EMA ([\d.]+) ATR · ([\d.]+)%\nEntry tham chiếu /.exec(data.text);
+ const proof=/\nHistogram ([^\n]+)\nMACD ([\d.]+) ATR · EMA ([\d.]+) ATR · ([\d.]+)%\n(DIF|EMA9) ([^\s]+) → ([^\s]+)\nEntry tham chiếu /.exec(data.text);
  if(!proof||!(+proof[2]>=.5&&+proof[3]>=1&&+proof[4]>=.3))return null;
+ // Fail closed for old clients that sent identical 02/03 signals without a line turn.
+ if(proof[5] !== (macd?'DIF':'EMA9')||!Number.isFinite(+proof[6])||!Number.isFinite(+proof[7])||
+    !(side*(+proof[7]- +proof[6])>0))return null;
  const h=proof[1].split(' → ').map(Number);
  if(h.length!==5||!h.every(Number.isFinite))return null;
  const [prev,ref,a,b,live]=h;

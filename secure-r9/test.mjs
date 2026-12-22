@@ -206,7 +206,10 @@ assert.deepEqual(assetPaths148,['/bot10/','/bot10/app.mjs','/bot10/scanner.mjs',
  for(const id of ['turn-wide-v1:macd','turn-wide-v1:ema','turn-h3-v2:macd','turn-h3-v2:ema'])assert.equal((await post({id:id+':BTCUSDT:5m:1:1800000000000',text:'legacy'})).status,403);
  for(const [name,bot,d] of [['macd','02',1],['ema','03',-1]]){
   const id='dual-h3-v3:'+name+':BTCUSDT:5m:'+d+':1800000000000';
-  const text='BOT '+bot+' · '+(d===1?'ĐÁY LONG':'ĐỈNH SHORT')+' · BTCUSDT 5m\n'+(d===1?'2 đỏ rỗng · cột 3 đỏ LIVE':'2 xanh rỗng · cột 3 xanh đặc LIVE')+'\nHistogram '+(d===1?[-3,-4,-3,-2,-3]:[2,1,3,4,2]).join(' → ')+'\nMACD 0.51 ATR · EMA 1.23 ATR · 0.456%\nEntry tham chiếu 100 · AI tham khảo 12/100';
+  const text='BOT '+bot+' · '+(d===1?'ĐÁY LONG':'ĐỈNH SHORT')+' · BTCUSDT 5m\n'+(d===1?'2 đỏ rỗng · cột 3 đỏ LIVE':'2 xanh rỗng · cột 3 xanh đặc LIVE')+'\nHistogram '+(d===1?[-3,-4,-3,-2,-3]:[2,1,3,4,2]).join(' → ')+'\nMACD 0.51 ATR · EMA 1.23 ATR · 0.456%\n'+(d===1?'DIF -2 → -1':'EMA9 102 → 101')+'\nEntry tham chiếu 100 · AI tham khảo 12/100';
+  const line=d===1?'DIF -2 → -1':'EMA9 102 → 101';
+  for(const wrong of ['',d===1?'EMA9 -2 → -1':'DIF 102 → 101',d===1?'DIF -2 → -3':'EMA9 102 → 103',d===1?'DIF -2 → -2':'EMA9 102 → 102'])
+   assert.equal((await post({id,text:text.replace(line+'\n',wrong?wrong+'\n':'')})).status,403);
   for(const [a,b] of [['0.51','0.49'],['1.23','0.99'],['0.456','0.123'],['4 →','2 →']])
    assert.equal((await post({id,text:text.replace(a,b)})).status,403);
   assert.equal((await post({id,text})).status,200);

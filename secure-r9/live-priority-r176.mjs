@@ -726,10 +726,14 @@ export function hollowTurnR183(k,atr,kind,q){
  const m=arcR182(dif,signal,side,atr,'MACD_TOUCH',true),e=arcR182(e9,e20,side,atr,'EMA',true);
  if(!m?.ok||!e?.ok)return null;
  const macd=kind==='MACD',arc=macd?m:e,gap=side*(macd?-h[n]:e20[n]-e9[n]);
+ // Histogram contraction alone cannot establish a turn of DIF or EMA9.
+ // Compare the forming bar with the last closed bar, never with another live tick.
+ const line=macd?dif:e9,turn185=[line[n-1],line[n]];
+ if(!(side*(turn185[1]-turn185[0])>0))return null;
  const width=arc.depth*atr;
  const st={kind,j:n-1,event:n,c:-1,stage:'turn',start253:arc.start,turning:true,funnel254:true,
   gap:width,currentGap255:gap,remaining255:gap/width,shrink:arc.recovery,ratio:arc.recovery,eta:null,
-  macd184:m.depth,ema184:e.depth,pct184:e.peakPct,hist183:hist,bar183:+k[n][0],depth183:arc.depth};
+  turn185,macd184:m.depth,ema184:e.depth,pct184:e.peakPct,hist183:hist,bar183:+k[n][0],depth183:arc.depth};
  return candidate253(k,st,atr,side,q);
 }
 export function indicators253(closed,q,now,tf,atr,smart,macdOn,emaOn){
@@ -820,6 +824,7 @@ export function applyQualityR182(html){
     '\n'+(z.side===1?'2 đỏ rỗng · cột 3 đỏ LIVE':'2 xanh rỗng · cột 3 xanh đặc LIVE')+
     '\nHistogram '+z.hist183.map(String).join(' → ')+
     '\nMACD '+z.macd184.toFixed(3)+' ATR · EMA '+z.ema184.toFixed(3)+' ATR · '+z.pct184.toFixed(3)+'%'+
+    '\n'+(id==='macd'?'DIF':'EMA9')+' '+z.turn185.join(' → ')+
     '\nEntry tham chiếu '+fmt(z.entry)+' · AI tham khảo '+(r.score==null?'chưa có điểm':r.score+'/100 · DL '+r.coverage+'%')+
     '\nNến chưa đóng · Chưa xác nhận khớp lệnh.';
   }
