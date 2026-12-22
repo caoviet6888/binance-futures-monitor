@@ -1,3 +1,4 @@
+import {experiment13,view13} from './bot13-v3.mjs'
 export function engine13(){
  const step=300000, periods=[1,3,6,12], coins=['BTC','ETH'], cost=.0014
  function parse(rows,end){
@@ -166,7 +167,7 @@ export function engine13(){
  return {advance,wallet,flow,decide,step,periods,coins,parse,fit,replay,book,alert,cost}
 }
 
-export function mount13(make){
+export function mount13(make,experiment,view){
  const {advance,wallet,flow,decide,step,periods,coins,parse,fit,replay,book,alert,cost}=make()
  const root=document.createElement('details'),key='viet13.paper.v2'
  root.id='vietBot13'
@@ -180,16 +181,17 @@ export function mount13(make){
  #vietBot13 td,#vietBot13 th{text-align:right;padding:2px}#vietBot13 td:first-child{text-align:left}
  #vietBot13 output{display:block;color:#ffd28a;margin:6px 0}
  </style>
- <summary>BOT 13 V2 · Xác suất BTC / ETH · MÔ PHỎNG</summary>
+ <summary>BOT 13 V2 + V3 · Xác suất BTC / ETH · MÔ PHỎNG</summary>
  <small>Không đặt lệnh thật · Không đòn bẩy · Chỉ theo dõi khi mở trang</small>
  <div><button type="button">Theo dõi</button><button type="button">Dừng</button><button type="button">Kiểm tra lịch sử</button><button type="button">Tải CSV</button></div>
- <output>Đang tắt</output><div data-wallet></div><div data-live></div><div data-stats></div><div data-back></div>
+ <output>Đang tắt</output><div data-v3></div><b>V2 · Đối chứng</b><div data-wallet></div><div data-live></div><div data-stats></div><div data-back></div>
  <details><summary>Cách đọc & giới hạn</summary>
  <small>Mỗi 5 phút, dự báo giá đóng cửa tăng so với giá đóng hiện tại. Phần còn lại gồm giảm và đi ngang. Hồi quy logistic cập nhật riêng từng mã và kỳ khi kết quả đã biết. Dùng EMA9/20, MACD 12/26/9, RSI14, Bollinger 20, khối lượng, chênh mua bán chủ động và CVD 20 nến. Khi theo dõi, mô hình bổ sung cho kỳ 5p học từ thay đổi OI, funding, lệch sổ và CVD đã lưu. Bảng dự báo hiển thị mô hình nến cơ sở.
  <br>Điểm Brier càng thấp càng tốt. Dự báo cố định 50% có điểm 0,25. Các kỳ dài có thể chồng lấn. Xác suất chưa được xác thực độc lập.
  <br>Kiểm tra lịch sử dùng 4.000 nến 5 phút mỗi mã, chừa 240 nến đầu để học. Chỉ xét khi cả EMA và MACD đã tách ≥0,65 và ≥0,12 ATR trong từng vòng hiện tại rồi cùng thu hẹp. Xu hướng theo đa số ít nhất 3 điểm chênh lệch trên 5 khung. Loại khi cả 4 khung lớn đối nghịch. Cần trung bình sau phí dương trên ≥30 dự báo cùng chiều và trạng thái thị trường, gồm cả mẫu chưa qua lọc. Chờ ít nhất 20 nến H4 hoàn chỉnh trước khi mô phỏng. Mỗi lệnh 10 USD trong 5 phút, mua khi xác suất ≥58%, bán khi ≤42%, từ mở đến đóng nến kế tiếp. Phí 0,05% và trượt giá 0,02% mỗi chiều là giả định. Bỏ qua khối lượng ngoài 0,25–5 lần trung bình. Dừng khi sụt giảm từ đỉnh ≥3% vào cuối kỳ, có thể vượt ngưỡng. Không mô phỏng funding hoặc sổ lệnh quá khứ.
  <br>Theo dõi dùng 2.000 nến gần nhất và ghi dự báo mới. Tạm ngừng dự báo khi dữ liệu lỗi, spread trên 5 điểm cơ bản hoặc tổng 20 mức mỗi bên dưới 10.000 USDT. Ví theo dõi mở theo giá giữa sổ, đóng ở lần đọc hợp lệ đầu tiên của kỳ tiếp theo, có thể trễ khi mất mạng hoặc dừng. Phí và trượt giá như lịch sử. Dừng theo dõi sẽ tạm treo vị thế mô phỏng. Chỉ mở một tab. Bản ghi sau phút đầu không tính vào độ chính xác và không dùng để học dòng tiền. Nhật ký giữ tối đa 2.000 bản ghi trên trình duyệt này.</small></details>`
  const [start,stop,test,download]=root.querySelectorAll('button'),status=root.querySelector('output')
+ const updateV3=view(root,experiment({coins,step,periods,cost}))
  const pane=name=>root.querySelector('[data-'+name+']')
  const pct=x=>(100*x).toFixed(1)+'%',stamp=t=>new Date(t).toLocaleString('vi-VN')
  let w=wallet()
@@ -271,6 +273,7 @@ export function mount13(make){
     signal.throwIfAborted()
     if(back){
      const r=replay(models),ref=replay(models,false);history=r.trades
+     updateV3(models,null,r)
      pane('back').innerHTML='<section><small>Đối chứng cùng mô hình, ngưỡng 56/44, bỏ lọc vòng và lợi thế · '+ref.trades.length+' lệnh · '+ref.balance.toFixed(2)+' USD</small><b>Lịch sử V2 · '+stamp(end)+'</b><br>'+history.length+' / 1.000 lệnh mục tiêu · Thắng '+(history.length?pct(history.filter(x=>x.net>0).length/history.length):'—')+
       '<br>1.400 → '+r.balance.toFixed(2)+' USD · Sụt giảm tối đa '+pct(r.dd)+' · Bỏ qua '+r.paused+(r.dd>=.03?' · ĐÃ DỪNG 3%':'')+'</section>'+table(models)
      stats();status.textContent='Hoàn tất kiểm tra lịch sử · Theo dõi đang tắt'
@@ -303,6 +306,7 @@ export function mount13(make){
       '<br>P tăng 5p đã điều chỉnh '+pct(extra.p)+' · '+extra.samples+' mẫu trực tiếp'+
       '<small>Độ tách EMA '+u.pe.toFixed(2)+' · MACD '+u.pm.toFixed(2)+' ATR · Lãi/lỗ TB sau phí '+(u.edge*100).toFixed(3)+'% trên '+u.n+' mẫu cùng nhóm</small></section>'
     })
+    updateV3(models,signals)
     advance(w,end,signals)
     for(const coin of coins)for(const k of periods){
      const id=[coin,end,k].join('-')
@@ -347,7 +351,7 @@ export function mount13(make){
 export function install13(html){
  const marker='async function sendRelay(id,text){return relayRequest('
  if(html.split(marker).length!==2)throw Error('BOT 13 relay marker')
- const script='('+mount13.toString()+')('+engine13.toString()+');'
+ const script='('+mount13.toString()+')('+engine13.toString()+','+experiment13.toString()+','+view13.toString()+');'
  new Function(script)
  return html.replace(marker,"async function sendRelay(id,text){try{if(/^(dual-h3-v3|macd-wide04-v2|ema-wide05-v1):/.test(id))window.dispatchEvent(new CustomEvent('viet13-observe',{detail:{id,text}}))}catch{}return relayRequest(")+
   '<script id="bot13">'+script+'</script>'
