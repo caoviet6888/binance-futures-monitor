@@ -63,7 +63,7 @@ let n=0
 page.on('pageerror',console.error)
 await page.route('**/*',r=>{
  const u=new URL(r.request().url())
- if(u.host==='test.local')return r.fulfill({contentType:'text/html',body:'<div id="vietBot10R148"></div><script>'+js+'</script>'})
+ if(u.host==='test.local')return r.fulfill({contentType:'text/html; charset=utf-8',body:'<meta charset=utf-8><div id="vietBot10R148"></div><script>'+js+'</script>'})
  n++
  const end=+u.searchParams.get('endTime')+1
  const json=u.pathname.includes('klines')?Array.from({length:1000},(_,i)=>{
