@@ -22,6 +22,6 @@ export async function scan(symbol='BTCUSDT',signal){
  get('https://fapi.binance.com/fapi/v1/aggTrades?'+q+'&startTime='+start+'&endTime='+end+'&limit=1000'),
  get('https://fapi.binance.com/fapi/v1/depth?'+q+'&limit=100'),
  get('https://fapi.binance.com/futures/data/openInterestHist?'+q+'&period=5m&limit=2')]);
- if(spot.length>=1000||futures.length>=1000)return {status:'truncated_trade_window',symbol};
+ if(spot.length>=1000||futures.length>=1000){const mid=(+depth.bids[0][0]+ +depth.asks[0][0])/2;const value=a=>a.filter(t=>Math.abs(+t[0]/mid-1)<=.002).reduce((s,t)=>s+ +t[0]* +t[1],0);const b=value(depth.bids),a=value(depth.asks);return {status:'experimental',symbol,observedAt:new Date().toISOString(),imbalance:(b-a)/(b+a||1),tradeWindow:'truncated',spotFlow:null,futuresFlow:null};}
  return {...evaluate({spot,futures,depth,oi}),symbol,observedAt:new Date().toISOString()};
 }
