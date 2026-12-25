@@ -1,0 +1,14 @@
+import {patterns} from './mm-patterns.mjs';
+import assert from 'node:assert/strict';
+const bar=(o,h,l,c,v,buy)=>[0,o,h,l,c,0,1,v,0,0,buy];
+const base=Array.from({length:20},()=>bar(100,102,98,100,100,50));
+const live=bar(100,100,100,100,100,50);
+assert.equal(patterns([]).status,'insufficient');
+const spring=patterns([...base,bar(100,102,95,101,200,60),live]);
+assert.equal(spring.patterns.spring,true);
+assert.equal(spring.patterns.sellAbsorption,true);
+const up=patterns([...base,bar(100,105,98,99,200,140),live]);
+assert.equal(up.patterns.upthrust,true);
+assert.equal(up.patterns.buyAbsorption,true);
+assert.equal(patterns([...base,bar(100,102,95,101,100,50),live]).patterns.spring,false);
+console.log('BOT15 synthetic pattern tests passed');
