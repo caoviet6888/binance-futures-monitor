@@ -82,7 +82,7 @@ export function master14(){
  }
  return {seed,evaluate,record,settle,weights,names}
 }
-export function panel14(core,coins,result,$,running,readLive){
+export function panel14(core,coins,result,$,running,readLive,custom=()=>false){
  const engine=core(),logs={},feeds={},key='viet14.master10.',num=n=>Number.isFinite(n)?n.toFixed(2):'—'
  const time=n=>new Date(n).toLocaleString('vi-VN'),side=n=>n>0?'LONG':n<0?'SHORT':'CHỜ'
  let warn='',last=0
@@ -102,7 +102,7 @@ export function panel14(core,coins,result,$,running,readLive){
    let dirty=m?.R&&engine.settle(log,m.R)
    const live=running()?readLive(c,m?.R,now):null
    const out=running()?engine.evaluate(list,feeds[c]&&{...feeds[c],live},now,log):{s:0,reason:'Đã dừng'}
-   if(engine.record(log,out,now))dirty=true
+   if(!custom(c)&&engine.record(log,out,now))dirty=true
    const order=log.find(x=>!x.done)
    if(order&&!order.e&&live?.t===order.start){
     order.e=live.o;order.sl=live.o-order.s*order.risk;order.tp=live.o+2*order.s*order.risk;dirty=true

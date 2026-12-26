@@ -69,3 +69,37 @@ for(const s of [-1,1]){
  for(const live of [null,{s:-s},{s:0,conflict:true}])assert.equal(M.evaluate(list,{...tape,live},now,[]).s,0)
 }
 console.log('PASS M5 provisional, stale, closed, invalid, conflict, isolated history')
+// 08:25 snapshot with tiny volume must not be reused at 08:30.
+const {hasSuccessor}=engine81()
+for(const step of [60000,180000,300000,900000,3600000,14400000,21600000,28800000,43200000,86400000]){
+ const boundary=1000*step
+ const bar=(t,v)=>[t,100,104,99,101,v,t+step-1]
+ const early=[bar(boundary-2*step,50),bar(boundary-step,.01)]
+ assert(hasSuccessor(early,boundary-1,step))
+ assert(!hasSuccessor(early,boundary,step))
+ assert(!hasSuccessor(early,boundary+37000,step))
+ assert(!hasSuccessor([early[0],bar(boundary,1)],boundary+37000,step))
+ assert(hasSuccessor([bar(boundary-step,54),bar(boundary,1)],boundary+37000,step))
+ assert(!hasSuccessor(undefined,boundary,step))
+}
+console.log('PASS closed bar rollover and stale cache rejection on all 10 intervals')
+import {decide14} from './watch14.mjs'
+for(const s of [-1,1]){
+ const m={R:[{atr:2}],s:0},x={s,hist:s,c:100,rsi:50+s}
+ for(const mask of [1,2,3]){
+  const a=decide14(mask,m,x)
+  assert.equal(a.s,s)
+  assert.equal(a.hit,!!(mask&(s===1?1:2)))
+  if(a.hit){assert.equal(a.tp,100+6*s);assert.equal(a.sl,100-3*s)}
+  else assert.equal(a.entry,undefined)
+  assert.equal(decide14(mask,m,{...x,conflict:true}).s,0)
+  assert.equal(decide14(mask,{...m,s:-s},x).s,0)
+ }
+}
+for(const [tf,span] of [['3m',180000],['15m',900000],['1h',3600000]]){
+ const history=engine81().study(rows.map((a,i)=>[i*span,...a.slice(1,6),(i+1)*span-1,a[7]]))
+ const t=history.at(-1).T+1,d={E:t+100,k:{...event.k,i:tf,t,T:t+span-1}}
+ assert(select14(history,d,d.E,engine81().study,refs14,match9,bank9,tf).path.length===16)
+ assert(!select14(history,d,d.E,engine81().study,refs14,match9,bank9,'1m'))
+}
+console.log('PASS independent watch masks, opposing verdicts, plans and custom intervals')

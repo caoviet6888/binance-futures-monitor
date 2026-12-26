@@ -1,3 +1,4 @@
+import {watch14,decide14} from './watch14.mjs'
 import {refs14} from './refs14.mjs'
 import {select14} from './select14.mjs'
 import {master14,panel14} from './master14.mjs'
@@ -21,7 +22,8 @@ function study(a){
  let H=Math.max(...w.map(x=>x.h),h*0),L=Math.min(...w.map(x=>x.l),Infinity),bos=i<20?0:c>H?1:c<L?-1:0,sweep=i<20?0:+(l<L&&c>L)-+(h>H&&c<H)
  if(ob&&(ob.d>0?c<ob.l:c>ob.h))ob=null
  let touch=ob&&i-ob.i<=30&&l<=ob.h&&h>=ob.l?ob.d:0
- if(bos){let z=w.slice().reverse().find(x=>(x.c-x.o)*bos<0);if(z)ob={d:bos,h:z.h,l:z.l,i}}
+ const tested=touch?ob:null
+ if(bos){let z=w.slice().reverse().find(x=>(x.c-x.o)*bos<0);if(z)ob={t:z.t,d:bos,h:z.h,l:z.l,i}}
  let gap=i<2?0:l>rows[i-2].h?1:h<rows[i-2].l?-1:0
  let fan=ema.every((x,j)=>!j||x<ema[j-1])?1:ema.every((x,j)=>!j||x>ema[j-1])?-1:0
  let plus=h-(p?.h??h),minus=(p?.l??l)-l,up=smooth('up',plus>minus&&plus>0?plus:0,14,1/14),dn=smooth('dn',minus>plus&&minus>0?minus:0,14,1/14)
@@ -48,7 +50,7 @@ function study(a){
  let wick=(Math.min(o,c)-l-h+Math.max(o,c))/(h-l||1),eng=p&&u*(p.c-p.o)<0&&abs(c-o)>abs(p.c-p.o)&&sg(u)*(c-p.o)>0&&sg(u)*(o-p.c)<=0?sg(u):0
  let bias=sg(e20-e50)===st?st:0
  let X=[fan,st,cross===st?cross:0,(e5-e20)/atr,(e9-e15)/atr,(e7-e20)/atr,(e9-ma)/atr,(e20-(rows[i-4]?.e20??e20))/atr,(c-ma)/(2*sd||1),(c-vw)/(2*atr),(r-50)/35,m/atr,hist*3/atr,fast*3/atr,(hist-(p?.hist??0))*6/atr,rv-1,delta*2,flow*3,bos,sweep,touch,gap,wick,eng,divergence('r'),divergence('m'),dbl,dx/50,sg(up-dn)*(dx>25), (k-d)/20,(c-o)/atr].map(clip)
- rows.push({i,t,T,o,h,l,c,v,cv,flow,rv,ema,e5,e20,atr,ma,r,m,hist,fast,raw,k,d,dx,fan,bias,st,bos,touch,sweep,dbl,X})
+ rows.push({tested,i,t,T,o,h,l,c,v,cv,flow,rv,ema,e5,e20,atr,ma,r,m,hist,fast,raw,k,d,dx,fan,bias,st,bos,touch,sweep,dbl,X})
  }
  return rows
 }
@@ -81,10 +83,16 @@ function model(a){
  for(let i=240;i<n-6;i+=6){let {s}=predict(i);log.push([R[i].T,s,s?R[i].pnl[s>0?0:1]:0,R[i+1].o,R[i].atr])}
  return {R,log,...predict(n-1)}
 }
- return {frames,coins,dir,model,study}
+ // A cached snapshot taken while the bar was open has the same scheduled end.
+ // Only use a cached series that already includes the following interval.
+ function hasSuccessor(raw,start,step){
+  const next=Math.floor(start/step)*step,last=raw?.at(-1)
+  return +last?.[0]===next&&+last?.[6]===next+step-1&&+raw.at(-2)?.[6]===next-1
+ }
+ return {frames,coins,dir,model,study,hasSuccessor}
 }
-function radar81(make,match,bank,master,panel,selectLive,refs){
- const {frames,coins,dir,model,study}=make(), host=document.createElement('div')
+function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide){
+ const {frames,coins,dir,model,study,hasSuccessor}=make(), host=document.createElement('div')
  host.id='vietBot14Radar81'
  host.style.cssText='grid-column:1/-1;width:100%;min-width:0'
  const root=host.attachShadow({mode:'open'}),$=id=>root.getElementById(id)
@@ -99,12 +107,20 @@ function radar81(make,match,bank,master,panel,selectLive,refs){
  #rows button{display:flex;justify-content:space-between;background:#18283c;color:white}
  #rows [aria-pressed=true]{border-color:#83dfcc;box-shadow:inset 0 0 0 1px #83dfcc}
  p{margin:9px 0;color:#bfd1e8}#chart{color:#8fe5d1}strong{color:white}
+ #watchRows>div{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin:5px 0}
+ #watchRows button{padding:5px;font-size:13px}
+ #watchRows button:nth-child(3)[aria-pressed=true]{background:#ff96a9;color:#35101d}
+ #watchList article{white-space:pre-line;background:#091624;margin:8px 0;padding:10px;border-radius:10px}
+ #watchList button{margin-top:7px;color:#8fe5d1}
  </style>
  <section><strong>AI đa khung · BTC / ETH / XAU</strong>
- <p>Binance USDⓈ-M · M5 LIVE theo nhóm đã chọn · Đối chiếu nến đóng mỗi phút.</p>
+ <p>Binance USDⓈ-M · LIVE từng khung khi mở tab · Đối chiếu nến đóng mỗi phút.</p>
  <nav><button id="csv" disabled>CSV V8.1</button><button id="logcsv">CSV V10</button></nav>
  <p id="msg" role="status">Chưa bật quét</p>
- <nav id="coins"></nav><article style="background:#0b1625;padding:10px;border-radius:10px;white-space:pre-line"><b>V10.1 · M5 LIVE · Mô phỏng</b><br><b id="verdict"></b><p id="why"></p><details><summary>Trọng số và nhật ký V10</summary><p id="factors"></p><p id="history10"></p><small>Điểm có dấu, ngưỡng ±3,5. Entry ở giá mở M5 kế sau tín hiệu. SL 1,5 ATR, TP 3 ATR. Tối đa 6 nến, ưu tiên SL nếu chạm cả hai. Phí giả định 0,06% mỗi chiều. Khởi tạo hình giá, nến, chỉ báo và cấu trúc từ lịch sử M5. Ưu tiên nhật ký sau 10 kết quả có phiếu, tối đa 60 mẫu mỗi yếu tố. Lưu 300 tín hiệu mỗi mã trên trình duyệt. Chỉ ghi mới khi bật quét.</small></details></article><p>Đối chiếu từng khung V8.1</p><p id="mtf"></p><div id="rows"></div>
+ <nav id="coins"></nav><strong>Hướng theo dõi · LIVE</strong>
+ <p id="watchNote"></p><div id="watchList"></div>
+ <p>Chọn một hoặc cả hai hướng từng khung. Bấm lại để bỏ. Kết luận có thể ngược hướng chọn. Mức mô phỏng thay đổi theo nến LIVE · SL 1,5 ATR · TP 2R.</p>
+ <div id="watchRows"></div><article id="legacy" style="background:#0b1625;padding:10px;border-radius:10px;white-space:pre-line"><b>V11 · M5 LIVE · Mô phỏng</b><br><b id="verdict"></b><p id="why"></p><details><summary>Trọng số và nhật ký V10</summary><p id="factors"></p><p id="history10"></p><small>Điểm có dấu, ngưỡng ±3,5. Entry ở giá mở M5 kế sau tín hiệu. SL 1,5 ATR, TP 3 ATR. Tối đa 6 nến, ưu tiên SL nếu chạm cả hai. Phí giả định 0,06% mỗi chiều. Khởi tạo hình giá, nến, chỉ báo và cấu trúc từ lịch sử M5. Ưu tiên nhật ký sau 10 kết quả có phiếu, tối đa 60 mẫu mỗi yếu tố. Lưu 300 tín hiệu mỗi mã trên trình duyệt. Chỉ ghi mới khi bật quét.</small></details></article><p>Tham khảo · Nến đóng V8.1</p><p id="mtf"></p><div id="rows"></div>
  <nav><button id="chart"></button></nav><p id="info"></p><p id="learn"></p><details><summary>Kho mẫu ảnh · thử nghiệm</summary><p id="index"></p></details></section>`
  const shared=new Map(),ticks=new Map()
  let live
@@ -137,9 +153,16 @@ function radar81(make,match,bank,master,panel,selectLive,refs){
   }
  }
  buttons('coins',coins,k=>coin=k);buttons('rows',frames,k=>tf=k)
- const controller=panel(master,coins,result,$,()=>!!run,(c,R,now)=>selectLive(R,ticks.get(c),now,study,refs,match,bank))
- setInterval(()=>{if(run)controller.update(coin)},1200)
+ function openChart(f){
+  watcher.show(coin+f)
+  if(!window.r148IndependentViewer?.open(coin+'USDT',f))$('info').textContent='V190 chưa sẵn sàng. Thử lại sau.'
+ }
+ const watcher=watch({frames,coins,$,result,label,dir,decide,chosen:()=>coin,running:()=>!!run,select:f=>{tf=f;render()},open:openChart,
+  read:(R,d,now,f)=>selectLive(R,d,now,study,refs,match,bank,f)})
+ const controller=panel(master,coins,result,$,()=>!!run,(c,R,now)=>selectLive(R,ticks.get(c),now,study,refs,match,bank),watcher.enabled)
+ setInterval(()=>{if(run){watcher.update();controller.update(coin)}},1200)
  function render(){
+  watcher.update()
   controller.update(coin,true)
   const list=frames.map(f=>result.get(coin+f)),base=list[2]?.s,ready=list.slice(2,6).every(x=>x?.R)
   $('mtf').innerHTML='M5 + M15/H1/H4 · '+(ready?tag(base&&list.slice(3,6).every(x=>x.R.at(-1).bias===base)?base:0):'Chưa đủ dữ liệu')
@@ -162,7 +185,7 @@ function radar81(make,match,bank,master,panel,selectLive,refs){
    (m.s?'<br>Mô phỏng theo giá đóng · SL '+fmt(z.c-m.s*1.5*z.atr)+' · TP '+fmt(z.c+m.s*3*z.atr):'')+
    '<br>Kiểm thử quá khứ · '+m.log.length+' lần xét · '+tr.length+' lệnh · '+tr.filter(x=>x[2]>0).length+' lãi · '+fmt(tr.reduce((s,x)=>s+x[2],0))+'R'
  }
- $('chart').onclick=()=>{if(!window.r148IndependentViewer?.open(coin+'USDT',tf))$('info').textContent='V190 chưa sẵn sàng. Thử lại sau.'}
+ $('chart').onclick=()=>openChart(tf)
  function normalize(raw,start,step){
   const a=raw.filter(x=>x[6]<start).slice(-498).map(x=>[0,1,2,3,4,5,6,9].map(j=>+x[j]))
   if(a.length<300||a.at(-1)[6]!==Math.floor(start/step)*step-1||a.some((x,i)=>!x.every(Number.isFinite)||x[6]-x[0]+1!==step||i&&x[0]!==a[i-1][6]+1))throw Error('Nến thiếu, cũ hoặc gián đoạn')
@@ -171,13 +194,13 @@ function radar81(make,match,bank,master,panel,selectLive,refs){
  async function read(c,f,start){
   const step=+f.slice(0,-1)*({m:60000,h:3600000,d:86400000}[f.at(-1)]),symbol=c+'USDT',old=cache.get(c+f)
   for(const p of window.panes176?.()||[]){
-   if(p.active43!==symbol||p.tf?.value!==f||!p.canvas?.isConnected)continue
+   if(p.active43!==symbol||p.tf?.value!==f||!p.canvas?.isConnected||!hasSuccessor(p.data,start,step))continue
    try{
     const a=normalize(p.data,start,step)
     if(a.length===498)return {...model(a),source:'V190'}
    }catch{}
   }
-  if(shared.has(symbol+f)){
+  if(hasSuccessor(shared.get(symbol+f),start,step)){
    try{const a=normalize(shared.get(symbol+f),start,step)
     if(a.length===498)return {...model(a),source:'Dữ liệu LIVE đã đóng'}
    }catch{}
@@ -187,11 +210,13 @@ function radar81(make,match,bank,master,panel,selectLive,refs){
   try{
    const res=await fetch('https://fapi.binance.com/fapi/v1/klines?symbol='+symbol+'&interval='+f+'&limit=499',{cache:'no-store',credentials:'omit',signal:ac.signal})
    if(!res.ok)throw Error('HTTP '+res.status)
-   return {...model(normalize(await res.json(),start,step)),source:'Binance Futures'}
+   const raw=await res.json()
+   if(!hasSuccessor(raw,start,step))throw Error('Chờ Binance xác nhận nến mới')
+   return {...model(normalize(raw,start,step)),source:'Binance Futures'}
   }finally{clearTimeout(timeout);if(request===ac)request=null}
  }
  function stop(){
-  run=null;clearTimeout(timer);request?.abort();shared.clear();ticks.clear();controller.reset();controller.update(coin,true)
+  run=null;watcher.stop();clearTimeout(timer);request?.abort();shared.clear();ticks.clear();controller.reset();controller.update(coin,true)
   $('msg').textContent='Đã dừng · Kết quả giữ nguyên tại thời điểm quét'
  }
  async function scan(token){
@@ -238,8 +263,12 @@ function radar81(make,match,bank,master,panel,selectLive,refs){
  render()
 }
 export function installRadar81(html){
- const script='('+radar81.toString()+')('+engine81.toString()+','+match9.toString()+','+JSON.stringify(bank9)+','+master14.toString()+','+panel14.toString()+','+select14.toString()+','+JSON.stringify(refs14)+');'
+ const script='('+radar81.toString()+')('+engine81.toString()+','+match9.toString()+','+JSON.stringify(bank9)+','+master14.toString()+','+panel14.toString()+','+select14.toString()+','+JSON.stringify(refs14)+','+watch14.toString()+','+decide14.toString()+');'
  new Function(script)
+ const start=html.indexOf('function createR148Viewer('),marker='p.geom42={a,dx,top,bottom,lo,hi,right};'
+ const at=html.indexOf(marker,start)
+ if(start<0||at<0)throw Error('V190 watch overlay hook missing')
+ html=html.slice(0,at+marker.length)+'window.paintWatch14?.(g,p,y);'+html.slice(at+marker.length)
  return html+'<script id="radar14v81">'+script+'</script>'
 }
 
