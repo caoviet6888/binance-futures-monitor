@@ -33,6 +33,7 @@ jobs:
           node secure-r9/test-tradfi52-r1.mjs
           node secure-r9/test.mjs
           node secure-r9/build.mjs
+          node secure-r9/test-bot07-entry-sos.mjs
           node secure-r9/test-pilot-telegram-fix.mjs
           node secure-r9/test-pilot-fast-r11.mjs
           node secure-r9/test-telegram-4911.mjs
@@ -53,6 +54,7 @@ jobs:
           if [ -z "$PC_CHROME" ]; then /tmp/vr-pc-smoke/node_modules/.bin/playwright install chromium; fi
           timeout 120s node .github/test-r1481-chart-browser.mjs
           timeout 100s node .github/test-r1484-bot10-browser.mjs
+          timeout 100s node .github/test-bot07-entry-sos-browser.mjs
       - name: Publish only new Worker (fail closed until auth configured)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
