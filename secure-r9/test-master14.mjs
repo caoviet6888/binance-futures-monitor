@@ -4,7 +4,7 @@ const M=master14(),now=14400000+60000
 function setup(s){
  const z={T:14399999,c:100,atr:2,fan:s,st:s,bias:s,hist:s,fast:s,r:50+s,k:50+s,d:50,bos:s,sweep:0,touch:0,dbl:0,X:Array(31).fill(0)}
  const list=Array.from({length:4},()=>({s,R:[{...z,bos:-s},z]}))
- const tape={at:now,r:{hist:s,k:{event:now,end:15299999,c:100},windows:{15:{delta:s},60:{delta:s},300:{delta:s,move:s}}},x:{m:{cvd:s,end:z.T},oi:.01,funding:0}}
+ const tape={live:{s,c:100,model:"Test"},at:now,r:{hist:s,k:{event:now,end:15299999,c:100},windows:{15:{delta:s},60:{delta:s},300:{delta:s,move:s}}},x:{m:{cvd:s,end:z.T},oi:.01,funding:0}}
  return {list,tape}
 }
 for(const s of [-1,1]){
@@ -39,7 +39,7 @@ const clock=Date.now;Date.now=()=>now
 const saved={}
 globalThis.localStorage={getItem:k=>saved[k],setItem:(k,v)=>saved[k]=v}
 for(let i=0;i<2;i++){
- const p=panel14(master14,['BTC'],map,k=>nodes[k]??={},()=>true)
+ const p=panel14(master14,['BTC'],map,k=>nodes[k]??={},()=>true,()=>tape.live)
  p.receive({...tape,s:'BTCUSDT'});p.update('BTC',true)
  assert.equal(JSON.parse(saved['viet14.master10.BTC']).length,1)
  assert.match(nodes.verdict.textContent,/LONG/)
@@ -53,3 +53,19 @@ const rows=Array.from({length:498},(_,i)=>{
 })
 const R=engine81().model(rows).R
 assert(M.seed(R,match9,bank9).every(x=>x>=.75&&x<=1.25))
+import {select14} from './select14.mjs'
+import {refs14} from './refs14.mjs'
+assert.equal(new Set(refs14.groups.flatMap(g=>g[1])).size,116)
+const t0=R.at(-1).T+1
+const event={E:t0+100,k:{i:'5m',x:false,t:t0,T:t0+299999,o:100,h:104,l:100,c:103,v:10,V:9}}
+const calc=(a,n=t0+100)=>select14(R,a,n,engine81().study,refs14,match9,bank9)
+assert(calc(event).model)
+assert(!calc(event,t0+7200))
+assert(!calc({...event,k:{...event.k,x:true}}))
+assert(!calc({...event,k:{...event.k,V:12}}))
+assert.equal(R.length,498)
+for(const s of [-1,1]){
+ const {list,tape}=setup(s)
+ for(const live of [null,{s:-s},{s:0,conflict:true}])assert.equal(M.evaluate(list,{...tape,live},now,[]).s,0)
+}
+console.log('PASS M5 provisional, stale, closed, invalid, conflict, isolated history')

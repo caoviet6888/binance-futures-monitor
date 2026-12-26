@@ -1,3 +1,5 @@
+import {refs14} from './refs14.mjs'
+import {select14} from './select14.mjs'
 import {master14,panel14} from './master14.mjs'
 export function engine81(){
 const frames=['1m','3m','5m','15m','1h','4h','6h','8h','12h','1d'],coins=['BTC','ETH','XAU'],avg=a=>a.reduce((s,v)=>s+v,0)/a.length,sg=Math.sign,abs=Math.abs,clip=x=>Math.max(-1,Math.min(1,x)),dir=d=>d>0?'LONG':d<0?'SHORT':'CHỜ'
@@ -79,10 +81,10 @@ function model(a){
  for(let i=240;i<n-6;i+=6){let {s}=predict(i);log.push([R[i].T,s,s?R[i].pnl[s>0?0:1]:0,R[i+1].o,R[i].atr])}
  return {R,log,...predict(n-1)}
 }
- return {frames,coins,dir,model}
+ return {frames,coins,dir,model,study}
 }
-function radar81(make,match,bank,master,panel){
- const {frames,coins,dir,model}=make(), host=document.createElement('div')
+function radar81(make,match,bank,master,panel,selectLive,refs){
+ const {frames,coins,dir,model,study}=make(), host=document.createElement('div')
  host.id='vietBot14Radar81'
  host.style.cssText='grid-column:1/-1;width:100%;min-width:0'
  const root=host.attachShadow({mode:'open'}),$=id=>root.getElementById(id)
@@ -99,17 +101,21 @@ function radar81(make,match,bank,master,panel){
  p{margin:9px 0;color:#bfd1e8}#chart{color:#8fe5d1}strong{color:white}
  </style>
  <section><strong>AI đa khung · BTC / ETH / XAU</strong>
- <p>Binance USDⓈ-M · Chỉ mô phỏng trên nến đã đóng · Tự quét lại sau 3 phút khi bật.</p>
+ <p>Binance USDⓈ-M · M5 LIVE theo nhóm đã chọn · Đối chiếu nến đóng mỗi phút.</p>
  <nav><button id="csv" disabled>CSV V8.1</button><button id="logcsv">CSV V10</button></nav>
  <p id="msg" role="status">Chưa bật quét</p>
- <nav id="coins"></nav><article style="background:#0b1625;padding:10px;border-radius:10px;white-space:pre-line"><b>V10 · Kết luận M5 · Mô phỏng</b><br><b id="verdict"></b><p id="why"></p><details><summary>Trọng số và nhật ký V10</summary><p id="factors"></p><p id="history10"></p><small>Điểm có dấu, ngưỡng ±3,5. Entry ở giá mở M5 kế sau tín hiệu. SL 1,5 ATR, TP 3 ATR. Tối đa 6 nến, ưu tiên SL nếu chạm cả hai. Phí giả định 0,06% mỗi chiều. Khởi tạo hình giá, nến, chỉ báo và cấu trúc từ lịch sử M5. Ưu tiên nhật ký sau 10 kết quả có phiếu, tối đa 60 mẫu mỗi yếu tố. Lưu 300 tín hiệu mỗi mã trên trình duyệt. Chỉ ghi mới khi bật quét.</small></details></article><p>Đối chiếu từng khung V8.1</p><p id="mtf"></p><div id="rows"></div>
+ <nav id="coins"></nav><article style="background:#0b1625;padding:10px;border-radius:10px;white-space:pre-line"><b>V10.1 · M5 LIVE · Mô phỏng</b><br><b id="verdict"></b><p id="why"></p><details><summary>Trọng số và nhật ký V10</summary><p id="factors"></p><p id="history10"></p><small>Điểm có dấu, ngưỡng ±3,5. Entry ở giá mở M5 kế sau tín hiệu. SL 1,5 ATR, TP 3 ATR. Tối đa 6 nến, ưu tiên SL nếu chạm cả hai. Phí giả định 0,06% mỗi chiều. Khởi tạo hình giá, nến, chỉ báo và cấu trúc từ lịch sử M5. Ưu tiên nhật ký sau 10 kết quả có phiếu, tối đa 60 mẫu mỗi yếu tố. Lưu 300 tín hiệu mỗi mã trên trình duyệt. Chỉ ghi mới khi bật quét.</small></details></article><p>Đối chiếu từng khung V8.1</p><p id="mtf"></p><div id="rows"></div>
  <nav><button id="chart"></button></nav><p id="info"></p><p id="learn"></p><details><summary>Kho mẫu ảnh · thử nghiệm</summary><p id="index"></p></details></section>`
- const shared=new Map()
+ const shared=new Map(),ticks=new Map()
  let live
  function mount(){
   const v6=document.getElementById('vietBot14')
   if(!v6||live===v6)return
   live=v6
+  v6.addEventListener('m5live',({detail:d})=>{
+   const c=d.s.slice(0,-4)
+   if(run&&coins.includes(c)&&Number.isFinite(d.E)&&d.E<=Date.now()+1000&&d.E>(ticks.get(c)?.E||0))ticks.set(c,d)
+  })
   v6.addEventListener('tape10',e=>{if(run)controller.receive(e.detail)})
   v6.querySelector('[data-ws]').before(host)
   v6.addEventListener('begin14',()=>{if(!run)scan(run={})})
@@ -131,7 +137,7 @@ function radar81(make,match,bank,master,panel){
   }
  }
  buttons('coins',coins,k=>coin=k);buttons('rows',frames,k=>tf=k)
- const controller=panel(master,coins,result,$,()=>!!run)
+ const controller=panel(master,coins,result,$,()=>!!run,(c,R,now)=>selectLive(R,ticks.get(c),now,study,refs,match,bank))
  setInterval(()=>{if(run)controller.update(coin)},1200)
  function render(){
   controller.update(coin,true)
@@ -159,7 +165,7 @@ function radar81(make,match,bank,master,panel){
  $('chart').onclick=()=>{if(!window.r148IndependentViewer?.open(coin+'USDT',tf))$('info').textContent='V190 chưa sẵn sàng. Thử lại sau.'}
  function normalize(raw,start,step){
   const a=raw.filter(x=>x[6]<start).slice(-498).map(x=>[0,1,2,3,4,5,6,9].map(j=>+x[j]))
-  if(a.length<300||a.at(-1)[6]+step<start||a.some((x,i)=>!x.every(Number.isFinite)||x[6]-x[0]+1!==step||i&&x[0]!==a[i-1][6]+1))throw Error('Nến thiếu, cũ hoặc gián đoạn')
+  if(a.length<300||a.at(-1)[6]!==Math.floor(start/step)*step-1||a.some((x,i)=>!x.every(Number.isFinite)||x[6]-x[0]+1!==step||i&&x[0]!==a[i-1][6]+1))throw Error('Nến thiếu, cũ hoặc gián đoạn')
   return a
  }
  async function read(c,f,start){
@@ -176,7 +182,7 @@ function radar81(make,match,bank,master,panel){
     if(a.length===498)return {...model(a),source:'Dữ liệu LIVE đã đóng'}
    }catch{}
   }
-  if(old&&old.R.at(-1).T+step>=start)return old
+  if(old&&old.R.at(-1).T===Math.floor(start/step)*step-1)return old
   const ac=request=new AbortController(),timeout=setTimeout(()=>ac.abort(),12000)
   try{
    const res=await fetch('https://fapi.binance.com/fapi/v1/klines?symbol='+symbol+'&interval='+f+'&limit=499',{cache:'no-store',credentials:'omit',signal:ac.signal})
@@ -185,15 +191,18 @@ function radar81(make,match,bank,master,panel){
   }finally{clearTimeout(timeout);if(request===ac)request=null}
  }
  function stop(){
-  run=null;clearTimeout(timer);request?.abort();shared.clear();controller.reset();controller.update(coin,true)
+  run=null;clearTimeout(timer);request?.abort();shared.clear();ticks.clear();controller.reset();controller.update(coin,true)
   $('msg').textContent='Đã dừng · Kết quả giữ nguyên tại thời điểm quét'
  }
  async function scan(token){
   const start=Date.now()
-  result.clear();$('csv').disabled=true;render()
+  if(token.busy||token!==run)return
+  token.busy=true;clearTimeout(timer);render()
   let ok=0
-  for(const c of coins)for(const f of frames){
+  for(const f of [...frames.slice(2,6),...frames.slice(0,2),...frames.slice(6)])for(const c of coins){
    if(run!==token)return
+   const step=parseInt(f)*({m:60000,h:3600000,d:86400000}[f.at(-1)])
+   if(result.get(c+f)?.R?.at(-1).T===Math.floor(start/step)*step-1){ok++;continue}
    $('msg').textContent='Đang quét '+c+' '+label(f)+' · '+result.size+'/30'
    try{
     const m=await read(c,f,start)
@@ -207,11 +216,13 @@ function radar81(make,match,bank,master,panel){
    render();await new Promise(r=>setTimeout(r,100))
   }
   if(run!==token)return
-  $('msg').textContent=time(start)+' · '+ok+'/30 khung có dữ liệu · '+(30-ok)+' lỗi · Quét lại sau 3 phút'
+  $('msg').textContent=time(start)+' · '+ok+'/30 khung có dữ liệu · '+(30-ok)+' lỗi · Đồng bộ theo phút'
   $('csv').disabled=!ok
-  timer=setTimeout(()=>scan(token),180000)
+  token.busy=false
+  timer=setTimeout(()=>scan(token),Math.max(1100,Math.min(ok<30?15000:61000,Math.floor(start/60000)*60000+61500-Date.now())))
  }
- $('index').textContent=bank.map((g,i)=>['Đường giá','Chỉ báo','Nến'][i]+' ('+g.length+') · '+[...new Set(g.map(x=>x[0]))].join(', ')).join(' / ')+'. So khớp hình dạng, không dự báo xác suất. Chỉ tham khảo, không gửi lệnh hay Telegram.'
+ document.addEventListener('visibilitychange',()=>{if(run&&!document.hidden)scan(run)})
+ $('index').textContent=refs.groups.flatMap(g=>g[1]).length+' ảnh phân nhóm thủ công · '+refs.paths.length+' đường giá bổ sung. '+refs.groups.map(([n,ids])=>n+' ('+ids.join(', ')+')').join(' · ')+' / '+bank.map((g,i)=>['Đường giá','Chỉ báo','Nến'][i]+' ('+g.length+') · '+[...new Set(g.map(x=>x[0]))].join(', ')).join(' / ')+'. So khớp hình dạng, không dự báo xác suất. Chỉ tham khảo, không gửi lệnh hay Telegram.'
  document.addEventListener('sync14',mount);mount();setInterval(mount,1000)
  $('logcsv').onclick=()=>{
   const a=document.createElement('a')
@@ -227,7 +238,7 @@ function radar81(make,match,bank,master,panel){
  render()
 }
 export function installRadar81(html){
- const script='('+radar81.toString()+')('+engine81.toString()+','+match9.toString()+','+JSON.stringify(bank9)+','+master14.toString()+','+panel14.toString()+');'
+ const script='('+radar81.toString()+')('+engine81.toString()+','+match9.toString()+','+JSON.stringify(bank9)+','+master14.toString()+','+panel14.toString()+','+select14.toString()+','+JSON.stringify(refs14)+');'
  new Function(script)
  return html+'<script id="radar14v81">'+script+'</script>'
 }
