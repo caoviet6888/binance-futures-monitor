@@ -1,3 +1,4 @@
+import {installRadar81} from './radar14-v81.mjs';
 import {installEntrySOS07} from './bot07-entry-sos.mjs';
 import {install14} from './bot14.mjs';
 import {installTurnAudit} from './turn-audit.mjs';
@@ -356,6 +357,7 @@ html=installFlowAudit(html);
 html=installTurnAudit(html);
 html=install14(html);
 html=installEntrySOS07(html);
+html=installRadar81(html);
 const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
 for(const m of scripts){if(m[0].includes('id="vrGlobalPasswordLockR6"')||m[1].includes('function relayURL(path)'))new Function(m[1])}
 fs.mkdirSync('secure-r9/dist',{recursive:true});fs.writeFileSync('secure-r9/dist/index.html',html);fs.copyFileSync('top10-v2.0.29-price-cursor.js','secure-r9/dist/top10-v2.0.29-price-cursor.js');fs.cpSync('secure-r9/bot10-public','secure-r9/dist/bot10',{recursive:true});
