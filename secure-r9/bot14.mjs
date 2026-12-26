@@ -221,11 +221,11 @@ export function mount14(make,relay,makeTape){
  #vietBot14 .b14meter{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(40px,1fr) 32px;align-items:center;gap:5px;font-size:13px;margin:5px 0}
  #vietBot14 .b14meter b{text-align:right;cursor:default}
  </style>
- <summary>BOT 14 V6 · AI TREND RADAR · Futures</summary>
- <small>M15 LIVE + nến đóng · Chạy trong tab này · Không đặt lệnh</small><br>
+ <summary>BOT 14 V9 · LIVE + AI đa khung · V190</summary>
+ <small>Nhóm mã LIVE M15 · Chạy trong tab này · Không đặt lệnh</small><br>
  <select aria-label="Nhóm mã"><option>BTC + ETH</option><option>Top 10 khối lượng</option><option>Top 50 khối lượng</option><option>Tất cả USDT vĩnh cửu</option><option>Tự chọn</option></select>
  <input type="text" aria-label="Danh sách mã" placeholder="BTC, ETH, SOL" hidden>
- <button data-start>Quét</button> <button data-stop disabled>Dừng</button><br>
+ <button data-start>Bật quét</button> <button data-stop disabled>Dừng</button><br>
  <label><input type="checkbox"> Telegram B14 · dùng Relay chính</label><br>
  <label><input type="checkbox" data-live> Gửi tín hiệu và hủy LIVE V6</label>
  <div data-ws></div>
@@ -436,6 +436,7 @@ export function mount14(make,relay,makeTape){
   tick()
  }
  function halt(){
+  root.dispatchEvent(new Event('end14'))
   run?.abort();run=null;ws?.close();ws=null
   group.disabled=custom.disabled=start.disabled=false;stop.disabled=true
   msg.textContent='Đã dừng · Dữ liệu lần quét cuối'
@@ -443,7 +444,9 @@ export function mount14(make,relay,makeTape){
  stop.onclick=halt;window.addEventListener('pagehide',halt)
  start.onclick=async()=>{
   if(run)return
+  document.dispatchEvent(new Event('sync14'))
   run=new AbortController()
+  root.dispatchEvent(new Event('begin14'))
   const {signal}=run
   start.disabled=group.disabled=custom.disabled=true;stop.disabled=false
   data.clear();interest.clear();cache.clear();events.length=0;draw()
@@ -500,6 +503,7 @@ export function mount14(make,relay,makeTape){
         const raw=await get('klines?symbol='+s+'&interval='+tf+'&limit=499')
         signal.throwIfAborted()
         const sampled=Date.now()
+        root.dispatchEvent(new CustomEvent('bars14',{detail:{s,tf,raw}}))
         r=read(raw,tf,sampled);cache.set(key,r)
         if(tf==='15m')live=preview(raw,sampled,r)
        }
