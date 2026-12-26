@@ -1,3 +1,4 @@
+import {master14,panel14} from './master14.mjs'
 export function engine81(){
 const frames=['1m','3m','5m','15m','1h','4h','6h','8h','12h','1d'],coins=['BTC','ETH','XAU'],avg=a=>a.reduce((s,v)=>s+v,0)/a.length,sg=Math.sign,abs=Math.abs,clip=x=>Math.max(-1,Math.min(1,x)),dir=d=>d>0?'LONG':d<0?'SHORT':'CHỜ'
 function study(a){
@@ -80,7 +81,7 @@ function model(a){
 }
  return {frames,coins,dir,model}
 }
-function radar81(make,match,bank){
+function radar81(make,match,bank,master,panel){
  const {frames,coins,dir,model}=make(), host=document.createElement('div')
  host.id='vietBot14Radar81'
  host.style.cssText='grid-column:1/-1;width:100%;min-width:0'
@@ -99,9 +100,9 @@ function radar81(make,match,bank){
  </style>
  <section><strong>AI đa khung · BTC / ETH / XAU</strong>
  <p>Binance USDⓈ-M · Chỉ mô phỏng trên nến đã đóng · Tự quét lại sau 3 phút khi bật.</p>
- <nav><button id="csv" disabled>Xuất CSV</button></nav>
+ <nav><button id="csv" disabled>CSV V8.1</button><button id="logcsv">CSV V10</button></nav>
  <p id="msg" role="status">Chưa bật quét</p>
- <nav id="coins"></nav><p id="mtf"></p><div id="rows"></div>
+ <nav id="coins"></nav><article style="background:#0b1625;padding:10px;border-radius:10px;white-space:pre-line"><b>V10 · Kết luận M5 · Mô phỏng</b><br><b id="verdict"></b><p id="why"></p><details><summary>Trọng số và nhật ký V10</summary><p id="factors"></p><p id="history10"></p><small>Điểm có dấu, ngưỡng ±3,5. Entry ở giá mở M5 kế sau tín hiệu. SL 1,5 ATR, TP 3 ATR. Tối đa 6 nến, ưu tiên SL nếu chạm cả hai. Phí giả định 0,06% mỗi chiều. Khởi tạo hình giá, nến, chỉ báo và cấu trúc từ lịch sử M5. Ưu tiên nhật ký sau 10 kết quả có phiếu, tối đa 60 mẫu mỗi yếu tố. Lưu 300 tín hiệu mỗi mã trên trình duyệt. Chỉ ghi mới khi bật quét.</small></details></article><p>Đối chiếu từng khung V8.1</p><p id="mtf"></p><div id="rows"></div>
  <nav><button id="chart"></button></nav><p id="info"></p><p id="learn"></p><details><summary>Kho mẫu ảnh · thử nghiệm</summary><p id="index"></p></details></section>`
  const shared=new Map()
  let live
@@ -109,6 +110,7 @@ function radar81(make,match,bank){
   const v6=document.getElementById('vietBot14')
   if(!v6||live===v6)return
   live=v6
+  v6.addEventListener('tape10',e=>{if(run)controller.receive(e.detail)})
   v6.querySelector('[data-ws]').before(host)
   v6.addEventListener('begin14',()=>{if(!run)scan(run={})})
   v6.addEventListener('end14',stop)
@@ -129,7 +131,10 @@ function radar81(make,match,bank){
   }
  }
  buttons('coins',coins,k=>coin=k);buttons('rows',frames,k=>tf=k)
+ const controller=panel(master,coins,result,$,()=>!!run)
+ setInterval(()=>{if(run)controller.update(coin)},1200)
  function render(){
+  controller.update(coin,true)
   const list=frames.map(f=>result.get(coin+f)),base=list[2]?.s,ready=list.slice(2,6).every(x=>x?.R)
   $('mtf').innerHTML='M5 + M15/H1/H4 · '+(ready?tag(base&&list.slice(3,6).every(x=>x.R.at(-1).bias===base)?base:0):'Chưa đủ dữ liệu')
   coins.forEach((c,i)=>{const b=$('coins').children[i];b.textContent=c;b.setAttribute('aria-pressed',c===coin)})
@@ -180,7 +185,7 @@ function radar81(make,match,bank){
   }finally{clearTimeout(timeout);if(request===ac)request=null}
  }
  function stop(){
-  run=null;clearTimeout(timer);request?.abort();shared.clear()
+  run=null;clearTimeout(timer);request?.abort();shared.clear();controller.reset();controller.update(coin,true)
   $('msg').textContent='Đã dừng · Kết quả giữ nguyên tại thời điểm quét'
  }
  async function scan(token){
@@ -193,7 +198,7 @@ function radar81(make,match,bank){
    try{
     const m=await read(c,f,start)
     if(run!==token)return
-    m.lesson??=match(m.R,bank);cache.set(c+f,m);result.set(c+f,m);ok++
+    m.lesson??=match(m.R,bank,m.hits=[]);if(f==="5m")m.prior??=master().seed(m.R,match,bank);cache.set(c+f,m);result.set(c+f,m);ok++
    }catch(e){
     if(run!==token)return
     result.set(c+f,{error:String(e.message)})
@@ -208,6 +213,11 @@ function radar81(make,match,bank){
  }
  $('index').textContent=bank.map((g,i)=>['Đường giá','Chỉ báo','Nến'][i]+' ('+g.length+') · '+[...new Set(g.map(x=>x[0]))].join(', ')).join(' / ')+'. So khớp hình dạng, không dự báo xác suất. Chỉ tham khảo, không gửi lệnh hay Telegram.'
  document.addEventListener('sync14',mount);mount();setInterval(mount,1000)
+ $('logcsv').onclick=()=>{
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([controller.csv()],{type:'text/csv'}))
+  a.download='BOT14_V10.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ }
  $('csv').onclick=()=>{
   const out=['symbol,interval,utc,side,R,entry,SL,TP']
   for(const c of coins)for(const f of frames)for(const [t,s,r,e,a] of result.get(c+f)?.log||[])
@@ -217,13 +227,13 @@ function radar81(make,match,bank){
  render()
 }
 export function installRadar81(html){
- const script='('+radar81.toString()+')('+engine81.toString()+','+match9.toString()+','+JSON.stringify(bank9)+');'
+ const script='('+radar81.toString()+')('+engine81.toString()+','+match9.toString()+','+JSON.stringify(bank9)+','+master14.toString()+','+panel14.toString()+');'
  new Function(script)
  return html+'<script id="radar14v81">'+script+'</script>'
 }
 
 export const bank9=[[["Tam giác tăng", 2126, [0, 22, 45, 61, 47, 26, 32, 56, 60, 47, 55, 62, 65, 86, 89, 100]], ["Hai đỉnh", 2126, [13, 34, 54, 75, 89, 94, 81, 61, 67, 85, 100, 92, 66, 42, 22, 0]], ["Cờ giảm", 2126, [99, 100, 79, 48, 30, 50, 66, 63, 47, 29, 30, 45, 35, 25, 17, 0]], ["Nêm tăng", 2126, [10, 31, 54, 50, 47, 73, 77, 69, 79, 91, 100, 92, 69, 41, 19, 0]], ["Vai đầu vai", 2126, [28, 56, 59, 36, 21, 48, 78, 100, 100, 71, 40, 37, 64, 64, 38, 0]], ["Tam giác cân ↑", 2126, [92, 46, 0, 4, 45, 73, 62, 51, 36, 29, 35, 33, 35, 52, 78, 100]], ["Nêm giảm", 2126, [96, 70, 44, 35, 51, 67, 47, 24, 36, 32, 9, 0, 13, 43, 68, 100]], ["Tam giác giảm", 2126, [100, 84, 42, 29, 50, 76, 74, 56, 37, 47, 45, 33, 34, 23, 14, 0]], ["Cờ tăng", 2126, [0, 41, 80, 100, 85, 74, 68, 90, 90, 71, 48, 52, 64, 56, 74, 99]], ["Tam giác cân ↓", 2126, [100, 75, 47, 58, 84, 91, 73, 61, 68, 81, 81, 71, 54, 37, 17, 0]], ["Hai đáy", 2126, [100, 78, 46, 15, 30, 55, 64, 50, 25, 0, 5, 24, 47, 67, 78, 93]], ["Tam giác tăng", 2130, [0, 26, 40, 50, 31, 13, 26, 49, 44, 50, 55, 58, 55, 61, 86, 100]], ["Tam giác giảm", 2130, [100, 100, 80, 63, 46, 66, 73, 60, 76, 58, 51, 49, 47, 28, 5, 0]], ["Cờ tăng", 2130, [0, 22, 47, 69, 77, 66, 55, 58, 47, 38, 37, 27, 20, 38, 67, 100]], ["Cờ giảm", 2130, [96, 100, 64, 16, 9, 24, 31, 41, 58, 57, 73, 83, 74, 32, 0, 11]], ["Cốc tay cầm", 2130, [100, 78, 52, 25, 12, 0, 6, 13, 34, 43, 65, 91, 94, 83, 65, 49]], ["Vai đầu vai", 2130, [17, 57, 73, 61, 27, 40, 83, 100, 87, 56, 24, 65, 73, 69, 33, 0]], ["Hai đỉnh", 2130, [7, 34, 59, 88, 100, 89, 55, 38, 57, 90, 94, 76, 52, 43, 30, 0]], ["Đáy tròn", 2130, [97, 70, 55, 35, 22, 13, 5, 0, 3, 4, 18, 35, 45, 60, 82, 100]], ["Tam giác tăng", 2151, [0, 12, 33, 51, 55, 48, 33, 36, 53, 51, 50, 57, 58, 62, 81, 100]], ["Tam giác giảm", 2151, [100, 79, 55, 53, 58, 62, 48, 49, 47, 41, 43, 46, 41, 28, 12, 0]], ["Hai đáy", 2151, [96, 72, 48, 19, 9, 24, 37, 24, 6, 0, 3, 18, 29, 46, 71, 100]], ["Hai đỉnh", 2151, [5, 31, 61, 84, 99, 94, 78, 75, 91, 100, 96, 79, 58, 43, 19, 0]], ["Nêm giảm", 2151, [29, 57, 74, 51, 49, 45, 38, 22, 22, 9, 9, 1, 0, 25, 67, 100]], ["Nêm tăng", 2151, [100, 70, 40, 19, 26, 48, 53, 46, 58, 65, 68, 73, 70, 41, 18, 0]], ["Ba đáy", 2151, [91, 59, 28, 8, 30, 28, 2, 0, 23, 28, 7, 1, 19, 43, 70, 100]], ["Ba đỉnh", 2151, [11, 59, 94, 100, 85, 75, 97, 95, 74, 78, 98, 97, 76, 58, 25, 0]], ["Cờ tăng", 2151, [0, 24, 48, 62, 56, 52, 53, 44, 30, 38, 30, 16, 26, 43, 68, 100]], ["Cờ giảm", 2151, [100, 90, 67, 54, 69, 70, 63, 78, 72, 72, 84, 78, 61, 38, 19, 0]], ["Vai đầu vai ngược", 2151, [94, 68, 41, 35, 43, 20, 0, 3, 25, 41, 39, 30, 34, 54, 73, 100]], ["Vai đầu vai", 2151, [2, 23, 53, 73, 76, 68, 74, 89, 100, 82, 68, 76, 64, 45, 23, 0]], ["Tam giác cân ↓", 2151, [100, 81, 56, 35, 49, 72, 82, 80, 59, 63, 67, 67, 55, 34, 13, 0]], ["Nêm giảm", 2151, [86, 62, 40, 46, 35, 25, 31, 23, 11, 19, 4, 0, 20, 52, 75, 100]], ["Nêm tăng", 2151, [0, 35, 55, 63, 54, 63, 83, 80, 88, 90, 99, 100, 87, 61, 36, 13]], ["Cốc tay cầm", 2149, [42, 76, 78, 51, 34, 11, 4, 0, 14, 30, 62, 68, 64, 81, 100, 62]], ["Cốc tay cầm", 2149, [19, 96, 64, 15, 71, 60, 5, 12, 60, 24, 0, 50, 87, 55, 54, 100]], ["Cốc ngược", 2149, [100, 50, 1, 0, 54, 76, 57, 41, 39, 14, 20, 56, 79, 67, 9, 49]], ["Cốc ngược", 2149, [92, 72, 38, 50, 81, 100, 96, 65, 11, 67, 44, 43, 67, 52, 28, 0]], ["Hộp ↑", 2149, [0, 16, 46, 75, 64, 37, 57, 71, 48, 36, 68, 58, 35, 68, 100, 47]], ["Hộp ↑", 2149, [85, 56, 0, 13, 56, 87, 81, 42, 41, 86, 67, 47, 33, 67, 66, 100]], ["Hộp ↓", 2149, [41, 67, 93, 100, 72, 94, 100, 78, 95, 90, 87, 96, 65, 30, 0, 87]], ["Hộp ↓", 2149, [100, 86, 70, 94, 79, 58, 81, 96, 70, 60, 85, 98, 66, 49, 24, 0]], ["Hai đỉnh", 2152, [0, 32, 64, 99, 100, 85, 30, 15, 37, 52, 69, 65, 90, 83, 46, 3]], ["Hai đáy", 2152, [88, 63, 35, 0, 3, 8, 55, 70, 52, 37, 34, 7, 17, 48, 77, 100]], ["Cờ tăng", 2152, [0, 5, 14, 73, 100, 82, 80, 90, 82, 84, 65, 45, 52, 54, 31, 73]], ["Cờ giảm", 2152, [100, 87, 71, 10, 4, 23, 13, 0, 14, 24, 49, 51, 33, 63, 51, 6]], ["Vùng cầu", 2152, [0, 10, 9, 55, 81, 79, 100, 94, 57, 66, 65, 54, 65, 36, 25, 70]], ["Vùng cung", 2152, [100, 79, 95, 68, 35, 20, 6, 0, 41, 27, 35, 41, 47, 65, 75, 40]], ["Phá và thử lại ↑", 2138, [24, 34, 38, 44, 62, 61, 33, 0, 5, 17, 29, 53, 60, 73, 79, 100]], ["Phá và thử lại ↓", 2138, [64, 85, 97, 100, 83, 69, 51, 70, 69, 47, 37, 53, 59, 44, 16, 0]], ["Phá và thử lại ↑", 2138, [45, 91, 100, 72, 43, 25, 25, 49, 41, 6, 13, 0, 22, 33, 49, 85]], ["Tam giác tăng", 2138, [5, 47, 44, 22, 0, 22, 36, 43, 22, 18, 32, 36, 51, 61, 88, 100]], ["Phá và thử lại ↑", 2138, [12, 0, 1, 0, 17, 17, 42, 62, 53, 47, 41, 45, 65, 80, 86, 100]], ["Phá và thử lại ↑", 2138, [3, 17, 35, 33, 14, 0, 26, 34, 29, 57, 72, 60, 52, 54, 76, 100]], ["Phá và thử lại ↓", 2138, [88, 76, 88, 96, 100, 84, 74, 68, 76, 53, 34, 34, 13, 6, 0, 4]], ["Phá và thử lại ↓", 2138, [99, 79, 83, 85, 95, 100, 87, 94, 85, 64, 49, 52, 55, 42, 21, 0]], ["Hồi ↑", 2138, [0, 22, 29, 42, 52, 72, 64, 45, 74, 74, 83, 88, 98, 92, 100, 97]], ["Hồi ↑", 2138, [0, 11, 28, 27, 40, 58, 65, 72, 68, 56, 38, 38, 42, 67, 86, 100]], ["Hồi ↓", 2138, [100, 94, 86, 73, 60, 70, 77, 72, 66, 49, 49, 51, 52, 39, 3, 0]], ["Hồi ↓", 2138, [100, 91, 84, 66, 51, 64, 74, 72, 82, 84, 68, 52, 34, 15, 0, 5]], ["Vai đầu vai ngược", 2134, [93, 79, 68, 38, 11, 21, 38, 24, 0, 15, 35, 23, 10, 39, 77, 100]], ["Vai đầu vai", 2134, [17, 44, 60, 82, 70, 61, 77, 100, 87, 69, 61, 75, 88, 60, 28, 0]], ["Xu hướng giảm", 2139, [100, 81, 88, 97, 89, 61, 49, 60, 63, 39, 26, 7, 17, 37, 20, 0]], ["Xu hướng giảm", 2139, [100, 100, 91, 82, 67, 45, 27, 9, 0, 1, 19, 14, 36, 50, 36, 8]], ["Xu hướng giảm", 2139, [78, 75, 73, 96, 100, 73, 48, 49, 49, 52, 20, 8, 17, 0, 39, 13]], ["Xu hướng giảm", 2139, [100, 87, 80, 86, 84, 66, 48, 53, 53, 22, 28, 27, 30, 8, 0, 0]], ["Cờ giảm", 2139, [90, 92, 92, 100, 94, 70, 47, 35, 12, 0, 9, 25, 26, 32, 51, 24]], ["Xu hướng giảm", 2139, [96, 79, 81, 100, 94, 79, 77, 86, 77, 66, 56, 54, 35, 11, 0, 1]], ["Xu hướng giảm", 2139, [100, 73, 59, 64, 32, 8, 21, 29, 20, 14, 1, 25, 35, 13, 9, 0]], ["Xu hướng giảm", 2139, [0, 100, 88, 76, 73, 72, 62, 40, 38, 28, 12, 21, 22, 17, 18, 6]], ["Xu hướng giảm", 2139, [100, 100, 88, 76, 63, 66, 77, 68, 60, 38, 18, 12, 6, 12, 20, 0]]], [["MACD · đáy tới đỉnh", 2114, [47, 41, 34, 21, 8, 0, 3, 14, 30, 50, 67, 85, 96, 100, 95, 85], "m"], ["MACD · hai đỉnh", 2113, [44, 65, 84, 99, 100, 89, 59, 28, 6, 0, 10, 26, 43, 57, 63, 62], "m"], ["RSI · phá xu hướng", 2106, [44, 33, 18, 40, 49, 74, 78, 57, 89, 100, 89, 98, 67, 35, 6, 0], "r"], ["RSI · quá mua", 2105, [64, 71, 97, 84, 67, 73, 99, 96, 93, 100, 77, 71, 62, 35, 4, 0], "r"], ["RSI · đáy nâng", 2105, [40, 1, 0, 35, 64, 86, 83, 77, 75, 57, 52, 48, 34, 45, 88, 100], "r"], ["RSI · đỉnh hạ", 2105, [83, 100, 92, 77, 38, 28, 30, 29, 42, 54, 61, 67, 76, 54, 27, 0], "r"], ["EMA 20 · tăng", 2110, [0, 6, 13, 20, 27, 33, 38, 45, 51, 58, 65, 73, 80, 87, 93, 100], "e20"], ["EMA 20 · giảm", 2110, [100, 96, 91, 85, 81, 76, 72, 67, 63, 59, 54, 46, 35, 23, 12, 0], "e20"]], [["Nhấn chìm tăng", 2123, [62, 74, 17, 30, 14, 100, 0, 86]], ["Nhấn chìm giảm", 2123, [33, 73, 21, 61, 87, 100, 0, 14]], ["Búa", 2123, [77, 100, 0, 100]], ["Sao băng", 2123, [36, 100, 0, 16]], ["Sao mai", 2123, [84, 100, 18, 32, 11, 38, 0, 26, 33, 99, 20, 86]], ["Sao hôm", 2123, [28, 83, 15, 72, 91, 100, 67, 79, 73, 85, 0, 18]], ["Ba lính trắng", 2123, [0, 46, 0, 34, 23, 72, 14, 60, 50, 100, 39, 87]], ["Ba quạ đen", 2123, [90, 100, 46, 56, 67, 77, 22, 33, 46, 56, 0, 12]]]]
-export function match9(R,bank){
+export function match9(R,bank,hits=[]){
  const z=R.at(-1),p=R.at(-2),notes=[]
  const norm=a=>{const l=Math.min(...a),d=Math.max(...a)-l;return a.map(x=>100*(x-l)/(d||1))}
  const distance=(a,b)=>Math.sqrt(a.reduce((s,v,j)=>s+(v-b[j])**2,0)/a.length)
@@ -244,7 +254,7 @@ export function match9(R,bank){
     if(d<best){best=d;hit=name+' (ảnh '+id+', '+n+' nến)'}
    }
   }
-  if(hit)notes.push(hit)
+  hits[i]=hit;if(hit)notes.push(hit)
  }
  const flags=[],mark=(test,label)=>{if(test)flags.push(label)}
  const body=Math.abs(z.c-z.o),range=z.h-z.l,hi=z.h-Math.max(z.o,z.c),lo=Math.min(z.o,z.c)-z.l

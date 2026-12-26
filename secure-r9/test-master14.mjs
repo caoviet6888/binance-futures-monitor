@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict'
+import {master14,panel14} from './master14.mjs'
+const M=master14(),now=14400000+60000
+function setup(s){
+ const z={T:14399999,c:100,atr:2,fan:s,st:s,bias:s,hist:s,fast:s,r:50+s,k:50+s,d:50,bos:s,sweep:0,touch:0,dbl:0,X:Array(31).fill(0)}
+ const list=Array.from({length:4},()=>({s,R:[{...z,bos:-s},z]}))
+ const tape={at:now,r:{hist:s,k:{event:now,end:15299999,c:100},windows:{15:{delta:s},60:{delta:s},300:{delta:s,move:s}}},x:{m:{cvd:s,end:z.T},oi:.01,funding:0}}
+ return {list,tape}
+}
+for(const s of [-1,1]){
+ const {list,tape}=setup(s),log=[],out=M.evaluate(list,tape,now,log)
+ assert.equal(out.s,s);assert.equal(out.shift,s)
+ assert(M.record(log,out,now));assert(!M.record(log,out,now))
+ const t=log[0].start
+ assert.equal(t,14700000)
+ const b={t,o:100,T:t+299999,h:101,l:99,c:100}
+ assert(!M.settle(log,[list[0].R[1]]))
+ assert(M.settle(log,[b]));assert(!log[0].done)
+ assert.equal(log[0].sl,100-3*s);assert.equal(log[0].tp,100+6*s)
+ for(const [h,l,reason] of [[108,92,'SL'],[s>0?108:101,s>0?99:92,'TP']]){
+  const a=structuredClone(log);M.settle(a,[{...b,h,l}]);assert.equal(a[0].done,reason)
+  assert.equal(Math.sign(a[0].r),reason==='TP'?1:-1)
+  assert(!M.settle(a,[b]))
+ }
+ M.settle(log,Array.from({length:6},(_,i)=>({...b,t:t+i*300000,T:t+(i+1)*300000-1})))
+ assert.equal(log[0].done,'6 nến');assert(log[0].r<0)
+ assert.equal(M.weights(Array(9).fill(log[0]))[2],1)
+ assert.equal(M.weights(Array(10).fill(log[0]))[2],.75)
+ assert.equal(M.evaluate(list,tape,now+7000,[]).s,0)
+ assert.equal(M.evaluate(list,null,now,[]).s,0)
+ assert.equal(M.evaluate(list.slice(0,3),tape,now,[]).s,0)
+ tape.r.windows[15].delta=-40*s
+ assert.equal(M.evaluate(list,tape,now,[]).s,0)
+ delete tape.r.windows[300];assert.equal(M.evaluate(list,tape,now,[]).s,0)
+}
+const nodes={},map=new Map(),{list,tape}=setup(1)
+;['5m','15m','1h','4h'].forEach((k,i)=>map.set('BTC'+k,list[i]))
+const clock=Date.now;Date.now=()=>now
+const saved={}
+globalThis.localStorage={getItem:k=>saved[k],setItem:(k,v)=>saved[k]=v}
+for(let i=0;i<2;i++){
+ const p=panel14(master14,['BTC'],map,k=>nodes[k]??={},()=>true)
+ p.receive({...tape,s:'BTCUSDT'});p.update('BTC',true)
+ assert.equal(JSON.parse(saved['viet14.master10.BTC']).length,1)
+ assert.match(nodes.verdict.textContent,/LONG/)
+}
+Date.now=clock
+console.log('PASS master14 both sides, missing/stale, conflict, expiry, fees, duplicate, persistence and weights')
+import {bank9,match9,engine81} from './radar14-v81.mjs'
+const rows=Array.from({length:498},(_,i)=>{
+ const c=100+Math.sin(i*.3)
+ return [i*300000,c-.1,c+.5,c-.3,c,5,i*300000+299999,3]
+})
+const R=engine81().model(rows).R
+assert(M.seed(R,match9,bank9).every(x=>x>=.75&&x<=1.25))

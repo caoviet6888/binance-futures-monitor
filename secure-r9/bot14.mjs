@@ -221,9 +221,9 @@ export function mount14(make,relay,makeTape){
  #vietBot14 .b14meter{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(40px,1fr) 32px;align-items:center;gap:5px;font-size:13px;margin:5px 0}
  #vietBot14 .b14meter b{text-align:right;cursor:default}
  </style>
- <summary>BOT 14 V9 · LIVE + AI đa khung · V190</summary>
+ <summary>BOT 14 V10 · AI MASTER · V190</summary>
  <small>Nhóm mã LIVE M15 · Chạy trong tab này · Không đặt lệnh</small><br>
- <select aria-label="Nhóm mã"><option>BTC + ETH</option><option>Top 10 khối lượng</option><option>Top 50 khối lượng</option><option>Tất cả USDT vĩnh cửu</option><option>Tự chọn</option></select>
+ <select aria-label="Nhóm mã"><option>BTC + ETH</option><option>Top 10 khối lượng</option><option>Top 50 khối lượng</option><option>Tất cả USDT vĩnh cửu</option><option>Tự chọn</option><option>BTC + ETH + XAU</option></select>
  <input type="text" aria-label="Danh sách mã" placeholder="BTC, ETH, SOL" hidden>
  <button data-start>Bật quét</button> <button data-stop disabled>Dừng</button><br>
  <label><input type="checkbox"> Telegram B14 · dùng Relay chính</label><br>
@@ -404,6 +404,7 @@ export function mount14(make,relay,makeTape){
      $('[data-shadow]').innerText=shadow.join('\n')
     }
     const event=tape.step6(t,r,now,m)
+    if(['BTCUSDT','ETHUSDT','XAUUSDT'].includes(s))root.dispatchEvent(new CustomEvent('tape10',{detail:{s,r,x:data.get(s),at:now,active:t.live6?.side||0}}))
     if(event)publish(s,event,r)
     if(r.k)count++
     if(r.k&&r.hist!=null&&r.windows[300])ready++
@@ -480,7 +481,8 @@ export function mount14(make,relay,makeTape){
    const info=await get('exchangeInfo')
    let symbols=info.symbols.filter(x=>x.status==='TRADING'&&x.contractType==='PERPETUAL'&&x.quoteAsset==='USDT'&&valid(x.symbol)).map(x=>x.symbol)
    const i=group.selectedIndex
-   if(i===0||i===4){
+   if(i===5)symbols=symbols.filter(s=>['BTCUSDT','ETHUSDT','XAUUSDT'].includes(s))
+   else if(i===0||i===4){
     const wanted=i===0?['BTCUSDT','ETHUSDT']:custom.value.toUpperCase().split(/[,\s]+/).filter(Boolean).map(s=>s.endsWith('USDT')?s:s+'USDT')
     symbols=[...new Set(wanted)].filter(s=>symbols.includes(s))
    }else if(i<3)symbols=(await get('ticker/24hr')).filter(x=>symbols.includes(x.symbol)).sort((a,b)=>b.quoteVolume-a.quoteVolume).slice(0,i===1?10:50).map(x=>x.symbol)
