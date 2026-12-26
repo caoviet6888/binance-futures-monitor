@@ -1,3 +1,4 @@
+import {geometry14} from './geometry14.mjs'
 import {watch14,decide14} from './watch14.mjs'
 import {refs14} from './refs14.mjs'
 import {select14} from './select14.mjs'
@@ -91,7 +92,7 @@ function model(a){
  }
  return {frames,coins,dir,model,study,hasSuccessor}
 }
-function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide){
+function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geometry){
  const {frames,coins,dir,model,study,hasSuccessor}=make(), host=document.createElement('div')
  host.id='vietBot14Radar81'
  host.style.cssText='grid-column:1/-1;width:100%;min-width:0'
@@ -119,8 +120,9 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide){
  <p id="msg" role="status">Chưa bật quét</p>
  <nav id="coins"></nav><strong>Hướng theo dõi · LIVE</strong>
  <p id="watchNote"></p><div id="watchList"></div>
- <p>Chọn một hoặc cả hai hướng từng khung. Bấm lại để bỏ. Kết luận có thể ngược hướng chọn. Mức mô phỏng thay đổi theo nến LIVE · SL 1,5 ATR · TP 2R.</p>
- <div id="watchRows"></div><article id="legacy" style="background:#0b1625;padding:10px;border-radius:10px;white-space:pre-line"><b>V11 · M5 LIVE · Mô phỏng</b><br><b id="verdict"></b><p id="why"></p><details><summary>Trọng số và nhật ký V10</summary><p id="factors"></p><p id="history10"></p><small>Điểm có dấu, ngưỡng ±3,5. Entry ở giá mở M5 kế sau tín hiệu. SL 1,5 ATR, TP 3 ATR. Tối đa 6 nến, ưu tiên SL nếu chạm cả hai. Phí giả định 0,06% mỗi chiều. Khởi tạo hình giá, nến, chỉ báo và cấu trúc từ lịch sử M5. Ưu tiên nhật ký sau 10 kết quả có phiếu, tối đa 60 mẫu mỗi yếu tố. Lưu 300 tín hiệu mỗi mã trên trình duyệt. Chỉ ghi mới khi bật quét.</small></details></article><p>Tham khảo · Nến đóng V8.1</p><p id="mtf"></p><div id="rows"></div>
+ <p>Chọn một hoặc cả hai hướng từng khung. Bấm lại để bỏ. Kết luận có thể ngược hướng chọn. V190 · EMA20 xanh dương, nét đứt hướng tới biên là kịch bản giả định. Khóa mức mô phỏng khi xác nhận · SL 1,5 ATR · TP 2R.</p>
+ <details><summary>Kết quả theo mẫu · V12</summary><p id="track12" style="white-space:pre-line"></p><small>20 / 50 / 100 / 200 nến. Điểm khớp từ 70/100, không phải xác suất. Nến đầu chỉ xét giá quan sát sau khi khóa và giá đóng. Từ nến sau ưu tiên SL nếu cả hai mức cùng chạm trong nến đã đóng. Tối đa 6 nến, phí giả định 0,06% mỗi chiều. Trọng số theo tối đa 60 kết quả cùng mẫu trên từng mã và khung, bắt đầu sau 10 kết quả. Lưu trên thiết bị.</small></details>
+ <div id="watchRows"></div><article id="legacy" style="background:#0b1625;padding:10px;border-radius:10px;white-space:pre-line"><b>V12 · M5 LIVE · Mô phỏng</b><br><b id="verdict"></b><p id="why"></p><details><summary>Trọng số và nhật ký V10</summary><p id="factors"></p><p id="history10"></p><small>Điểm có dấu, ngưỡng ±3,5. Entry ở giá mở M5 kế sau tín hiệu. SL 1,5 ATR, TP 3 ATR. Tối đa 6 nến, ưu tiên SL nếu chạm cả hai. Phí giả định 0,06% mỗi chiều. Khởi tạo hình giá, nến, chỉ báo và cấu trúc từ lịch sử M5. Ưu tiên nhật ký sau 10 kết quả có phiếu, tối đa 60 mẫu mỗi yếu tố. Lưu 300 tín hiệu mỗi mã trên trình duyệt. Chỉ ghi mới khi bật quét.</small></details></article><p>Tham khảo · Nến đóng V8.1</p><p id="mtf"></p><div id="rows"></div>
  <nav><button id="chart"></button></nav><p id="info"></p><p id="learn"></p><details><summary>Kho mẫu ảnh · thử nghiệm</summary><p id="index"></p></details></section>`
  const shared=new Map(),ticks=new Map()
  let live
@@ -157,7 +159,7 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide){
   watcher.show(coin+f)
   if(!window.r148IndependentViewer?.open(coin+'USDT',f))$('info').textContent='V190 chưa sẵn sàng. Thử lại sau.'
  }
- const watcher=watch({frames,coins,$,result,label,dir,decide,chosen:()=>coin,running:()=>!!run,select:f=>{tf=f;render()},open:openChart,
+ const watcher=watch({geo:geometry(bank),frames,coins,$,result,label,dir,decide,chosen:()=>coin,running:()=>!!run,select:f=>{tf=f;render()},open:openChart,
   read:(R,d,now,f)=>selectLive(R,d,now,study,refs,match,bank,f)})
  const controller=panel(master,coins,result,$,()=>!!run,(c,R,now)=>selectLive(R,ticks.get(c),now,study,refs,match,bank),watcher.enabled)
  setInterval(()=>{if(run){watcher.update();controller.update(coin)}},1200)
@@ -263,7 +265,7 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide){
  render()
 }
 export function installRadar81(html){
- const script='('+radar81.toString()+')('+engine81.toString()+','+match9.toString()+','+JSON.stringify(bank9)+','+master14.toString()+','+panel14.toString()+','+select14.toString()+','+JSON.stringify(refs14)+','+watch14.toString()+','+decide14.toString()+');'
+ const script='('+radar81.toString()+')('+engine81.toString()+','+match9.toString()+','+JSON.stringify(bank9)+','+master14.toString()+','+panel14.toString()+','+select14.toString()+','+JSON.stringify(refs14)+','+watch14.toString()+','+decide14.toString()+','+geometry14.toString()+');'
  new Function(script)
  const start=html.indexOf('function createR148Viewer('),marker='p.geom42={a,dx,top,bottom,lo,hi,right};'
  const at=html.indexOf(marker,start)

@@ -103,3 +103,54 @@ for(const [tf,span] of [['3m',180000],['15m',900000],['1h',3600000]]){
  assert(!select14(history,d,d.E,engine81().study,refs14,match9,bank9,'1m'))
 }
 console.log('PASS independent watch masks, opposing verdicts, plans and custom intervals')
+import {geometry14} from './geometry14.mjs'
+{
+ const G=geometry14(bank9),step=900000
+ for(const n of [20,50,100,200]){
+  const test=Array.from({length:n+1},(_,i)=>{
+   const h=110-4*i/n,l=90+4*i/n,v=100+(h-100)*Math.sin(2*Math.PI*(i/n)*3)
+   return {t:i*step,T:(i+1)*step-1,o:v,c:v,h:v+.2,l:v-.2,atr:2}
+  })
+  const pattern=G.fit(test).find(p=>p.n===n&&p.name==='Tam giác cân')
+  assert(pattern,'triangle '+n);assert.equal(pattern.state,'Đang hình thành')
+  const confirmed=G.fit([...test.slice(0,-1),{...test.at(-1),c:116,h:117}]).find(p=>p.n===n&&p.name==='Tam giác cân')
+  assert.equal(confirmed.s,1)
+ }
+ for(const s of [1,-1]){
+  const name='Hai đáy',log=[],out={hit:true,s,p:{name,step},entry:100,tp:100+s*6,sl:100-s*3}
+  const R=[{t:0,T:step-1,c:100}],x={event:step+100,t:step,c:100}
+  assert(G.track(log,out,x,R).changed)
+  const saved=JSON.parse(JSON.stringify(log))
+  const after=G.track(saved,{...out,entry:101,tp:111,sl:92},{...x,event:x.event+1,c:101},R)
+  assert.equal(after.current.entry,100);assert.equal(after.current.tp,out.tp);assert.equal(after.current.sl,out.sl)
+  G.track(saved,out,{...x,event:x.event+2,c:out.tp},R)
+  assert.equal(saved[0].done,'TP');assert.equal(saved.length,1)
+  G.track(log,out,{...x,event:x.event+2,c:out.sl},R)
+  assert.equal(log[0].done,'SL')
+  assert(G.stats(Array(10).fill(log[0]),name).weight<1)
+  assert(G.stats(Array(10).fill(saved[0]),name).weight>1)
+  assert.equal(G.stats(Array(9).fill(saved[0]),name).weight,1)
+ }
+ console.log('PASS V12 geometry 20/50/100/200, breakout, persisted lock, outcomes, bounded weights')
+}
+{
+ const step=300000,n=50
+ const R=Array.from({length:n+1},(_,i)=>{
+  const v=100+(10-4*i/n)*Math.sin(6*Math.PI*i/n)
+  return {t:i*step,T:(i+1)*step-1,o:v,c:v,h:v+.2,l:v-.2,atr:2,e20:100,flow:.5}
+ })
+ Object.assign(R[n],{c:116,h:117})
+ const a=Array.from({length:16},(_,i)=>{
+  const w=R.slice(Math.floor(i*R.length/16),Math.floor((i+1)*R.length/16))
+  return w.reduce((v,z)=>v+(z.c+z.o)/2,0)/w.length
+ })
+ const g=geometry14([[['Tam giác cân ↑',1,a.map(v=>100*(v-Math.min(...a))/(Math.max(...a)-Math.min(...a)))]]])
+ const x={c:117,hist:1,rsi:60,s:1}
+ assert(g.assess(1,{R},x,[]).hit)
+ assert(!g.assess(2,{R},x,[]).hit)
+ assert.equal(g.assess(1,{R},{...x,hist:-1},[]).s,0)
+ assert.equal(g.assess(1,{R},{...x,c:101},[]).s,0)
+ assert.equal(g.assess(1,{R},{...x,conflict:true},[]).s,0)
+ assert.equal(g.assess(1,{R:R.map(b=>({...b,flow:-.1}))},x,[]).s,0)
+ console.log('PASS V12 confirmation, mask, reentry, MACD and flow gates')
+}

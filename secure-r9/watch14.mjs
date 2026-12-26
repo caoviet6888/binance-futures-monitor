@@ -14,13 +14,22 @@ export function decide14(mask,m,x){
  if(!(risk>0&&x.c>risk*2))return wait('Kiểm tra ATR')
  return {s,hit,reason:'RSI và MACD cùng hướng',entry:x.c,sl:x.c-s*risk,tp:x.c+s*2*risk}
 }
-export function watch14({frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
+export function watch14({geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
  const store='viet14.watch11',picks={},quotes=new Map(),view=new Map(),rows=[],cards=new Map()
  let socket,retry,alive=0,overlay='',warn='',signature=''
  try{
   const a=JSON.parse(localStorage.getItem(store)||'{}')
   for(const c of coins)for(const f of frames)if([1,2,3].includes(a[c+f]))picks[c+f]=a[c+f]
  }catch{warn='Không đọc được lựa chọn đã lưu'}
+ const logs={},prefix='viet14.v12.'
+ for(const c of coins)for(const f of frames){
+  const key=c+f
+  logs[key]=[]
+  try{
+   const a=JSON.parse(localStorage.getItem(prefix+key)||'[]')
+   logs[key]=a.filter(v=>v?.p?.lines&&Number.isFinite(v.at)&&v.step>0&&Number.isFinite(v.entry)).slice(-300)
+  }catch{warn='Không đọc được lịch sử V12'}
+ }
  const enabled=c=>frames.some(f=>picks[c+f])
  function disconnect(){
   clearTimeout(retry)
@@ -74,13 +83,25 @@ export function watch14({frames,coins,$,result,label,dir,read,decide,chosen,runn
    const key=a+f,mask=picks[key]
    if(!mask||!on){view.delete(key);continue}
    const m=result.get(key),d=quotes.get(key),old=view.get(key)
-   if(old&&old.d===d&&old.m===m&&now-d.E<=6000&&now<=d.k.T)continue
-   const x=read(m?.R,d,now,f),out=decide(mask,m,x)
-   if(x)view.set(key,{x,out,m,d});else view.delete(key)
+   if(old&&old.mask===mask&&old.d===d&&old.m===m&&now-d.E<=6000&&now<=d.k.T)continue
+   const x=read(m?.R,d,now,f)
+   if(!x){view.delete(key);continue}
+   const log=logs[key],signal=geo.assess(mask,m,x,log)
+   const {changed,current:out}=geo.track(log,signal,x,m.R)
+   if(changed)try{localStorage.setItem(prefix+key,JSON.stringify(log))}catch{warn='Chưa lưu được lịch sử V12'}
+   view.set(key,{x,out,m,d,mask,signal})
   }
+  $('track12').textContent=frames.flatMap(f=>{
+   const log=logs[c+f]
+   const summary=[...new Set(log.map(a=>a.name))].map(name=>{
+    const v=geo.stats(log,name)
+    return label(f)+' · '+name+' · '+v.count+' kết quả · '+v.sum.toFixed(2)+'R · ×'+v.weight.toFixed(2)
+   })
+   return summary.concat(log.slice(-5).reverse().map(t=>label(f)+' · '+new Date(t.at).toLocaleString('vi-VN')+' · '+t.name+' · '+dir(t.s)+' · '+(t.done||'Đang khóa')+(Number.isFinite(t.r)?' '+t.r.toFixed(2)+'R':'')))
+  }).join('\n')||'Chưa ghi nhận mô phỏng V12 cho '+c
   frames.forEach((f,i)=>{
    const key=c+f,mask=picks[key],{card,title,desc}=cards.get(f)
-   const {x,out}=view.get(key)||{}
+   const {x,out,signal,m}=view.get(key)||{},pattern=out?.p
    rows[i].forEach((b,j)=>b.setAttribute('aria-pressed',j?!!(mask&j):!!mask))
    card.hidden=!mask
    if(!mask)return
@@ -88,10 +109,13 @@ export function watch14({frames,coins,$,result,label,dir,read,decide,chosen,runn
    title.className=out?.s>0?'up':out?.s<0?'down':'zero'
    const fmt=n=>n.toFixed(2)
    desc.textContent=!on?'Bấm Bật quét để nhận LIVE':!x?(result.get(key)?.error||'Đợi nến LIVE đồng bộ'):
-    [new Date(x.event).toLocaleTimeString('vi-VN')+' · '+fmt(x.c)+' · '+(x.model||'Chưa rõ mẫu'),
-     x.why,x.zone?x.zone.name+' '+fmt(x.zone.l)+' – '+fmt(x.zone.h):'',x.nearest?'Đường giá gần ảnh '+x.nearest+' · '+x.n+' nến':'Chưa có đường giá đủ gần',
-     'RSI '+fmt(x.rsi)+' · Hist '+fmt(x.hist),out.reason,
-     out.hit?'Dự kiến · Entry '+fmt(out.entry)+' · TP '+fmt(out.tp)+' · SL '+fmt(out.sl):''].filter(Boolean).join('\n')
+    [new Date(x.event).toLocaleTimeString('vi-VN')+' · Giá '+fmt(x.c),
+     pattern?pattern.name+' · '+pattern.n+' nến · '+pattern.state+' · Ảnh '+pattern.ref+' · '+pattern.similarity+'/100':'Chưa khớp hình giá',
+     pattern?.state==='Đang hình thành'?'Biên trên '+fmt(pattern.upper)+' · Biên dưới '+fmt(pattern.lower):'',
+     'EMA20 đã đóng '+fmt(m.R.at(-1).e20)+' · Δ10 '+fmt(100*m.R.at(-1).flow)+'%',
+     'LIVE · RSI '+fmt(x.rsi)+' · Hist '+fmt(x.hist),out.reason,
+     out.hit?'Khóa '+new Date(out.at).toLocaleString('vi-VN')+' · Entry '+fmt(out.entry)+' · TP '+fmt(out.tp)+' · SL '+fmt(out.sl):'',
+     out.hit?'Đánh giá mới · '+dir(signal.s)+' · '+signal.reason:''].filter(Boolean).join('\n')
   })
  }
  window.paintWatch14=(g,p,y)=>{
@@ -109,14 +133,32 @@ export function watch14({frames,coins,$,result,label,dir,read,decide,chosen,runn
     g.fillStyle='#b698ff44';g.fillRect(left,y(h),width,y(l)-y(h))
     g.fillStyle='#d6c5ff';g.font='bold 12px system-ui';g.fillText(name,left,y(h)-3)
    }
-   g.beginPath()
-   x.path.forEach(([t,v],i)=>i?g.lineTo(px(t),y(v)):g.moveTo(px(t),y(v)));g.stroke()
+   function line(points,color,dash=[]){
+    g.beginPath();g.strokeStyle=color;g.setLineDash(dash)
+    points.forEach(([t,v],i)=>i?g.lineTo(px(t),y(v)):g.moveTo(px(t),y(v)));g.stroke()
+   }
+   const color=g.strokeStyle,pat=out.p
+   g.lineWidth=1
+   line(item.m.R.slice(-200).map(b=>[b.t,b.e20]),'#76a7ff',[2,3])
+   g.lineWidth=2
+   if(pat){
+    pat.lines.forEach((a,i)=>line(a,i?'#57dfcb':'#ff9184'))
+    if(out.hit||pat.state==='Đang hình thành'){
+     const end=Math.min(right-3,px(x.t)+Math.max(20,4*dx))
+     const paths=out.hit?[out.tp]:[pat.expected||1,...(pat.expected?[]:[-1])].map(s=>(s>0?pat.upper:pat.lower)+s*item.m.R.at(-1).atr)
+     for(const v of paths)if(end>px(x.t)){
+      g.beginPath();g.setLineDash([4,4]);g.strokeStyle=color
+      g.moveTo(px(x.t),y(x.c));g.lineTo(end,y(v));g.stroke()
+     }
+    }
+   }
+   g.strokeStyle=color
    for(const [name,v] of [['Entry',out.entry],['TP',out.tp],['SL',out.sl]])if(v){
-    g.setLineDash([4,4]);g.beginPath();g.moveTo(12,y(v));g.lineTo(right,y(v));g.stroke()
-    g.fillStyle=g.strokeStyle;g.fillText(name,16,y(v)-3)
+    g.setLineDash([4,4]);g.beginPath();g.moveTo(Math.max(12,px(out.t)),y(v));g.lineTo(right,y(v));g.stroke()
+    g.fillStyle=g.strokeStyle;g.fillText(name+' '+v.toFixed(2),16,y(v)-3)
    }
    g.fillStyle='#091727eb';g.fillRect(13,top+2,right-13,21);g.fillStyle=g.strokeStyle;g.font='bold 12px system-ui'
-   g.fillText('B14 '+dir(out.s)+' · '+(x.nearest?'Ảnh '+x.nearest:'Giá thực')+' · '+x.model,17,top+17,right-23)
+   g.fillText('B14 '+dir(out.s)+' · '+(pat?pat.name+' '+pat.similarity+'/100':'Chưa rõ cấu trúc')+' · EMA20 xanh',17,top+17,right-23)
   }finally{g.restore()}
  }
  return {update,enabled,show:key=>overlay=key,stop(){disconnect();update()}}
