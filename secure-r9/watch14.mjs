@@ -14,16 +14,20 @@ export function decide14(mask,m,x){
  if(!(risk>0&&x.c>risk*2))return wait('Kiểm tra ATR')
  return {s,hit,reason:'RSI và MACD cùng hướng',entry:x.c,sl:x.c-s*risk,tp:x.c+s*2*risk}
 }
-export function watch14({geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
+export function watch14({lab,geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
  const store='viet14.watch11',picks={},quotes=new Map(),view=new Map(),rows=[],cards=new Map()
  let socket,retry,alive=0,overlay='',warn='',signature=''
  try{
   const a=JSON.parse(localStorage.getItem(store)||'{}')
   for(const c of coins)for(const f of frames)if([1,2,3].includes(a[c+f]))picks[c+f]=a[c+f]
  }catch{warn='Không đọc được lựa chọn đã lưu'}
+ let mode=12
+ const tapes={},trial={},key13='viet14.v13.'
  const logs={},prefix='viet14.v12.'
  for(const c of coins)for(const f of frames){
   const key=c+f
+  trial[key]=[]
+  try{trial[key]=JSON.parse(localStorage.getItem(key13+key)||'[]').filter(a=>a?.p?.step>0&&Number.isFinite(a.at)&&Number.isFinite(a.entry)).slice(-300)}catch{warn='Không đọc được lịch sử V13'}
   logs[key]=[]
   try{
    const a=JSON.parse(localStorage.getItem(prefix+key)||'[]')
@@ -72,7 +76,12 @@ export function watch14({geo,frames,coins,$,result,label,dir,read,decide,chosen,
   const card=document.createElement('article'),title=document.createElement('b'),desc=document.createElement('div')
   card.append(title,desc);$('watchList').append(card)
   button(card,'Vẽ trên V190 · '+label(f),()=>{select(f);open(f)})
-  cards.set(f,{card,title,desc})
+  const panel=document.createElement('div'),points=document.createElement('details'),head=document.createElement('summary'),body=document.createElement('div')
+  panel.style.cssText='border-top:1px solid #365771;padding-top:9px;margin-top:12px'
+  head.textContent='Điểm và kết quả đối chứng'
+  points.append(head,body);card.append(panel,points)
+  button(card,'Vẽ V13 · '+label(f),()=>{select(f);open(f,13)})
+  cards.set(f,{card,title,desc,panel,body})
  }
  function update(){
   if(!retry)connect()
@@ -83,13 +92,16 @@ export function watch14({geo,frames,coins,$,result,label,dir,read,decide,chosen,
    const key=a+f,mask=picks[key]
    if(!mask||!on){view.delete(key);continue}
    const m=result.get(key),d=quotes.get(key),old=view.get(key)
-   if(old&&old.mask===mask&&old.d===d&&old.m===m&&now-d.E<=6000&&now<=d.k.T)continue
-   const x=read(m?.R,d,now,f)
+   const reuse=old&&old.mask===mask&&old.d===d&&old.m===m&&now-d.E<=6000&&now<=d.k.T
+   const x=reuse?old.x:read(m?.R,d,now,f)
    if(!x){view.delete(key);continue}
    const log=logs[key],signal=geo.assess(mask,m,x,log)
    const {changed,current:out}=geo.track(log,signal,x,m.R)
    if(changed)try{localStorage.setItem(prefix+key,JSON.stringify(log))}catch{warn='Chưa lưu được lịch sử V12'}
-   view.set(key,{x,out,m,d,mask,signal})
+   const live=lab.score(m.R,x,signal.p,tapes[a],now,mask,window.trendCandidate63)
+   const v13=geo.track(trial[key],live,x,m.R)
+   if(v13.changed)try{localStorage.setItem(key13+key,JSON.stringify(trial[key]))}catch{warn='Chưa lưu được lịch sử V13'}
+   view.set(key,{x,out,m,d,mask,signal,live,locked:v13.current})
   }
   $('track12').textContent=frames.flatMap(f=>{
    const log=logs[c+f]
@@ -100,14 +112,26 @@ export function watch14({geo,frames,coins,$,result,label,dir,read,decide,chosen,
    return summary.concat(log.slice(-5).reverse().map(t=>label(f)+' · '+new Date(t.at).toLocaleString('vi-VN')+' · '+t.name+' · '+dir(t.s)+' · '+(t.done||'Đang khóa')+(Number.isFinite(t.r)?' '+t.r.toFixed(2)+'R':'')))
   }).join('\n')||'Chưa ghi nhận mô phỏng V12 cho '+c
   frames.forEach((f,i)=>{
-   const key=c+f,mask=picks[key],{card,title,desc}=cards.get(f)
-   const {x,out,signal,m}=view.get(key)||{},pattern=out?.p
+   const key=c+f,mask=picks[key],{card,title,desc,panel,body}=cards.get(f)
+   const {x,out,signal,m,live,locked}=view.get(key)||{},pattern=out?.p
    rows[i].forEach((b,j)=>b.setAttribute('aria-pressed',j?!!(mask&j):!!mask))
    card.hidden=!mask
    if(!mask)return
-   title.textContent=c+' · '+label(f)+' · '+(['','LONG','SHORT','Hai chiều'][mask])+' → '+(on?dir(out?.s||0):'DỪNG')
+   title.textContent='V12 · '+c+' · '+label(f)+' · '+(['','LONG','SHORT','Hai chiều'][mask])+' → '+(on?dir(out?.s||0):'DỪNG')
    title.className=out?.s>0?'up':out?.s<0?'down':'zero'
    const fmt=n=>n.toFixed(2)
+   const history=trial[key]
+   panel.textContent=!on?'V13 · DỪNG':!live?'V13 · Chờ LIVE':[
+    'V13 · '+dir(live.s)+' · '+live.p.shape,
+    ...live.sides.map(a=>dir(a.s)+' '+a.total+'/100 · '+(a.s>0?'trên ':'dưới ')+fmt(a.trigger)+' · hủy '+fmt(a.cancel)+'\n'+a.reason),
+    live.delta?'Δ V6 15s / 1p / 5p · '+live.delta.map(n=>fmt(n)+'%').join(' / '):'V6 chưa đủ dữ liệu',
+    locked.hit?'Đã khóa '+dir(locked.s)+' · Entry '+fmt(locked.entry)+' · TP '+fmt(locked.tp)+' · SL '+fmt(locked.sl):''
+   ].filter(Boolean).join('\n')
+   body.textContent=[...(live?['LONG / SHORT · Tối đa',...lab.names.map((name,j)=>name+' '+live.sides.map(v=>v.parts[j]).join(' / ')+' · '+lab.caps[j]),'CVD 20 nến · '+fmt(live.cv)]:[]),
+    'V12 · '+lab.report(logs[key]),'V13 · '+lab.report(history),
+    ...['Mẫu xác nhận','Biên V190','Chỉ báo + dòng tiền'].map(n=>n+' · '+lab.report(history.filter(t=>t.name===n))),
+    ...history.slice(-4).reverse().map(t=>new Date(t.at).toLocaleString('vi-VN')+' · '+dir(t.s)+' · '+(t.done||'Đang khóa'))
+   ].join('\n')
    desc.textContent=!on?'Bấm Bật quét để nhận LIVE':!x?(result.get(key)?.error||'Đợi nến LIVE đồng bộ'):
     [new Date(x.event).toLocaleTimeString('vi-VN')+' · Giá '+fmt(x.c),
      pattern?pattern.name+' · '+pattern.n+' nến · '+pattern.state+' · Ảnh '+pattern.ref+' · '+pattern.similarity+'/100':'Chưa khớp hình giá',
@@ -137,6 +161,27 @@ export function watch14({geo,frames,coins,$,result,label,dir,read,decide,chosen,
     g.beginPath();g.strokeStyle=color;g.setLineDash(dash)
     points.forEach(([t,v],i)=>i?g.lineTo(px(t),y(v)):g.moveTo(px(t),y(v)));g.stroke()
    }
+   if(mode===13){
+    const {live,locked}=item
+    const end=Math.min(right-2,px(x.t)+Math.max(30,5*dx))
+    for(const a of live.sides){
+     const col=a.s>0?'#5ef4bb':'#ff8492',t=live.p.lines.find(v=>v.side===-a.s)
+     if(t)line([[t.a,t.av],[t.b,t.bv],[x.t,t.v]],col)
+     const level=y(a.trigger)
+     g.strokeStyle=col;g.fillStyle=col;g.setLineDash([5,4]);g.beginPath()
+     g.moveTo(12,level);g.lineTo(right,level)
+     if(end>px(x.t)){g.moveTo(px(x.t),y(x.c));g.lineTo(end,level)}
+     g.stroke();g.font='bold 11px system-ui'
+     g.fillText(dir(a.s)+' '+a.total+' · '+a.trigger.toFixed(2),16,level+(a.s>0?-4:12))
+    }
+    if(locked.hit)for(const [name,v] of [['Entry',locked.entry],['SL',locked.sl],['TP',locked.tp]]){
+     g.fillStyle=g.strokeStyle='#ffd685';g.setLineDash([2,3]);g.beginPath()
+     g.moveTo(12,y(v));g.lineTo(right,y(v));g.stroke();g.fillText(name+' '+v.toFixed(2),right-100,y(v)-3)
+    }
+    g.fillStyle='#071626ed';g.fillRect(12,top+1,right-12,22);g.fillStyle='#fff';g.font='bold 12px system-ui'
+    g.fillText('B14 V13 · '+dir(live.s)+' · '+live.p.shape+' · '+live.sides.map(a=>a.total).join('/'),16,top+16,right-20)
+    return
+   }
    const color=g.strokeStyle,pat=out.p
    g.lineWidth=1
    line(item.m.R.slice(-200).map(b=>[b.t,b.e20]),'#76a7ff',[2,3])
@@ -161,5 +206,5 @@ export function watch14({geo,frames,coins,$,result,label,dir,read,decide,chosen,
    g.fillText('B14 '+dir(out.s)+' · '+(pat?pat.name+' '+pat.similarity+'/100':'Chưa rõ cấu trúc')+' · EMA20 xanh',17,top+17,right-23)
   }finally{g.restore()}
  }
- return {update,enabled,show:key=>overlay=key,stop(){disconnect();update()}}
+ return {update,enabled,tape:t=>{tapes[t.s.slice(0,-4)]=t},show:(key,v)=>{overlay=key;mode=v},stop(){for(const a of coins)delete tapes[a];disconnect();update()}}
 }

@@ -154,3 +154,29 @@ import {geometry14} from './geometry14.mjs'
  assert.equal(g.assess(1,{R:R.map(b=>({...b,flow:-.1}))},x,[]).s,0)
  console.log('PASS V12 confirmation, mask, reentry, MACD and flow gates')
 }
+import {parallel14} from './parallel14.mjs'
+{
+ const lab=parallel14(),now=20000000
+ for(const s of [1,-1]){
+  const R=Array.from({length:100},(_,i)=>({t:i*60000,T:i*60000+59999,o:100-s,c:100,h:101,l:99,atr:1,e5:100,e20:100-s,ema:[0,0,0,0,0,100-2*s],cv:s,rv:2,X:Array(31).fill(0),fast:s,hist:0,r:50}))
+  const x={c:100+2*s,hist:s,rsi:50+5*s,t:6000000,event:now}
+  const tape={at:now,r:{k:{event:now,end:now+5000},windows:{15:{delta:10*s},60:{delta:10*s},300:{delta:5*s}}}}
+  const get=(mask=3,t=tape,pat=null)=>lab.score(R,x,pat,t,now,mask)
+  const a=get()
+  assert.equal(a.s,s);assert(a.hit);assert.equal(a.method,'Chỉ báo + dòng tiền')
+  assert.equal(get(s>0?2:1).s,0)
+  assert.equal(get(3,null).s,0)
+  assert.equal(get(3,{...tape,at:now-6001}).s,0)
+  assert.equal(get(3,tape,{s:-s,similarity:85}).s,0)
+  assert(a.sides.every(v=>v.parts.every((q,i)=>q>=0&&q<=lab.caps[i])))
+  const cand=raw=>({c:raw.map(x=>({x})),lines:[1,-1].map(side=>({side,br:-1,A:{i:80,v:100-side*2},B:{i:90,v:100-side*1.5}}))})
+  const v=lab.score(R.slice(),x,null,tape,now,3,cand)
+  assert.equal(v.p.shape,'Hội tụ V190');assert.equal(v.p.lines.length,2)
+  assert.equal(v.s,s)
+  const trial=[],legacy=[]
+  geometry14(bank9).track(trial,v,x,R)
+  assert.equal(trial[0].entry,x.c);assert.equal(legacy.length,0)
+  delete tape.r.windows[300];assert.equal(get().s,0)
+ }
+ console.log('PASS V13 isolated score, both sides, V190, no pattern, flow gaps, masks, conflict')
+}
