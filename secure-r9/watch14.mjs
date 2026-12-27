@@ -14,13 +14,14 @@ export function decide14(mask,m,x){
  if(!(risk>0&&x.c>risk*2))return wait('Kiểm tra ATR')
  return {s,hit,reason:'RSI và MACD cùng hướng',entry:x.c,sl:x.c-s*risk,tp:x.c+s*2*risk}
 }
-export function watch14({wy,review,judge,early,lab,geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
+export function watch14({finder,wy,review,judge,early,lab,geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
  const store='viet14.watch11',picks={},quotes=new Map(),view=new Map(),rows=[],cards=new Map()
  let socket,retry,alive=0,overlay='',warn='',signature=''
  try{
   const a=JSON.parse(localStorage.getItem(store)||'{}')
   for(const c of coins)for(const f of frames)if([1,2,3].includes(a[c+f]))picks[c+f]=a[c+f]
  }catch{warn='Không đọc được lựa chọn đã lưu'}
+ const paper18={},prefix18='viet14.pivot18.'
  const archive={},prefix17='viet14.structure17.'
  const waits={},prefix16='viet14.wait16.'
  let bank=[]
@@ -37,6 +38,11 @@ export function watch14({wy,review,judge,early,lab,geo,frames,coins,$,result,lab
  const logs={},prefix='viet14.v12.'
  for(const c of coins)for(const f of frames){
   const key=c+f
+  paper18[key]=Array.from({length:5},()=>[])
+  try{
+   const old=JSON.parse(localStorage.getItem(prefix18+key)||'null')
+   if(Array.isArray(old)&&old.length===5)paper18[key]=old.map(log=>log.filter(t=>t?.p?.step>0&&t.net&&[t.at,t.entry,t.tp1,t.tp,t.sl].every(Number.isFinite)).slice(-35))
+  }catch{warn='Chưa đọc được V18'}
   archive[key]=[]
   try{archive[key]=JSON.parse(localStorage.getItem(prefix17+key)||'[]').filter(t=>t?.p?.step>0&&t.net&&Number.isFinite(t.entry)&&Number.isFinite(t.at)).slice(-100)}catch{warn='Chưa đọc được lịch sử V17'}
   waits[key]=[]
@@ -127,6 +133,11 @@ export function watch14({wy,review,judge,early,lab,geo,frames,coins,$,result,lab
   tilt.style.color='#bde9ff'
   const summary17=document.createElement('div')
   summary17.style.cssText='border-left:3px solid #63d7bf;padding-left:8px'
+  const title18=document.createElement('b'),body18=document.createElement('div')
+  body18.style.cssText='color:#bed6ed;margin-bottom:4px'
+  card.append(title18,body18)
+  button(card,'Vẽ V18 · '+label(f),()=>{select(f);open(f,18)})
+  summary17.style.marginTop='12px'
   card.append(summary17)
   button(card,'Vẽ V17 · '+label(f),()=>{select(f);open(f,17)})
   card.append(tilt,note,reviewBox)
@@ -159,7 +170,7 @@ export function watch14({wy,review,judge,early,lab,geo,frames,coins,$,result,lab
   head.textContent='Điểm và kết quả đối chứng'
   points.append(head,body);detail.append(panel,points)
   button(detail,'Vẽ V13 · '+label(f),()=>{select(f);open(f,13)})
-  cards.set(f,{summary17,tilt,audit,charts,example,teach,note,info,card,title,desc,panel,body,waveBox})
+  cards.set(f,{title18,body18,summary17,tilt,audit,charts,example,teach,note,info,card,title,desc,panel,body,waveBox})
  }
  function update(){
   if(!retry)connect()
@@ -208,11 +219,16 @@ export function watch14({wy,review,judge,early,lab,geo,frames,coins,$,result,lab
      try{localStorage.setItem(prefix17+k,JSON.stringify(archive[k]))}catch{warn='V17 chỉ lưu trong tab'}
     }
     v.paper=sim.current.s&&!(v.mask&(sim.current.s>0?1:2))?{s:0,reason:'Hướng cũ đã tắt'}:sim.current
+    v.pivot=finder.update(v,paper18[k],geo.track,judge.costs)
+    if(v.pivot.changed)try{localStorage.setItem(prefix18+k,JSON.stringify(paper18[k]))}catch{warn='V18 chỉ lưu trong tab'}
     if(review.record(waits[k],v,v.obs))try{localStorage.setItem(prefix16+k,JSON.stringify(waits[k]))}catch{warn='Nhật ký V16 chỉ lưu trong tab'}
    }
    if(a===c){
     const votes=keys.map(k=>view.get(k)?.final?.s)
     const side=votes.length&&votes.every(n=>n===votes[0])?votes[0]:0
+    const selected=keys.map(k=>view.get(k)?.pivot),side18=finder.group(selected),head18=$('total18')
+    head18.className=side18>0?'up':side18<0?'down':'zero'
+    head18.textContent='V18 · '+c+' · '+(!on?'DỪNG':!keys.length?'Chọn khung':dir(side18)+' · '+selected.filter(b=>b?.direction).length+'/'+keys.length+' khung mô phỏng'+(selected.includes(undefined)?' · thiếu LIVE':!side18?' · chờ đồng thuận':''))
     const all=keys.map(k=>view.get(k)?.paper.s),joint=wy.consensus(all),header=$('total17')
     header.className=joint>0?'up':joint<0?'down':'zero'
     header.textContent='V17 · '+c+' · '+(!on?'DỪNG':!keys.length?'Chọn khung':dir(joint)+' · '+all.filter(Boolean).length+'/'+keys.length+' khung mô phỏng'+(all.includes(undefined)?' · thiếu LIVE':!joint?' · chưa đồng thuận':''))
@@ -246,6 +262,10 @@ export function watch14({wy,review,judge,early,lab,geo,frames,coins,$,result,lab
     sketch(charts[0],q);sketch(charts[1],match?.example)
     example.textContent=match?'Mẫu tương tự · '+dir(match.label)+' · '+new Date(match.example.at).toLocaleString('vi-VN'):''
    }
+   const {title18,body18}=cards.get(f)
+   title18.textContent=c+' · '+label(f)+' · V18 · '+(v?dir(v.pivot.direction):on?'Đợi LIVE':'DỪNG')
+   title18.className=v?.pivot.direction>0?'up':v?.pivot.direction<0?'down':'zero'
+   body18.textContent=v?finder.describe(v.pivot):''
    const {summary17}=cards.get(f)
    summary17.textContent=c+' · '+label(f)+' · '+(v?wy.describe(v.wy,v.paper,archive[key]):on?'V17 · Đợi LIVE':'V17 · DỪNG')
    summary17.className=v?.paper.s>0?'up':v?.paper.s<0?'down':'zero'
@@ -311,6 +331,7 @@ export function watch14({wy,review,judge,early,lab,geo,frames,coins,$,result,lab
   try{
    g.beginPath();g.rect(12,top,right-12,bottom-top);g.clip()
    g.strokeStyle=out.s>0?'#56f6cd':out.s<0?'#ff8198':'#ffd375';g.lineWidth=2;g.setLineDash([])
+   if(mode===18){finder.draw(g,item.pivot,px,y,top,right,x);return}
    if(mode===17){wy.draw(g,item.wy,item.paper,px,y,top,right,x);return}
    if(mode===14){early.draw(g,item.wave,px,y,top,right);return}
    if(x.zone){

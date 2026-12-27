@@ -299,3 +299,33 @@ import {structure17} from './structure17.mjs'
  }
  console.log('PASS V17 mirrored breakouts, failed holds, sweeps, absorption, higher pivots, character change and consensus')
 }
+
+import {pivot18} from './pivot18.mjs'
+{
+ const p=pivot18(),g=geometry14(bank9),cost=consensus14().costs
+ for(const s of [1,-1]){
+  const anchor={role:300000,direction:s,mask:3},other={role:3600000,context:s,mask:3}
+  assert.equal(p.group([anchor,other]),s)
+  for(const t of [null,{...other,context:-s},{...other,conflict:true},{...other,mask:s>0?2:1}])assert.equal(p.group([anchor,t]),0)
+  const R=Array.from({length:300},(_,i)=>({t:i*300000,T:(i+1)*300000-1,o:100,c:100,h:s>0?110:101,l:s>0?99:90,atr:2,v:100,rv:1,cv:0,r:50,m:0,hist:0,e20:100}))
+  const z=R.at(-1)
+  Object.assign(z,{o:100-s*.3,c:100,h:s>0?100.2:101.2,l:s>0?98.8:99.8,rv:2,cv:-s*40,r:50+s*5,m:s*.2,e20:100-s*.1})
+  R[294].e20=100-s*.2;R[295][s>0?"l":"h"]=100-s*1.1
+  const q=p.features(R,299,s)
+  assert.deepEqual(q.flags,[true,true,true,true,true])
+  const v={m:{R},x:{event:z.T+2,t:z.T+1,c:100+s*.1,hist:s*.1},d:{k:{l:99.8,h:100.2}},mask:s>0?1:2,wy:{main:s}}
+  const logs=Array.from({length:5},()=>[])
+  const b=p.update(v,logs,g.track,cost)
+  assert.equal(b.direction,s)
+  assert(b.methods.every(t=>t.active&&s*(t.active.tp-t.active.tp1)>0))
+  p.update(v,logs,g.track,cost)
+  assert(logs.every(log=>log.length===1))
+  const altered=R.map((t,i)=>i>=225&&i<270?{...t,c:500,h:600}:t)
+  assert.deepEqual(p.features(R,224,s),p.features(altered,224,s))
+  assert.equal(p.learn(R).trained,p.learn(altered).trained)
+  assert.deepEqual(p.learn(R).current,p.learn(altered).current)
+  const off={...v,mask:s===1?2:1}
+  assert.equal(p.update(off,logs,g.track,cost).direction,0)
+ }
+ console.log('PASS V18 mirrored 5 methods, independent locks, masks, context, missing, conflict and split isolation')
+}
