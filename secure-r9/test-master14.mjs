@@ -248,3 +248,23 @@ import {consensus14} from './consensus14.mjs'
  assert.equal(j.race([[a],[a],[]],10).count,0)
  console.log('PASS V15 net risk, nearby pivot, opposing votes, masks, flow, historical labels and timing')
 }
+
+import {replay16} from './replay16.mjs'
+{
+ const r=replay16(),R=Array.from({length:520},(_,i)=>({t:i*100,o:10+i,h:12+i,l:9+i,c:11+i,atr:1,e20:8+i,hist:1,r:55,flow:.1}))
+ const v={x:{event:49901,t:49900,c:510,rsi:55,hist:1},m:{R:R.slice(0,499)},d:{k:R[499]},wave:{f:{5:42,15:21,30:35}},live:{p:{step:100,upper:511,lower:503}},final:{s:0,reason:'CHỜ'}}
+ const log=[],obs=r.inspect(v)
+ assert.equal(obs.side,1)
+ assert.match(obs.reason,/thiếu Δ/)
+ assert.equal(r.history(v.m.R).stats[0].up,12)
+ assert(r.record(log,v,obs))
+ assert(!r.record(log,v,obs))
+ assert.equal(log[0].bars.length,24)
+ v.m.R=R.slice(0,504)
+ r.record(log,v,obs)
+ assert.deepEqual(log[0].results,[3])
+ v.m.R=R
+ r.record(log,v,obs)
+ assert.deepEqual(log[0].results,[3,5,10,20])
+ console.log('PASS V16 prior matches, partial flow, first wait snapshot and delayed outcomes')
+}

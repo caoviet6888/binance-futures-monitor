@@ -14,13 +14,14 @@ export function decide14(mask,m,x){
  if(!(risk>0&&x.c>risk*2))return wait('Kiểm tra ATR')
  return {s,hit,reason:'RSI và MACD cùng hướng',entry:x.c,sl:x.c-s*risk,tp:x.c+s*2*risk}
 }
-export function watch14({judge,early,lab,geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
+export function watch14({review,judge,early,lab,geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
  const store='viet14.watch11',picks={},quotes=new Map(),view=new Map(),rows=[],cards=new Map()
  let socket,retry,alive=0,overlay='',warn='',signature=''
  try{
   const a=JSON.parse(localStorage.getItem(store)||'{}')
   for(const c of coins)for(const f of frames)if([1,2,3].includes(a[c+f]))picks[c+f]=a[c+f]
  }catch{warn='Không đọc được lựa chọn đã lưu'}
+ const waits={},prefix16='viet14.wait16.'
  let bank=[]
  const training='viet14.examples15',book={},save15='viet14.sim15.'
  try{bank=JSON.parse(localStorage.getItem(training)||'[]').filter(a=>a?.vector?.length===144&&Array.isArray(a.vector)&&a.vector.every(Number.isFinite)&&[-1,0,1].includes(a.label)).slice(-600)}catch{warn='Chưa đọc được mẫu'}
@@ -35,6 +36,8 @@ export function watch14({judge,early,lab,geo,frames,coins,$,result,label,dir,rea
  const logs={},prefix='viet14.v12.'
  for(const c of coins)for(const f of frames){
   const key=c+f
+  waits[key]=[]
+  try{waits[key]=JSON.parse(localStorage.getItem(prefix16+key)||'[]').filter(t=>Array.isArray(t?.results)&&Array.isArray(t.bars)).slice(-60)}catch{warn='Chưa đọc được V16'}
   book[key]=[]
   try{book[key]=JSON.parse(localStorage.getItem(save15+key)||'[]').filter(b=>b?.step>0&&b.net&&b.p&&b.sides&&Number.isFinite(b.entry)).slice(-100)}catch{warn='Thiếu lịch sử V15'}
   waves[key]={log:[]}
@@ -109,7 +112,17 @@ export function watch14({judge,early,lab,geo,frames,coins,$,result,label,dir,rea
   const card=document.createElement('article'),title=document.createElement('b'),desc=document.createElement('div')
   const detail=document.createElement('details'),sum=document.createElement('summary'),note=document.createElement('div'),teach=document.createElement('details'),ts=document.createElement('summary'),info=document.createElement('div')
   note.style.cssText='margin-bottom:6px'
-  card.append(note)
+  const tilt=document.createElement('div'),reviewBox=document.createElement('details'),heading=document.createElement('summary'),audit=document.createElement('div')
+  heading.textContent='V16 · Học từ lịch sử và lần CHỜ'
+  reviewBox.append(heading,audit)
+  button(reviewBox,'Xuất nhật ký CHỜ · '+label(f),()=>{
+   const symbol=chosen(),a=document.createElement('a')
+   const data={symbol,interval:f,version:16,horizons:[3,5,10,20],units:'ATR',bars:'OHLC',log:waits[symbol+f]}
+   a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}))
+   a.download='BOT14-V16-'+symbol+'-'+f+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+  })
+  tilt.style.color='#bde9ff'
+  card.append(tilt,note,reviewBox)
   button(card,'Vẽ V15 · '+label(f),()=>{select(f);open(f,15)})
   ts.textContent='Dạy bot đọc nến này'
   const charts=[0,1].map(()=>{const a=document.createElement('canvas');a.width=480;a.height=170;a.style.width='100%';return a})
@@ -139,7 +152,7 @@ export function watch14({judge,early,lab,geo,frames,coins,$,result,label,dir,rea
   head.textContent='Điểm và kết quả đối chứng'
   points.append(head,body);detail.append(panel,points)
   button(detail,'Vẽ V13 · '+label(f),()=>{select(f);open(f,13)})
-  cards.set(f,{charts,example,teach,note,info,card,title,desc,panel,body,waveBox})
+  cards.set(f,{tilt,audit,charts,example,teach,note,info,card,title,desc,panel,body,waveBox})
  }
  function update(){
   if(!retry)connect()
@@ -180,6 +193,8 @@ export function watch14({judge,early,lab,geo,frames,coins,$,result,label,dir,rea
     const current=res.current
     v.final=current.s&&!(v.mask&(current.s>0?1:2))?{s:0,reason:'Mô phỏng cũ ngoài hướng chọn'}:current
     v.votes=proposal.sides
+    v.obs=review.inspect(v)
+    if(review.record(waits[k],v,v.obs))try{localStorage.setItem(prefix16+k,JSON.stringify(waits[k]))}catch{warn='Nhật ký V16 chỉ lưu trong tab'}
    }
    if(a===c){
     const votes=keys.map(k=>view.get(k)?.final?.s)
@@ -213,6 +228,21 @@ export function watch14({judge,early,lab,geo,frames,coins,$,result,label,dir,rea
    if(teach.open){
     sketch(charts[0],q);sketch(charts[1],match?.example)
     example.textContent=match?'Mẫu tương tự · '+dir(match.label)+' · '+new Date(match.example.at).toLocaleString('vi-VN'):''
+   }
+   const {tilt,audit}=cards.get(f)
+   tilt.textContent=audit.textContent=''
+   if(v){
+    const o=v.obs,h=review.history(v.m.R),log=waits[key],seen=log.filter(t=>t.results.length>=2),miss=seen.filter(t=>Math.abs(t.results[1])>=1.5)
+    tilt.textContent='V16 · '+(o.side?'Nghiêng '+dir(o.side):'Trung tính')+' · '+o.phase+'\n'+o.reason
+    audit.textContent=[
+     'Chỉ đối chiếu · V15 quyết định mô phỏng. Lưu tối đa 60 lần CHỜ trên trình duyệt cho từng mã và khung.',
+     'Biên V190 ↑ '+fmt(o.upper)+' / ↓ '+fmt(o.lower)+' · chỉ quan sát',
+     v.m.R.length+' nến đóng · so 20/50/100/200 nến. Trong 12 mẫu gần nhất theo độ giống, số lần tăng / giảm ít nhất 1 ATR',
+     ...(h.stats||[]).map(t=>t.h+' nến · ↑ '+t.up+' / ↓ '+t.down),
+     'Kiểm tra theo thời gian · '+h.right+'/'+h.tested+' lần đạt 1 ATR sau 5 nến khi ít nhất 7/12 mẫu cùng phía. Các mẫu có thể chồng lấn.',
+     'Lần CHỜ đầu mỗi nến · '+miss.length+'/'+seen.length+' lần giá lệch ít nhất 1,5 ATR sau 5 nến. Đây là biến động, chưa tính khả năng khớp lệnh.',
+     ...miss.slice(-3).reverse().map(t=>new Date(t.at).toLocaleString('vi-VN')+' · '+t.phase+' · '+t.why+' · Δ ATR sau 3/5/10/20 nến · '+t.results.join(' / '))
+    ].join('\n')
    }
    const stat=judge.race([logs[key],history,wlog],now)
    const old=wave?.plan,rr=old&&judge.costs(old.s,old.entry,old.tp,old.sl).rr
