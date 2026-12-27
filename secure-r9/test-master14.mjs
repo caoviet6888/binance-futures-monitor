@@ -329,3 +329,41 @@ import {pivot18} from './pivot18.mjs'
  }
  console.log('PASS V18 mirrored 5 methods, independent locks, masks, context, missing, conflict and split isolation')
 }
+
+import {memory19} from './memory19.mjs'
+{
+ const p=memory19()
+ const bar=(i,l=99,h=101,c=100,cv=0)=>({t:i*60000,T:(i+1)*60000-1,o:100,h,l,c,v:10,cv})
+ for(const s of [1,-1]){
+  const a=p.fresh()
+  const feed=b=>p.roll(a,s===1?b:{...b,l:200-b.h,h:200-b.l,c:200-b.c,cv:-b.cv})
+  for(let i=0;i<20;i++)feed(bar(i))
+  feed(bar(20,98.4,100.1,99.8,-3))
+  feed(bar(21,99.4,100.4,100.3,4))
+  assert.equal(a.zones[s===1?0:1].stage,4)
+  const old=structuredClone(a.events)
+  feed(bar(22,99.8,101,100.8,5))
+  assert.equal(p.active({report:true,state:a},3),s)
+  assert.equal(p.active({report:true,state:a},s===1?2:1),0)
+  assert.deepEqual(a.events.slice(0,old.length),old)
+  feed(bar(23,97,115,101))
+  assert.equal(a.total,1);assert.equal(a.win,0)
+  assert.equal(a.events.find(e=>e.type==='loss').why,'SL')
+  assert.throws(()=>feed(bar(25)),/gián đoạn/)
+ }
+ const st=p.fresh()
+ for(let i=0;i<20;i++)p.roll(st,bar(i))
+ p.roll(st,bar(20,98.4,100.1,99.8,-3))
+ for(let i=21;i<25;i++)p.roll(st,bar(i))
+ assert.equal(st.miss,0)
+ p.roll(st,bar(25,99,104,103))
+ assert.equal(st.miss,1)
+ const missed=st.events.find(e=>e.type==='miss')
+ assert.equal(missed.origin,20*60000);assert.equal(missed.at,26*60000-1)
+ const rows=Array.from({length:120},(_,i)=>bar(i,99-i%3,101,100))
+ const test=p.train(rows)
+ assert.deepEqual(test.learn,p.train(rows.map((b,i)=>i<90?b:bar(i,90,110,105))).learn)
+ assert.equal(test.n,30)
+ assert.throws(()=>p.raw([[1,1,1,1,1,1,60,1,1,.5]],60,60))
+ console.log('PASS V19 long/short lifecycle, gap rejection, SL precedence, delayed misses and frozen holdout')
+}

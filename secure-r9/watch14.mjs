@@ -14,7 +14,7 @@ export function decide14(mask,m,x){
  if(!(risk>0&&x.c>risk*2))return wait('Kiểm tra ATR')
  return {s,hit,reason:'RSI và MACD cùng hướng',entry:x.c,sl:x.c-s*risk,tp:x.c+s*2*risk}
 }
-export function watch14({finder,wy,review,judge,early,lab,geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
+export function watch14({history19,finder,wy,review,judge,early,lab,geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
  const store='viet14.watch11',picks={},quotes=new Map(),view=new Map(),rows=[],cards=new Map()
  let socket,retry,alive=0,overlay='',warn='',signature=''
  try{
@@ -135,6 +135,19 @@ export function watch14({finder,wy,review,judge,early,lab,geo,frames,coins,$,res
   summary17.style.cssText='border-left:3px solid #63d7bf;padding-left:8px'
   const title18=document.createElement('b'),body18=document.createElement('div')
   body18.style.cssText='color:#bed6ed;margin-bottom:4px'
+  const head19=document.createElement('b'),body19=document.createElement('div')
+  body19.style.color='#cbe1f5'
+  card.append(head19,body19)
+  button(card,'Vẽ V19 · '+label(f),()=>{select(f);open(f,19)})
+  const more19=button(card,'Tải thêm',()=>history19.change(chosen()+f))
+  const export19=button(card,'Xuất V19',()=>{
+   const symbol=chosen(),j=history19.jobs.get(symbol+f)
+   if(!j?.report)return
+   const a=document.createElement('a')
+   a.href=URL.createObjectURL(new Blob([JSON.stringify({symbol,f,version:19,retainedEvents:'latest up to 1200 per stream',start:j.start,replay:j.report,forward:j.state})],{type:'application/json'}))
+   a.download='V19-'+symbol+'-'+f+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+  })
+  title18.style.cssText='display:block;margin-top:12px;border-top:1px solid #365771;padding-top:8px'
   card.append(title18,body18)
   button(card,'Vẽ V18 · '+label(f),()=>{select(f);open(f,18)})
   summary17.style.marginTop='12px'
@@ -170,7 +183,7 @@ export function watch14({finder,wy,review,judge,early,lab,geo,frames,coins,$,res
   head.textContent='Điểm và kết quả đối chứng'
   points.append(head,body);detail.append(panel,points)
   button(detail,'Vẽ V13 · '+label(f),()=>{select(f);open(f,13)})
-  cards.set(f,{title18,body18,summary17,tilt,audit,charts,example,teach,note,info,card,title,desc,panel,body,waveBox})
+  cards.set(f,{export19,head19,body19,more19,title18,body18,summary17,tilt,audit,charts,example,teach,note,info,card,title,desc,panel,body,waveBox})
  }
  function update(){
   if(!retry)connect()
@@ -181,6 +194,7 @@ export function watch14({finder,wy,review,judge,early,lab,geo,frames,coins,$,res
    const key=a+f,mask=picks[key]
    if(!mask||!on){view.delete(key);continue}
    const m=result.get(key),d=quotes.get(key),old=view.get(key)
+   if(m?.R?.length>=40)history19.sync(key,a,f,m.R)
    const reuse=old&&old.mask===mask&&old.d===d&&old.m===m&&now-d.E<=6000&&now<=d.k.T
    const x=reuse?old.x:read(m?.R,d,now,f)
    if(!x){view.delete(key);continue}
@@ -195,8 +209,9 @@ export function watch14({finder,wy,review,judge,early,lab,geo,frames,coins,$,res
    if(plan!==state.plan||last!==state.log.at(-1)||done!==last?.done){
     try{localStorage.setItem(key14+key,JSON.stringify(state))}catch{warn='Chưa lưu được lịch sử V14'}
    }
-   view.set(key,{x,out,m,d,mask,signal,live,locked:v13.current,wave})
+   view.set(key,{mem:history19.jobs.get(key),x,out,m,d,mask,signal,live,locked:v13.current,wave})
   }
+  if(on)history19.pump(Object.keys(picks))
   for(const a of coins){
    const keys=frames.map(f=>a+f).filter(k=>picks[k])
    for(const k of keys){
@@ -226,6 +241,9 @@ export function watch14({finder,wy,review,judge,early,lab,geo,frames,coins,$,res
    if(a===c){
     const votes=keys.map(k=>view.get(k)?.final?.s)
     const side=votes.length&&votes.every(n=>n===votes[0])?votes[0]:0
+    const votes19=keys.map(k=>history19.active(view.get(k)?.mem,picks[k])),joint19=wy.consensus(votes19),header19=$('total19')
+    header19.className=joint19>0?'up':joint19<0?'down':'zero'
+    header19.textContent='V19 · '+a+' · '+(!on?'DỪNG':!keys.length?'Chọn khung':dir(joint19)+' · '+votes19.filter(Boolean).length+'/'+keys.length+' khung mô phỏng'+(keys.some(k=>!view.has(k))?' · thiếu LIVE':''))
     const selected=keys.map(k=>view.get(k)?.pivot),side18=finder.group(selected),head18=$('total18')
     head18.className=side18>0?'up':side18<0?'down':'zero'
     head18.textContent='V18 · '+c+' · '+(!on?'DỪNG':!keys.length?'Chọn khung':dir(side18)+' · '+selected.filter(b=>b?.direction).length+'/'+keys.length+' khung mô phỏng'+(selected.includes(undefined)?' · thiếu LIVE':!side18?' · chờ đồng thuận':''))
@@ -262,6 +280,13 @@ export function watch14({finder,wy,review,judge,early,lab,geo,frames,coins,$,res
     sketch(charts[0],q);sketch(charts[1],match?.example)
     example.textContent=match?'Mẫu tương tự · '+dir(match.label)+' · '+new Date(match.example.at).toLocaleString('vi-VN'):''
    }
+   const {head19,body19,more19}=cards.get(f),job=history19.jobs.get(key),s19=history19.active(v?.mem,mask)
+   head19.className=s19>0?'up':s19<0?'down':'zero'
+   head19.textContent=c+' · '+label(f)+' · V19 · '+(!on?'DỪNG':v?dir(s19):'Đợi LIVE')
+   cards.get(f).export19.disabled=!job?.report
+   body19.textContent=history19.describe(job,mask)
+   more19.hidden=!job?.report||!on||!job.err&&(job.ended||job.limit>=50000)
+   more19.textContent=job?.err?'Thử tải lại':job?.limit===10000?'Mở rộng 25.000':'Mở rộng 50.000'
    const {title18,body18}=cards.get(f)
    title18.textContent=c+' · '+label(f)+' · V18 · '+(v?dir(v.pivot.direction):on?'Đợi LIVE':'DỪNG')
    title18.className=v?.pivot.direction>0?'up':v?.pivot.direction<0?'down':'zero'
@@ -331,6 +356,7 @@ export function watch14({finder,wy,review,judge,early,lab,geo,frames,coins,$,res
   try{
    g.beginPath();g.rect(12,top,right-12,bottom-top);g.clip()
    g.strokeStyle=out.s>0?'#56f6cd':out.s<0?'#ff8198':'#ffd375';g.lineWidth=2;g.setLineDash([])
+   if(mode===19){history19.draw(g,item.mem,item.mask,px,y,top,bottom,right);return}
    if(mode===18){finder.draw(g,item.pivot,px,y,top,right,x);return}
    if(mode===17){wy.draw(g,item.wy,item.paper,px,y,top,right,x);return}
    if(mode===14){early.draw(g,item.wave,px,y,top,right);return}
