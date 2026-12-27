@@ -14,7 +14,7 @@ export function decide14(mask,m,x){
  if(!(risk>0&&x.c>risk*2))return wait('Kiểm tra ATR')
  return {s,hit,reason:'RSI và MACD cùng hướng',entry:x.c,sl:x.c-s*risk,tp:x.c+s*2*risk}
 }
-export function watch14({history19,finder,wy,review,judge,early,lab,geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
+export function watch14({forecast,history19,finder,wy,review,judge,early,lab,geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
  const store='viet14.watch11',picks={},quotes=new Map(),view=new Map(),rows=[],cards=new Map()
  let socket,retry,alive=0,overlay='',warn='',signature=''
  try{
@@ -137,6 +137,10 @@ export function watch14({history19,finder,wy,review,judge,early,lab,geo,frames,c
   body18.style.cssText='color:#bed6ed;margin-bottom:4px'
   const head19=document.createElement('b'),body19=document.createElement('div')
   body19.style.color='#cbe1f5'
+  const body20=document.createElement('div')
+  body20.style.whiteSpace='pre-line'
+  card.append(body20)
+  button(card,'Vẽ V20 · '+label(f),()=>{select(f);open(f,20)})
   card.append(head19,body19)
   button(card,'Vẽ V19 · '+label(f),()=>{select(f);open(f,19)})
   const more19=button(card,'Tải thêm',()=>history19.change(chosen()+f))
@@ -183,7 +187,7 @@ export function watch14({history19,finder,wy,review,judge,early,lab,geo,frames,c
   head.textContent='Điểm và kết quả đối chứng'
   points.append(head,body);detail.append(panel,points)
   button(detail,'Vẽ V13 · '+label(f),()=>{select(f);open(f,13)})
-  cards.set(f,{export19,head19,body19,more19,title18,body18,summary17,tilt,audit,charts,example,teach,note,info,card,title,desc,panel,body,waveBox})
+  cards.set(f,{body20,export19,head19,body19,more19,title18,body18,summary17,tilt,audit,charts,example,teach,note,info,card,title,desc,panel,body,waveBox})
  }
  function update(){
   if(!retry)connect()
@@ -238,7 +242,14 @@ export function watch14({history19,finder,wy,review,judge,early,lab,geo,frames,c
     if(v.pivot.changed)try{localStorage.setItem(prefix18+k,JSON.stringify(paper18[k]))}catch{warn='V18 chỉ lưu trong tab'}
     if(review.record(waits[k],v,v.obs))try{localStorage.setItem(prefix16+k,JSON.stringify(waits[k]))}catch{warn='Nhật ký V16 chỉ lưu trong tab'}
    }
+   const selected=frames.filter(f=>picks[a+f]).map(f=>({f,v:view.get(a+f)}))
+   for(const {f,v} of selected)if(v)v.future=forecast.get(a+f,v)
+   const group=forecast.combine(a,selected)
+   for(const {v} of selected)if(v)v.group=group
    if(a===c){
+    $('total20').textContent=!on?'V20 · DỪNG':!keys.length?'V20 · Chọn khung':group.text
+    $('plot20').disabled=!group.f
+    $('plot20').onclick=()=>{select(group.f);open(group.f,20)}
     const votes=keys.map(k=>view.get(k)?.final?.s)
     const side=votes.length&&votes.every(n=>n===votes[0])?votes[0]:0
     const votes19=keys.map(k=>history19.active(view.get(k)?.mem,picks[k])),joint19=wy.consensus(votes19),header19=$('total19')
@@ -280,6 +291,7 @@ export function watch14({history19,finder,wy,review,judge,early,lab,geo,frames,c
     sketch(charts[0],q);sketch(charts[1],match?.example)
     example.textContent=match?'Mẫu tương tự · '+dir(match.label)+' · '+new Date(match.example.at).toLocaleString('vi-VN'):''
    }
+   cards.get(f).body20.textContent=v?label(f)+' · '+forecast.describe(v.future):''
    const {head19,body19,more19}=cards.get(f),job=history19.jobs.get(key),s19=history19.active(v?.mem,mask)
    head19.className=s19>0?'up':s19<0?'down':'zero'
    head19.textContent=c+' · '+label(f)+' · V19 · '+(!on?'DỪNG':v?dir(s19):'Đợi LIVE')
@@ -356,7 +368,8 @@ export function watch14({history19,finder,wy,review,judge,early,lab,geo,frames,c
   try{
    g.beginPath();g.rect(12,top,right-12,bottom-top);g.clip()
    g.strokeStyle=out.s>0?'#56f6cd':out.s<0?'#ff8198':'#ffd375';g.lineWidth=2;g.setLineDash([])
-   if(mode===19){history19.draw(g,item.mem,item.mask,px,y,top,bottom,right);return}
+   if(mode===20){forecast.draw(g,item,px,y,top,bottom,right);return}
+   if(mode===19){history19.draw(g,item.mem,item.mask,px,y,top,bottom,right,$('touch19').checked);return}
    if(mode===18){finder.draw(g,item.pivot,px,y,top,right,x);return}
    if(mode===17){wy.draw(g,item.wy,item.paper,px,y,top,right,x);return}
    if(mode===14){early.draw(g,item.wave,px,y,top,right);return}

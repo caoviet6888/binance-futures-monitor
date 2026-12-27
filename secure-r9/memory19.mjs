@@ -208,13 +208,14 @@ export function memory19(){
   return lines.filter(Boolean).join('\n')
  }
  const labels={near:'Tiếp cận',touch:'Chạm',reaction:'Phản ứng',turn:'Đổi lực',entry:'Xác nhận',win:'Lãi',loss:'Lỗ',miss:'Bỏ lỡ',cancel:'Hủy'}
- function draw(g,j,mask,px,y,top,bottom,right){
+ function draw(g,j,mask,px,y,top,bottom,right,show=false){
   if(!j?.report)return
   const colors={touch:'#ffda69',entry:'#83ccff',win:'#51edac',loss:'#ff8392',miss:'#cf9cff'}
   g.font='bold 10px system-ui'
   const seen=new Set()
   for(const [r,prefix] of [[j.state,''],[j.report,'~']]){
    for(const e of r.events.slice(-350).reverse()){
+    if(!show&&e.type==='touch')continue
     if(!(mask&(e.s>0?1:2))||!colors[e.type])continue
     const u=px(e.t),v=y(e.y)
     if(u<12||u>right||v<top||v>bottom)continue

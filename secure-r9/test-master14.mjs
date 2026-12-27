@@ -367,3 +367,29 @@ import {memory19} from './memory19.mjs'
  assert.throws(()=>p.raw([[1,1,1,1,1,1,60,1,1,.5]],60,60))
  console.log('PASS V19 long/short lifecycle, gap rejection, SL precedence, delayed misses and frozen holdout')
 }
+
+import {forecast20} from './forecast20.mjs'
+{
+ const api=forecast20()
+ const rows=Array.from({length:800},(_,i)=>({T:i,c:100+i,h:101+i,l:99+i,o:100+i,cv:1}))
+ const p=api.train(rows)
+ assert.equal(p.m.s,1)
+ const changed=api.train(rows.map((b,i)=>i<600?b:{...b,c:10,h:11,l:9}))
+ assert.deepEqual([...changed.models.values()].map(m=>m.moves),[...p.models.values()].map(m=>m.moves))
+ for(const s of [1,-1]){
+  const mock={m:{s,n:50,moves:[0,0,s,0],tests:12,net:1},stats:{n:31,net:2},z:{c:100+s,atr:1},t:1,plan:{e:100,t1:100+s,t2:100+2*s,sl:100-s,rr:1.6}}
+  const v={future:mock,x:{c:100+s,event:10,t:1},mask:3,m:{R:[{T:0}]},d:{k:{T:100,h:101,l:99}}}
+  v.d.k={T:100,h:s>0?101:100,l:s>0?100:99}
+  const items=[{f:'1h',v}],read=()=>api.combine('BTC',items)
+  assert.equal(read().ready,false)
+  v.x.c=100;assert.equal(read().ready,false)
+  v.x.event++;v.x.c+=s*.05;assert.equal(read().ready,true)
+  v.x.c=100-s;assert.equal(read().cancel,true)
+  v.x.c=100;assert.equal(read().cancel,true)
+  v.mask=s>0?2:1;assert.match(read().status,/đã tắt/)
+  assert.equal(api.combine('BTC',[...items,{f:'5m'}]).ready,false)
+  const u=api.trade([{}, {o:100,l:95,h:105}],0,{c:100+s,atr:1},{s,offset:1,stop:1,take:2})
+  assert.equal(u.net,-1)
+ }
+ console.log('PASS V20 frozen forecasts, mirrored reactions, wait, cancellation, masks, missing live and stop priority')
+}
