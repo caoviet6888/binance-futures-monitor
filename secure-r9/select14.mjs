@@ -46,5 +46,5 @@ export function select14(R,d,now,study,refs,match,bank,tf="5m"){
  candidates.sort((a,b)=>b.rank-a.rank)
  const top=candidates[0],conflict=top&&candidates.some(x=>x.s!==top.s&&x.rank>=Math.min(top.rank,4))
  const anchor=rows.at(-3),zone=z.tested?{...z.tested,name:'OB'}:X[21]?{name:'FVG',t:anchor.t,l:X[21]>0?anchor.h:h,h:X[21]>0?l:anchor.l}:null
- return {zone,s:conflict?0:top?.s||0,conflict,model:top?.name||'',why:top?.why||'',id:top?.id,nearest,n:nBars,path:line,c,o,t:k.t,event:d.E,rsi:z.r,hist:z.hist}
+ return {zone,s:conflict?0:top?.s||0,conflict,model:top?.name||'',why:top?.why||'',id:top?.id,nearest,n:nBars,path:line,c,o,t:k.t,event:d.E,rsi:z.r,hist:z.hist,macd:z.m}
 }

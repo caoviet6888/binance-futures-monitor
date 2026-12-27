@@ -180,3 +180,42 @@ import {parallel14} from './parallel14.mjs'
  }
  console.log('PASS V13 isolated score, both sides, V190, no pattern, flow gaps, masks, conflict')
 }
+import {wave14} from './wave14.mjs'
+for(const s of [1,-1]){
+ const engine=wave14(),geo=geometry14(bank9),step=300000,t=50*step,now=t+10000,mask=s===1?1:2
+ const bars=Array.from({length:50},(_,i)=>({t:i*step,T:(i+1)*step-1,o:100,h:101,l:99,c:100,v:10,cv:0,atr:2,hist:-s,m:-2*s,r:50}))
+ bars[44][s>0?'l':'h']=100-1.2*s
+ bars[48].cv=8*s
+ const k={t,T:t+step-1,o:100-.8*s,h:s>0?100.1:102,l:s>0?98:99.9,v:10,V:s>0?2:8}
+ const x={t,c:100-.7*s,event:now,macd:-s,hist:-.5*s,rsi:50+5*s}
+ const first={log:[]},w=Object.fromEntries([5,15,30,60,180,300].map(n=>[n,{delta:8*s}]))
+ const sample=(state,change={},windows=w,bar=k,history=bars,allowed=mask,at=now)=>engine.advance(state,history,{...x,event:now+1,...change},bar,{at,r:{k:{event:at,end:now+step},windows}},now+1,allowed,geo)
+ const a=sample(first,{event:now},{5:w[5],15:w[15],30:w[30]})
+ assert.match(a.reason,/Cảnh báo sớm/)
+ assert(a.plan.notes.some(n=>n.includes('Hấp thụ')))
+ assert(a.plan.notes.some(n=>n.includes('CVD')))
+ assert(a.plan.notes.includes("Phân kỳ RSI/MACD/MACD Hist/CVD"))
+ assert.equal(first.log.length,0)
+ assert.equal(sample({log:[]},{},w,k,bars,3-mask).plan,undefined)
+ const copy=()=>JSON.parse(JSON.stringify(first))
+ const old=copy();sample(old,{},w,k,bars,mask,now-8000);assert.equal(old.log.length,0)
+ for(const n of [180,300]){
+  const test=copy();sample(test,{},{...w,[n]:{delta:-8*s}});assert.equal(test.log.length,0)
+ }
+ const expired=copy()
+ assert.match(sample(expired,{t:t+step*3},w,{...k,t:t+step*3,T:t+4*step-1}).reason,/Hết hạn/)
+ const roll=copy()
+ const b=sample(roll,{t:t+step,c:100-.6*s},{},{...k,t:t+step,T:t+2*step-1})
+ assert.deepEqual(b.plan,first.plan)
+ assert.match(sample(copy(),{c:first.plan.sl}).reason,/xuyên/)
+ const locked=copy()
+ const result=sample(locked)
+ assert(result.plan.hit);assert.equal(locked.log.length,1)
+ assert.equal(result.plan.tp,x.c+2*(x.c-first.plan.sl))
+ sample(locked,{event:now+2,c:result.plan.tp})
+ assert.equal(locked.log[0].done,'TP')
+ assert.equal(locked.log.length,1)
+ const stopped=copy();sample(stopped);sample(stopped,{event:now+2,c:result.plan.sl})
+ assert.equal(stopped.log[0].done,'SL')
+}
+console.log('PASS V14 mirrored absorption, divergences, early warning, no stale entry, veto, persistence, invalidation, lock and settlement')

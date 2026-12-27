@@ -221,7 +221,7 @@ export function mount14(make,relay,makeTape){
  #vietBot14 .b14meter{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(40px,1fr) 32px;align-items:center;gap:5px;font-size:13px;margin:5px 0}
  #vietBot14 .b14meter b{text-align:right;cursor:default}
  </style>
- <summary>BOT 14 V13 + V12 · AI MASTER · V190</summary>
+ <summary>BOT 14 V14 · V13 + V12 · V190</summary>
  <small>Nhóm mã LIVE M15 · Chạy trong tab này · Không đặt lệnh</small><br>
  <select aria-label="Nhóm mã"><option>BTC + ETH</option><option>Top 10 khối lượng</option><option>Top 50 khối lượng</option><option>Tất cả USDT vĩnh cửu</option><option>Tự chọn</option><option>BTC + ETH + XAU</option></select>
  <input type="text" aria-label="Danh sách mã" placeholder="BTC, ETH, SOL" hidden>
