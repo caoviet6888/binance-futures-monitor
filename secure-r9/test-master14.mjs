@@ -268,3 +268,34 @@ import {replay16} from './replay16.mjs'
  assert.deepEqual(log[0].results,[3,5,10,20])
  console.log('PASS V16 prior matches, partial flow, first wait snapshot and delayed outcomes')
 }
+
+import {structure17} from './structure17.mjs'
+{
+ const w=structure17(),cost=consensus14().costs
+ assert.equal(w.consensus([1,undefined]),0)
+ assert.equal(w.consensus([1,-1]),0)
+ assert.equal(w.consensus([-1,-1]),-1)
+ for(const s of [1,-1]){
+  const R=Array.from({length:101},(_,i)=>({t:i*100,T:i*100+99,o:100,c:100,l:99,h:101,rv:1,cv:0,v:100,atr:2,e20:100}))
+  const z=R.at(-1)
+  Object.assign(z,{rv:1.4,cv:s*30,c:100+s*2,h:s>0?103:101,l:s>0?99:97})
+  const v={m:{R},x:{c:z.c,hist:s},mask:s>0?1:2}
+  let b=w.evaluate(v,cost)
+  assert.equal(b.s,s)
+  assert(b.plan.net.rr>1.5)
+  assert.equal(w.evaluate({...v,mask:3-v.mask},cost).s,0)
+  assert.equal(w.evaluate({...v,x:{c:100,hist:s}},cost).s,0)
+  const bar={...z,rv:2,o:100-s*.6,c:100-s*.5,cv:-s*30,l:s>0?98:99,h:s>0?101:102}
+  const a=w.scan([...R.slice(0,-1),bar])
+  assert.equal(a.sweep,s)
+  assert.equal(a.absorb,0) // midpoint is ambiguous
+  const rejection=w.scan([...R.slice(0,-1),{...bar,o:100-s*.3,c:100-s*.2}])
+  assert.equal(rejection.absorb,s)
+  const arr=R.map(t=>({...t}))
+  arr[70].h=104;arr[75].l=95;arr[80].h=105;arr[85].l=96
+  arr[100].c=94;arr[100].l=93
+  assert.match(w.scan(arr).phase,/CHoCH/)
+  assert.equal(w.scan(arr).structure,'HH / HL')
+ }
+ console.log('PASS V17 mirrored breakouts, failed holds, sweeps, absorption, higher pivots, character change and consensus')
+}
