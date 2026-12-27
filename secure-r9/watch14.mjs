@@ -14,19 +14,29 @@ export function decide14(mask,m,x){
  if(!(risk>0&&x.c>risk*2))return wait('Kiểm tra ATR')
  return {s,hit,reason:'RSI và MACD cùng hướng',entry:x.c,sl:x.c-s*risk,tp:x.c+s*2*risk}
 }
-export function watch14({early,lab,geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
+export function watch14({judge,early,lab,geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
  const store='viet14.watch11',picks={},quotes=new Map(),view=new Map(),rows=[],cards=new Map()
  let socket,retry,alive=0,overlay='',warn='',signature=''
  try{
   const a=JSON.parse(localStorage.getItem(store)||'{}')
   for(const c of coins)for(const f of frames)if([1,2,3].includes(a[c+f]))picks[c+f]=a[c+f]
  }catch{warn='Không đọc được lựa chọn đã lưu'}
+ let bank=[]
+ const training='viet14.examples15',book={},save15='viet14.sim15.'
+ try{bank=JSON.parse(localStorage.getItem(training)||'[]').filter(a=>a?.vector?.length===144&&Array.isArray(a.vector)&&a.vector.every(Number.isFinite)&&[-1,0,1].includes(a.label)).slice(-600)}catch{warn='Chưa đọc được mẫu'}
+ $('export15').onclick=()=>{
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(bank)],{type:'application/json'}))
+  a.download='BOT14-V15.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ }
  let mode=12
  const waves={},key14='viet14.wave14.'
  const tapes={},trial={},key13='viet14.v13.'
  const logs={},prefix='viet14.v12.'
  for(const c of coins)for(const f of frames){
   const key=c+f
+  book[key]=[]
+  try{book[key]=JSON.parse(localStorage.getItem(save15+key)||'[]').filter(b=>b?.step>0&&b.net&&b.p&&b.sides&&Number.isFinite(b.entry)).slice(-100)}catch{warn='Thiếu lịch sử V15'}
   waves[key]={log:[]}
   try{
    const v=JSON.parse(localStorage.getItem(key14+key)||'null')
@@ -72,6 +82,20 @@ export function watch14({early,lab,geo,frames,coins,$,result,label,dir,read,deci
  function button(parent,text,fn){
   const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;parent.append(b);return b
  }
+ function sketch(canvas,q){
+  canvas.hidden=!q
+  if(!q)return
+  const g=canvas.getContext('2d'),v=q.vector
+  const hi=Math.max(...v.filter((_,i)=>i%6===1)),lo=Math.min(...v.filter((_,i)=>i%6===2))
+  const y=n=>10+150*(hi-n)/(hi-lo||1)
+  g.fillStyle='#06101b';g.fillRect(0,0,480,170)
+  for(let i=0;i<24;i++){
+   const [o,h,l,c]=v.slice(i*6,i*6+4),x=i*20+10
+   g.fillStyle=c>=o?'#50dfb8':'#ff788c'
+   g.fillRect(x-1,y(h),2,Math.max(2,y(l)-y(h)))
+   g.fillRect(x-6,y(Math.max(o,c)),12,Math.max(2,Math.abs(y(c)-y(o))))
+  }
+ }
  for(const f of frames){
   const line=document.createElement('div');$('watchRows').append(line)
   const buttons=[button(line,label(f),()=>select(f))]
@@ -83,19 +107,39 @@ export function watch14({early,lab,geo,frames,coins,$,result,label,dir,read,deci
   }))
   rows.push(buttons)
   const card=document.createElement('article'),title=document.createElement('b'),desc=document.createElement('div')
+  const detail=document.createElement('details'),sum=document.createElement('summary'),note=document.createElement('div'),teach=document.createElement('details'),ts=document.createElement('summary'),info=document.createElement('div')
+  note.style.cssText='margin-bottom:6px'
+  card.append(note)
+  button(card,'Vẽ V15 · '+label(f),()=>{select(f);open(f,15)})
+  ts.textContent='Dạy bot đọc nến này'
+  const charts=[0,1].map(()=>{const a=document.createElement('canvas');a.width=480;a.height=170;a.style.width='100%';return a})
+  const example=document.createElement('div')
+  teach.append(ts,info,charts[0])
+  for(const n of [1,-1,0])button(teach,dir(n),()=>{
+   const key=chosen()+f,v=view.get(key)
+   if(!v||Date.now()-v.x.event>6000||Date.now()>v.d.k.T||!running())return
+   const q=judge.sample(key,v)
+   if(!q)return
+   bank=bank.filter(b=>b.key!==key||b.t!==q.t).concat({...q,label:n}).slice(-600)
+   try{localStorage.setItem(training,JSON.stringify(bank))}catch{warn='Mẫu mới chỉ lưu trong tab'}
+   update()
+  })
+  teach.append(example,charts[1]);teach.ontoggle=()=>{if(teach.open)update()}
+  sum.textContent='Đối chiếu V12 · V13 · V14'
+  detail.append(sum);card.append(teach,detail)
   const waveBox=document.createElement('div')
   waveBox.style.cssText='color:#bde9ff;margin-bottom:5px'
-  card.append(waveBox)
-  button(card,'Vẽ V14 · '+label(f),()=>{select(f);open(f,14)})
+  detail.append(waveBox)
+  button(detail,'Vẽ V14 · '+label(f),()=>{select(f);open(f,14)})
   title.style.cssText='display:block;margin-top:12px;border-top:1px solid #365771;padding-top:9px'
-  card.append(title,desc);$('watchList').append(card)
-  button(card,'Vẽ trên V190 · '+label(f),()=>{select(f);open(f)})
+  detail.append(title,desc);$('watchList').append(card)
+  button(detail,'Vẽ trên V190 · '+label(f),()=>{select(f);open(f)})
   const panel=document.createElement('div'),points=document.createElement('details'),head=document.createElement('summary'),body=document.createElement('div')
   panel.style.cssText='border-top:1px solid #365771;padding-top:9px;margin-top:12px'
   head.textContent='Điểm và kết quả đối chứng'
-  points.append(head,body);card.append(panel,points)
-  button(card,'Vẽ V13 · '+label(f),()=>{select(f);open(f,13)})
-  cards.set(f,{card,title,desc,panel,body,waveBox})
+  points.append(head,body);detail.append(panel,points)
+  button(detail,'Vẽ V13 · '+label(f),()=>{select(f);open(f,13)})
+  cards.set(f,{charts,example,teach,note,info,card,title,desc,panel,body,waveBox})
  }
  function update(){
   if(!retry)connect()
@@ -122,6 +166,29 @@ export function watch14({early,lab,geo,frames,coins,$,result,label,dir,read,deci
    }
    view.set(key,{x,out,m,d,mask,signal,live,locked:v13.current,wave})
   }
+  for(const a of coins){
+   const keys=frames.map(f=>a+f).filter(k=>picks[k])
+   for(const k of keys){
+    const v=view.get(k)
+    if(!v)continue
+    const proposal=judge.decide(v,keys.filter(j=>j!==k).map(j=>view.get(j)))
+    const res=geo.track(book[k],proposal,v.x,v.m.R)
+    if(res.changed){
+     if(book[k].length>100)book[k].shift()
+     try{localStorage.setItem(save15+k,JSON.stringify(book[k]))}catch{warn='Chưa lưu được V15'}
+    }
+    const current=res.current
+    v.final=current.s&&!(v.mask&(current.s>0?1:2))?{s:0,reason:'Mô phỏng cũ ngoài hướng chọn'}:current
+    v.votes=proposal.sides
+   }
+   if(a===c){
+    const votes=keys.map(k=>view.get(k)?.final?.s)
+    const side=votes.length&&votes.every(n=>n===votes[0])?votes[0]:0
+    const h=$('overall')
+    h.textContent='V15 · '+c+' · '+(!on?'DỪNG':!keys.length?'Chọn khung để tổng hợp':dir(side||0)+' · '+votes.filter(Boolean).length+'/'+keys.length+' khung có mô phỏng'+(votes.includes(undefined)?' · thiếu LIVE':!side?' · chưa đồng thuận':''))
+    h.className=side>0?'up':side<0?'down':'zero'
+   }
+  }
   $('track12').textContent=frames.flatMap(f=>{
    const log=logs[c+f]
    const summary=[...new Set(log.map(a=>a.name))].map(name=>{
@@ -140,6 +207,24 @@ export function watch14({early,lab,geo,frames,coins,$,result,label,dir,read,deci
    title.className=out?.s>0?'up':out?.s<0?'down':'zero'
    const fmt=n=>n.toFixed(2)
    const history=trial[key],wave=view.get(key)?.wave,wlog=waves[key].log
+   const v=view.get(key),b=v?.final,{note,info}=cards.get(f)
+   const q=v&&judge.sample(key,v),match=q&&judge.predict(bank,q),mine=q&&bank.find(t=>t.key===key&&t.t===q.t)
+   const {teach,charts,example}=cards.get(f)
+   if(teach.open){
+    sketch(charts[0],q);sketch(charts[1],match?.example)
+    example.textContent=match?'Mẫu tương tự · '+dir(match.label)+' · '+new Date(match.example.at).toLocaleString('vi-VN'):''
+   }
+   const stat=judge.race([logs[key],history,wlog],now)
+   const old=wave?.plan,rr=old&&judge.costs(old.s,old.entry,old.tp,old.sl).rr
+   note.className=b?.s>0?'up':b?.s<0?'down':'zero'
+   note.textContent=[c+' · '+label(f)+' · V15 → '+(!on?'DỪNG':dir(b?.s||0)),
+    b?.hit?b.p.name+' · Đã khóa mô phỏng '+new Date(b.at).toLocaleTimeString('vi-VN')+'\nEntry '+fmt(b.entry)+' · TP '+fmt(b.tp)+' · SL '+fmt(b.sl)+' · R/R ròng '+fmt(b.net.rr):on?b?.reason||'Chờ LIVE':'',
+    v?'LIVE '+fmt(v.x.c)+' · '+(signal.p?.name||live.p.shape)+' · '+v.votes.map(t=>dir(t.s)+' '+t.total).join(' / '):'',
+    old&&rr<1.5?'V14 riêng · R/R ròng '+fmt(rr)+' dưới ngưỡng':'',
+    match?'Mẫu anh dạy · '+dir(match.label)+' ('+match.n+'/5)':''].filter(Boolean).join('\n')
+   info.textContent=[q?'Giá '+fmt(q.price)+' · '+new Date(q.at).toLocaleTimeString('vi-VN'):'Chờ LIVE',
+    bank.filter(t=>t.key===key).length+' mẫu · '+(mine?'Đã dạy '+dir(mine.label):'Chưa gắn nhãn'),
+    match?'Đã tìm thấy mẫu tương tự':'Chưa đủ mẫu tương đồng'].join('\n')
    waveBox.textContent=c+' · '+label(f)+' · '+(!on?'V14 · DỪNG':wave?early.describe(wave):'V14 · Chờ nến LIVE')
    panel.textContent=!on?'V13 · DỪNG':!live?'V13 · Chờ LIVE':[
     'V13 · '+dir(live.s)+' · '+live.p.shape,
@@ -147,7 +232,8 @@ export function watch14({early,lab,geo,frames,coins,$,result,label,dir,read,deci
     live.delta?'Δ V6 15s / 1p / 5p · '+live.delta.map(n=>fmt(n)+'%').join(' / '):'V6 chưa đủ dữ liệu',
     locked.hit?'Đã khóa '+dir(locked.s)+' · Entry '+fmt(locked.entry)+' · TP '+fmt(locked.tp)+' · SL '+fmt(locked.sl):''
    ].filter(Boolean).join('\n')
-   body.textContent=[...(live?['LONG / SHORT · Tối đa',...lab.names.map((name,j)=>name+' '+live.sides.map(v=>v.parts[j]).join(' / ')+' · '+lab.caps[j]),'CVD 20 nến · '+fmt(live.cv)]:[]),
+   body.textContent=['V15 · '+lab.report(book[key]),'V12 / V13 / V14 / Δ / đa khung',...(v?v.votes.map(t=>dir(t.s)+' '+t.parts.join(' / ')):[]),
+    'Vào sớm đạt TP ròng · '+stat.count+' nhóm · V12 / V13 / V14 / hòa · '+stat.wins.join(' / '),...(live?['LONG / SHORT · Tối đa',...lab.names.map((name,j)=>name+' '+live.sides.map(v=>v.parts[j]).join(' / ')+' · '+lab.caps[j]),'CVD 20 nến · '+fmt(live.cv)]:[]),
     'V14 · '+lab.report(wlog),
     ...['Quét thanh khoản','Hấp thụ','Phân kỳ'].map(n=>n+' · '+lab.report(wlog.filter(t=>t.name===n))),
     ...wlog.slice(-4).reverse().map(a=>'V14 '+new Date(a.at).toLocaleString('vi-VN')+' · '+dir(a.s)+' · '+(a.done||'Đang khóa')+(Number.isFinite(a.r)?' '+a.r.toFixed(2)+'R':'')),
@@ -184,6 +270,19 @@ export function watch14({early,lab,geo,frames,coins,$,result,label,dir,read,deci
    function line(points,color,dash=[]){
     g.beginPath();g.strokeStyle=color;g.setLineDash(dash)
     points.forEach(([t,v],i)=>i?g.lineTo(px(t),y(v)):g.moveTo(px(t),y(v)));g.stroke()
+   }
+   if(mode===15){
+    const b=item.final
+    for(const t of item.live.p.lines)line([[t.a,t.av],[t.b,t.bv],[x.t,t.v]],t.side>0?'#5ef4bb':'#ff8492')
+    item.signal.p?.lines?.forEach(t=>line(t,'#efc46c',[3,3]))
+    if(b.hit)for(const [n,price,col] of [['Entry',b.entry,'#96cdff'],['TP',b.tp,'#5ef4bb'],['SL',b.sl,'#ff8492']]){
+     const h=y(price)
+     g.strokeStyle=g.fillStyle=col;g.beginPath();g.setLineDash([4,4]);g.moveTo(12,h);g.lineTo(right,h);g.stroke()
+     g.fillText(n+' '+price.toFixed(2),16,h-3)
+    }
+    g.fillStyle='#071626ed';g.fillRect(12,top+1,right-12,22);g.fillStyle='#fff';g.font='bold 12px system-ui'
+    g.fillText('B14 V15 · '+dir(b.s)+' · '+(b.hit?b.p.name+' · R/R '+b.net.rr.toFixed(2):b.reason),16,top+16,right-20)
+    return
    }
    if(mode===13){
     const {live,locked}=item

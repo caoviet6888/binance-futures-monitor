@@ -219,3 +219,32 @@ for(const s of [1,-1]){
  assert.equal(stopped.log[0].done,'SL')
 }
 console.log('PASS V14 mirrored absorption, divergences, early warning, no stale entry, veto, persistence, invalidation, lock and settlement')
+
+import {consensus14} from './consensus14.mjs'
+{
+ const j=consensus14(),cost=j.costs(-1,49425.83,49348.31,49464.60)
+ assert.equal(cost.gain.toFixed(2),'18.26')
+ assert.equal(cost.risk.toFixed(2),'98.10')
+ assert(cost.rr<.19)
+ for(const s of [1,-1]){
+  const R=Array.from({length:24},()=>({o:100,c:100,h:101,l:99,hist:0,r:50,e20:100,atr:1}))
+  const v={m:{R},mask:s===1?1:2,d:{k:R[0]},x:{c:100+2*s,hist:s,rsi:50+s,t:10,event:11},
+   signal:{s,hit:true},live:{s,hit:true,ready:true,p:{upper:106,lower:94,step:1},sides:[{s:1},{s:-1}]},
+   wave:{f:{15:s,60:s,300:s},plan:{hit:true,s,sl:100}}}
+  assert.equal(j.decide(v,[v]).s,s)
+  assert.equal(j.decide({...v,mask:3-v.mask},[]).s,0)
+  assert.equal(j.decide({...v,wave:{f:{}}},[]).s,0)
+  assert.equal(j.decide({...v,signal:{s:-s}},[]).s,0)
+  const q=j.sample('BTC5m',v),bank=[1,2,3,4,5].map(t=>({...q,t,label:s}))
+  assert.equal(j.predict(bank,q).label,s)
+  assert.equal(j.predict(bank,{...q,t:5}),undefined)
+  assert.equal(j.predict(bank,{...q,key:'BTC1h'}),undefined)
+  R[10][s===1?'h':'l']=100+s*2.1
+  assert.equal(j.decide(v,[]).s,0)
+ }
+ const a={s:1,step:10,at:5,r:1,done:'TP'}
+ assert.deepEqual(j.race([[a],[{...a,at:4}],[]],50).wins,[0,1,0,0])
+ assert.deepEqual(j.race([[a],[a],[]],50).wins,[0,0,0,1])
+ assert.equal(j.race([[a],[a],[]],10).count,0)
+ console.log('PASS V15 net risk, nearby pivot, opposing votes, masks, flow, historical labels and timing')
+}

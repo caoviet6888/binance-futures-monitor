@@ -1,3 +1,4 @@
+import {consensus14} from './consensus14.mjs'
 import {wave14} from './wave14.mjs'
 import {parallel14} from './parallel14.mjs'
 import {geometry14} from './geometry14.mjs'
@@ -94,7 +95,7 @@ function model(a){
  }
  return {frames,coins,dir,model,study,hasSuccessor}
 }
-function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geometry,parallel,wave){
+function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geometry,parallel,wave,consensus){
  const {frames,coins,dir,model,study,hasSuccessor}=make(), host=document.createElement('div')
  host.id='vietBot14Radar81'
  host.style.cssText='grid-column:1/-1;width:100%;min-width:0'
@@ -121,7 +122,7 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
  <nav><button id="csv" disabled>CSV V8.1</button><button id="logcsv">CSV V10</button></nav>
  <p id="msg" role="status">Chưa bật quét</p>
  <nav id="coins"></nav><strong>Hướng theo dõi · LIVE</strong>
- <p id="watchNote"></p><details><summary>V14 · Tìm chân sóng thử nghiệm</summary><p>Chọn hướng và khung bên dưới. Vùng dự kiến giữ đến hết 3 nến tính cả nến phát hiện. Cảnh báo sớm cần Δ 5, 15 và 30 giây. Khóa mô phỏng khi Δ 1 phút xác nhận, Histogram quay lại và giá trong vùng. Δ 3 hoặc 5 phút ngược từ 5% sẽ chặn khi có dữ liệu. Dấu — là chưa đủ mẫu. Hủy ngoài cực trị 0,2 ATR, TP 2R theo giá khóa. Theo dõi 6 nến và tính phí như V12. Chỉ chạy trong tab đang mở.</p></details>
+ <b id="overall"></b><p id="watchNote"></p><details><summary>V15 · Học và đối chiếu</summary><p>Chỉ tổng hợp khi các khung đã chọn cùng hướng và đủ LIVE. Từng khung mô phỏng riêng. Điểm tối đa theo thứ tự V12 / V13 / V14 / Δ / khung khác là 15 / 25 / 30 / 20 / 10. Cần 65 điểm, hơn phía kia 15 và Δ 15s, 1p, 5p cùng chiều. SL theo V14 đã khóa hoặc 1,5 ATR. TP ở biên hoặc đỉnh đáy gần nhất. R/R ròng ≥ 1,5 với phí giả định 0,06% mỗi chiều, chưa gồm trượt giá và funding.</p><p>Gắn nhãn theo cách anh đọc 24 nến gồm nến đang chạy. Mỗi nến lưu một nhãn, bấm lại để sửa. Tối đa 600 mẫu trên trình duyệt. So khớp hình nến, RSI và MACD theo cùng mã và khung. Cần 4 trong 5 mẫu gần nhất đồng ý. Kết quả học chỉ để đối chiếu. Thống kê sớm nhất so các tín hiệu cùng chiều trong 3 nến, ít nhất hai phiên bản đã có kết quả, tính lần vào sớm nhất đạt TP có lãi sau phí.</p><button id="export15">Xuất mẫu đã dạy</button></details><details><summary>V14 · Tìm chân sóng thử nghiệm</summary><p>Chọn hướng và khung bên dưới. Vùng dự kiến giữ đến hết 3 nến tính cả nến phát hiện. Cảnh báo sớm cần Δ 5, 15 và 30 giây. Khóa mô phỏng khi Δ 1 phút xác nhận, Histogram quay lại và giá trong vùng. Δ 3 hoặc 5 phút ngược từ 5% sẽ chặn khi có dữ liệu. Dấu — là chưa đủ mẫu. Hủy ngoài cực trị 0,2 ATR, TP 2R theo giá khóa. Theo dõi 6 nến và tính phí như V12. Chỉ chạy trong tab đang mở.</p></details>
  <details><summary>V13 · Cách chấm điểm thử nghiệm</summary><p>Chấm riêng LONG và SHORT. Cấu trúc 25 · dòng tiền 25 · EMA 15 · MACD 15 · RSI 10 · khối lượng, OB và FVG 10. Cần 65/100, hơn hướng kia ít nhất 15 điểm, giá vượt biên và V6 xác nhận. Điểm không phải xác suất. Biên đối diện vô hiệu kịch bản đang chờ. SL và TP sau khóa theo ATR như V12. Chọn nhóm LIVE chứa mã cần xét và giữ tab mở ít nhất 5 phút.</p></details><div id="watchList"></div>
  <p>Chọn một hoặc cả hai hướng từng khung. Bấm lại để bỏ. Kết luận có thể ngược hướng chọn. V190 · EMA20 xanh dương, nét đứt hướng tới biên là kịch bản giả định. Khóa mức mô phỏng khi xác nhận · SL 1,5 ATR · TP 2R.</p>
  <details><summary>Kết quả theo mẫu · V12</summary><p id="track12" style="white-space:pre-line"></p><small>20 / 50 / 100 / 200 nến. Điểm khớp từ 70/100, không phải xác suất. Nến đầu chỉ xét giá quan sát sau khi khóa và giá đóng. Từ nến sau ưu tiên SL nếu cả hai mức cùng chạm trong nến đã đóng. Tối đa 6 nến, phí giả định 0,06% mỗi chiều. Trọng số theo tối đa 60 kết quả cùng mẫu trên từng mã và khung, bắt đầu sau 10 kết quả. Lưu trên thiết bị.</small></details>
@@ -162,7 +163,7 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
   watcher.show(coin+f,mode)
   if(!window.r148IndependentViewer?.open(coin+'USDT',f))$('info').textContent='V190 chưa sẵn sàng. Thử lại sau.'
  }
- const watcher=watch({early:wave(),lab:parallel(),geo:geometry(bank),frames,coins,$,result,label,dir,decide,chosen:()=>coin,running:()=>!!run,select:f=>{tf=f;render()},open:openChart,
+ const watcher=watch({judge:consensus(),early:wave(),lab:parallel(),geo:geometry(bank),frames,coins,$,result,label,dir,decide,chosen:()=>coin,running:()=>!!run,select:f=>{tf=f;render()},open:openChart,
   read:(R,d,now,f)=>selectLive(R,d,now,study,refs,match,bank,f)})
  const controller=panel(master,coins,result,$,()=>!!run,(c,R,now)=>selectLive(R,ticks.get(c),now,study,refs,match,bank),watcher.enabled)
  setInterval(()=>{if(run){watcher.update();controller.update(coin)}},1200)
@@ -268,7 +269,7 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
  render()
 }
 export function installRadar81(html){
- const script='('+radar81.toString()+')('+engine81.toString()+','+match9.toString()+','+JSON.stringify(bank9)+','+master14.toString()+','+panel14.toString()+','+select14.toString()+','+JSON.stringify(refs14)+','+watch14.toString()+','+decide14.toString()+','+geometry14.toString()+','+parallel14.toString()+','+wave14.toString()+');'
+ const script='('+radar81.toString()+')('+engine81.toString()+','+match9.toString()+','+JSON.stringify(bank9)+','+master14.toString()+','+panel14.toString()+','+select14.toString()+','+JSON.stringify(refs14)+','+watch14.toString()+','+decide14.toString()+','+geometry14.toString()+','+parallel14.toString()+','+wave14.toString()+','+consensus14.toString()+');'
  new Function(script)
  const start=html.indexOf('function createR148Viewer('),marker='p.geom42={a,dx,top,bottom,lo,hi,right};'
  const at=html.indexOf(marker,start)
