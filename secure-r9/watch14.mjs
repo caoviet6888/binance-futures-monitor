@@ -168,7 +168,7 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
    title28.textContent='Từng vùng và kiểm định V28'
    audit28.append(title28,report28)
    box.append(heading,price,panel28)
-   const plot29=button(box,'Vẽ V31 · '+label(f)+' · '+entry.name(bit===1?1:-1),()=>{
+   const plot29=button(box,'Vẽ V32 · '+label(f)+' · '+entry.name(bit===1?1:-1),()=>{
     if(!(picks[chosen()+f]&bit))return
     select(f);open(f,290+bit)
    })
@@ -294,42 +294,78 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
   return running()?scenario.latest(c,[ticks.get(c),...frames.map(f=>quotes.get(c+f))],now):null
  }
  // Read-only ranking. Never advances V29 or emits a trade event.
- function rank31(coin,channels){
-  const plans=channels.filter(r=>r.coin===coin&&r.levels&&['active','watch'].includes(r.code))
-  const rows=plans.map(r=>{
-   const [price,low,high,e,sl,t1,t2,t3,rr]=r.levels
-   const same=plans.filter(q=>q.side===r.side&&q.levels[1]<=e&&e<=q.levels[2])
-   const {main,hour,ready,stage,quality}=r.rank
-   const s=r.side==='LONG'?1:-1
-   const kind=!ready?'Chờ đồng bộ':!main?'D1/H4 chưa thống nhất':s!==main?'Ngược xu hướng chính':hour===-main?'Đang hồi ngược xu hướng chính':'Thuận xu hướng chính'
-   const score=(main===s?25:0)+(hour===s?10:0)+Math.min(20,10*(same.length-1))+(rr>=1.5?15:0)+(quality?10:0)+(stage===4?20:stage>0?10:0)
-   const eligible=ready&&main===s&&hour!==-s&&quality&&rr>=1.5&&s*(price-sl)>0&&s*(t1-price)>0
-   return {...r,score,eligible,kind,group:same.map(q=>q.tf).join('+'),stage}
-  }).sort((a,b)=>Number(b.eligible)-Number(a.eligible)||Number(b.stage===4)-Number(a.stage===4)||b.score-a.score||b.levels[8]-a.levels[8])
-  const top=rows.find(r=>r.eligible)
-  const n=x=>x==null?'chờ cản':String(+x.toFixed(2))
-  const strength=side=>{
-   const a=rows.filter(r=>r.side===side)
-   return side+' '+(a.length?Math.max(...a.map(r=>r.score))+'/100':'—')
+ function rank32(coin,channels,result,now){
+  const n=x=>Number.isFinite(x)?String(+x.toFixed(2)):'—'
+  const names=['M1','M3','M5','M15','H1','H4','H6','H8','H12','D1']
+  function indicators(tf){
+   const f=tf.slice(1)+tf[0].toLowerCase(),dt=+tf.slice(1)*({M:60000,H:3600000,D:86400000}[tf[0]])
+   const a=result.get(coin+f)?.R?.slice(-40),z=a?.at(-1)
+   if(!z||a.length!==40||z.T!==Math.floor(now/dt)*dt-1||!a.every((b,i)=>b.T===z.T-(39-i)*dt))return null
+   const tail=a.slice(-5)
+   if(!tail.every(b=>Number.isFinite(b.cv)&&b.v>=Math.abs(b.cv))||!(z.v>0)||
+      ![z.c,z.e20,a.at(-6).e20,z.rv,z.hist,z.r,z.v].every(Number.isFinite))return null
+   const cv=tail.reduce((t,b)=>t+b.cv,0),delta=z.cv/z.v
+   const trend=Math.sign(z.c-z.e20)===Math.sign(z.e20-a.at(-6).e20)?Math.sign(z.c-z.e20):0
+   const votes=s=>[trend===s,s*cv>0,s*delta>0,z.rv>=1&&s*delta>0,s*z.hist>0,s*(z.r-50)>0].filter(Boolean).length
+   const dir=votes(1)>=4?1:votes(-1)>=4?-1:0
+   return {dir,trend,votes,desc:tf+' · ΔCVD(5) '+n(cv)+' · Δ '+n(delta*100)+'% · RVOL '+n(z.rv)+'× · MACD hist '+n(z.hist)+' · RSI '+n(z.r)}
   }
-  const trend=rows[0]?.rank
-  const main=!trend?.ready?'Đợi đồng bộ D1 → M1':!trend.main?'D1/H4 chưa đồng hướng':'Xu hướng chính '+(trend.main>0?'tăng':'giảm')+(trend.hour===-trend.main?' · H1 đang hồi':trend.hour?' · H1 cùng chiều':' · H1 trung tính')
-  const head=['V31 · '+coin+' · Ưu tiên theo dõi',main,strength('LONG')+'   |   '+strength('SHORT')]
+  const data=Object.fromEntries(names.map(tf=>[tf,indicators(tf)]))
+  const pair=(a,b)=>!data[a]||!data[b]?null:data[a].dir===data[b].dir?data[a].dir:0
+  const short=pair('M5','M15'),medium=pair('H1','H4'),day=data.D1?.dir??null
+  const arrow=s=>s===null?'chờ':s===1?'↑ tăng':s===-1?'↓ giảm':'chưa rõ'
+  const context=day&&medium===day?short===-day?'Sóng hồi ngắn ngược xu hướng chính':'H1/H4 cùng xu hướng chính D1':
+   day&&medium===-day?short===medium?'Có dấu hiệu đảo chiều · chờ D1 xác nhận':'H1/H4 ngược D1 · có thể đang hồi':
+   'Chưa rõ xu hướng chính và nhịp hồi'
+  const plans=channels.filter(r=>r.coin===coin&&r.levels&&r.rank&&['active','watch'].includes(r.code)&&!r.invalid)
+  const compare=(a,b)=>Number(b.eligible)-Number(a.eligible)||Number(b.rank.stage===4)-Number(a.rank.stage===4)||b.score-a.score||b.levels[8]-a.levels[8]||names.indexOf(a.tf)-names.indexOf(b.tf)
+  const groups=[]
+  for(const side of ['LONG','SHORT']){
+   const s=side==='LONG'?1:-1
+   // The smallest upper endpoint identifies a common intersection. No transitive chains.
+   let rest=plans.filter(r=>r.side===side).sort((a,b)=>a.levels[2]-b.levels[2])
+   while(rest.length){
+    const point=rest[0].levels[2],members=rest.filter(r=>r.levels[1]<=point)
+    rest=rest.filter(r=>r.levels[1]>point)
+    const lo=Math.max(...members.map(r=>r.levels[1])),hi=point
+    const count=members.filter(r=>data[r.tf]).length
+    const rows=members.map(r=>{
+     const d=data[r.tf],votes=d?.votes(s)||0
+     const [price,,,e,sl,t1,,,rr]=r.levels
+     const local=['M5','M15'].includes(r.tf)?short:['H1','H4'].includes(r.tf)?medium:d?.dir
+     const risk=rr>=1.5&&r.rank.quality&&s*(price-sl)>0&&s*(t1-price)>0
+     const score=d?5*votes+Math.min(20,10*(count-1))+(risk?20:0)+(local===s?15:0)+(r.rank.stage===4?15:r.rank.stage?5:0):0
+     const eligible=!!d&&risk&&local===s&&votes>=4&&s*d.trend>=0
+     const why=!d?'Chờ nến đóng mới':rr<1.5?'R/R dưới 1,5':!risk?'Vùng chưa đạt bộ lọc giá V29':local==null?'Chờ đủ dữ liệu nhóm':local!==s?'Chưa cùng hướng trong nhóm':!eligible?'Chờ động lượng cùng hướng':votes+'/6 tiêu chí cùng hướng'
+     return {...r,score,eligible,why}
+    }).sort(compare)
+    const frames=names.filter(tf=>members.some(r=>r.tf===tf)).join('+')
+    groups.push({lo,hi,frames,rows,best:rows[0]})
+   }
+  }
+  groups.sort((a,b)=>compare(a.best,b.best))
+  const candidates=groups.map(g=>g.best).filter(r=>r.eligible)
+  const leader=candidates[0],tie=leader&&candidates.some(r=>r.side!==leader.side&&r.score===leader.score&&(r.rank.stage===4)===(leader.rank.stage===4))
+  const top=tie?null:leader
+  const strength=side=>{const a=groups.flatMap(g=>g.rows).filter(r=>r.side===side&&data[r.tf]);return side+' '+(a.length?Math.max(...a.map(r=>r.score))+'/100':'—')}
+  const prices=r=>'Entry '+n(r.levels[3])+' · SL '+n(r.levels[4])+'\nTP1 '+n(r.levels[5])+' · TP2 '+n(r.levels[6])+' · TP3 '+n(r.levels[7])
+  const head=['V32 · '+coin+' · Mô phỏng', 'M5/M15 '+arrow(short)+' · H1/H4 '+arrow(medium),'D1 '+arrow(day)+' · '+context,strength('LONG')+'   |   '+strength('SHORT')]
   if(top){
-   const [,,,e,sl,t1,t2,t3]=top.levels
-   head.push((top.side==='LONG'?'🟢 ':'🔴 ')+top.tf+' '+top.side+' · '+(top.stage===4?'V29 đã xác nhận':top.stage?'Đã khóa · chờ xác nhận':'Tham khảo · chưa khóa'),
-    'Entry '+n(e)+' · SL '+n(sl),'TP1 '+n(t1)+' · TP2 '+n(t2)+' · TP3 '+n(t3))
-  }else head.push(!rows.length?'Chờ vùng giá LIVE của khung đã chọn':'Chưa có hướng đủ điều kiện ưu tiên')
-  const list=rows.map((r,i)=>(i+1)+'. '+r.tf+' '+r.side+' · '+r.score+'/100 · '+r.kind+'\n'+
-    'Entry '+n(r.levels[3])+' · R/R '+(r.levels[8]<1.5?'⚠ ':'')+n(r.levels[8])+' · '+(r.group.includes('+')?'Giao '+r.group:'Một khung')+
-    (!r.eligible?'\n'+r.reason:''))
-  return {head:head.join('\n'),list:list.join('\n\n'),rows,top}
+   head.push((top.side==='LONG'?'🟢 ':'🔴 ')+'Ưu tiên theo dõi '+top.tf+' '+top.side+' · '+top.score+'/100',
+    top.why+' · R/R '+n(top.levels[8]),'Mức giá theo '+top.tf+' · '+prices(top),
+    top.rank.stage===4?'V29 đã xác nhận':(top.rank.stage?'Đã khóa · ':'Tham khảo · ')+top.reason.replace(/^THAM KHẢO · /,''))
+  }else head.push(tie?'Hai hướng ngang điểm · chờ phân định':groups.length?'Chưa có hướng đạt bộ lọc theo dõi':'Chờ vùng giá LIVE của khung đã chọn')
+  if(top?.rank.stage!==4)head.push('Xác nhận V29 cần D1/H4 cùng hướng, H1 không ngược, phản ứng tại vùng, phá cấu trúc và dòng tiền xác nhận.')
+  const list=groups.map(({lo,hi,frames,rows,best},i)=>(i+1)+'. '+frames+' '+best.side+' · '+best.score+'/100\n'+(rows.length>1?'Vùng giao ':'Vùng ')+n(lo)+' – '+n(hi)+'\n'+rows.map(r=>r.tf+' · '+prices(r)+'\nR/R '+n(r.levels[8])+' · '+r.why).join('\n')).join('\n\n')
+  const audit=names.filter(tf=>['M5','M15','H1','H4','D1'].includes(tf)||plans.some(r=>r.tf===tf)).map(tf=>data[tf]?.desc||tf+' · Chờ dữ liệu').join('\n')
+  return {head:head.join('\n'),list:list+'\n\nNến đã đóng\n'+audit+'\n',groups,top,short,medium,day,context}
  }
  const panel31=document.createElement('section'),summary31=document.createElement('strong'),details31=document.createElement('details'),title31=document.createElement('summary'),list31=document.createElement('div'),help31=document.createElement('small')
+ panel31.id='ranking32'
  panel31.style.cssText='margin:10px 0;background:#0b1c2c;border-color:#397069;white-space:pre-line'
  summary31.style.color='#a2f1dc'
  title31.textContent='Xếp hạng và cách tính điểm'
- help31.textContent='Điểm theo quy tắc, không phải xác suất thắng. Mỗi hướng lấy điểm cao nhất. D1 và H4 cùng chiều với hướng chọn +25, H1 cùng chiều +10. Mỗi khung khác cùng hướng chứa Entry +10, tối đa 20. R/R ròng ≥ 1,5 +15, đạt bộ lọc vùng V29 +10. Khóa vùng +10 hoặc đã xác nhận +20. Ưu tiên vùng đủ điều kiện, sau đó xét xác nhận và điểm. Chỉ mô phỏng.'
+ help31.textContent='Điểm theo quy tắc, không phải xác suất thắng. Mỗi tiêu chí +5 gồm giá và dốc EMA20, biến động CVD 5 nến, Delta, Delta kèm RVOL ≥ 1, MACD histogram và RSI so với 50. Từ 4/6 xác định hướng khung. Cặp khung cần đồng thuận. Cộng 10 mỗi khung giao thêm có dữ liệu (tối đa 20), 20 cho vùng đạt bộ lọc và R/R ≥ 1,5, 15 nếu thuận nhóm, 5 khi khóa hoặc 15 khi xác nhận. Mỗi nhóm giữ mức giá gốc từng khung. Ưu tiên kịch bản qua lọc, đã xác nhận rồi xét điểm. D1 không chặn xếp hạng ngắn hạn. Điều kiện gửi V29 giữ nguyên.'
  details31.append(title31,list31,help31);panel31.append(summary31,details31)
  $('swing29').before(panel31)
  function update(){
@@ -340,7 +376,7 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
   $('legacy').hidden=active
   const targets=coins.filter(k=>k!==c)
   const counts=coins.map(k=>k+' '+frames.reduce((n,f)=>n+([0,1,1,2][picks[k+f]||0]),0)).join(' · ')
-  coverage.textContent='V31 · Số hướng đã chọn theo khung · '+counts
+  coverage.textContent='V32 · Số hướng đã chọn theo khung · '+counts
   copyAll.textContent='Thêm khung và hướng của '+c+' cho '+targets.join(' + ')
   copyAll.disabled=!targets.some(k=>frames.some(f=>picks[c+f]&~picks[k+f]))
   $('watchNote').textContent=(active?'Chọn riêng từng mã. Khi sao chép, giữ các hướng đã có.':'Chọn LONG hoặc SHORT cho '+c+' theo khung bên dưới.')+(warn?' · '+warn:'')
@@ -392,11 +428,11 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
     channels.push({coin,rank:plot?.rank,tf:label(f),side,key,current,reason,code,levels,invalid:swing.invalidated.has(key)})
    }
    document.getElementById('vietBot14')?.frames29?.(channels)
-   const ranked=rank31(c,channels)
+   const ranked=rank32(c,channels,result,now)
    if(summary31.textContent!==ranked.head)summary31.textContent=ranked.head
    if(list31.textContent!==ranked.list)list31.textContent=ranked.list
   }else{
-   summary31.textContent='V31 · '+c+' · Bật quét để xếp hạng'
+   summary31.textContent='V32 · '+c+' · Bật quét để xếp hạng'
    list31.textContent=''
   }
   for(const a of coins){

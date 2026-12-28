@@ -99,6 +99,8 @@ try{
    q('#coins').children[0].click()
    pick(3,1);pick(4,1);pick(4,2);pick(5,1);pick(5,2)
    q('#copyFrames29').click()
+   const summary32=q('#ranking32 strong').textContent
+   if(!summary32.includes('V32 · BTC')||!summary32.includes('M5/M15')||!summary32.includes('H1/H4')||!summary32.includes('D1'))throw Error('Missing V32 horizons')
    const toggle=q('#toggleFrames29'),panel=q('#watchRows')
    toggle.click()
    if(!panel.hidden||panel.getClientRects().length||toggle.getAttribute('aria-expanded')!=='false'||el('[data-stop]').disabled)throw Error('B14 hide frames')

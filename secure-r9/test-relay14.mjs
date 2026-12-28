@@ -196,20 +196,51 @@ try{
  tg.checked=false;await next30({levels:revised})
  assert.equal(jobs.length,12)
  const watchSource=readFileSync(new URL('./watch14.mjs',import.meta.url),'utf8')
- const rank31=new Function(watchSource.slice(watchSource.indexOf(' function rank31'),watchSource.indexOf(' const panel31='))+';return rank31')()
- const row31=(tf,e,side='LONG',main=1,rr=2)=>({coin:'BTC',tf,side,code:'watch',reason:'Mô phỏng',levels:[100,e-3,e+3,e,90,110,120,null,rr],rank:{ready:true,main,hour:1,stage:0,quality:true}})
- const rows31=[row31('M5',99),row31('H1',100),row31('H4',130,'SHORT'),row31('M15',100,'LONG',1,.64),{...row31('M1',99),coin:'ETH'}]
- const prior31=JSON.stringify(rows31),a31=rank31('BTC',rows31)
- assert.equal(a31.rows.length,4);assert.equal(a31.top.side,'LONG')
- assert.equal(a31.top.group,'M5+H1+M15')
- assert.equal(a31.top.score,80)
- assert.equal(JSON.stringify(rows31),prior31)
- assert.equal(rank31('BTC',[row31('M5',99,'LONG',1,.5)]).top,undefined)
- assert.equal(rank31('BTC',[row31('M5',99,'LONG',0)]).top,undefined)
- const bear=row31('H4',105,'SHORT',-1);bear.rank.hour=-1;bear.levels=[100,103,107,105,110,95,90,85,2]
- assert.equal(rank31('BTC',[bear]).top.side,'SHORT')
- assert.match(rank31('ETH',[]).head,/Chờ vùng/)
- console.log('PASS V31 isolated ranking, overlap, mirrored trend, low R/R, neutral and missing')
+ const rank32=new Function(watchSource.slice(watchSource.indexOf(' function rank32'),watchSource.indexOf(' const panel31='))+';return rank32')()
+ const now32=1800000000000,samples=new Map()
+ function bars32(f,s){
+  const dt=parseInt(f)*({m:60000,h:3600000,d:86400000}[f.at(-1)])
+  samples.set('BTC'+f,{R:Array.from({length:40},(_,i)=>({T:Math.floor(now32/dt)*dt-(39-i)*dt-1,c:100+s*(i+1),e20:100+s*i,v:100,cv:20*s,rv:1.4,r:50+15*s,hist:s}))})
+ }
+ for(const f of ['5m','15m','1h','4h','1d'])bars32(f,1)
+ const plan32=(tf,e,s=1,rr=2)=>({coin:'BTC',tf,side:s>0?'LONG':'SHORT',code:'watch',reason:'THAM KHẢO · Chờ',levels:[e+s,e-3,e+3,e,e-10*s,e+10*s,e+20*s,null,rr],rank:{stage:0,quality:true}})
+ const inputs=[plan32('M5',100),plan32('M15',105),plan32('H1',110),plan32('H4',110,-1),{...plan32('H1',100),coin:'ETH'}]
+ const photo32=[
+  ['M5',1,48230.36,48257.78,48244.07,.57],
+  ['M15',1,48225.04,48263.1,48244.07,.64],
+  ['H1',1,47874.09,47970.2,47922.14,2.81],
+  ['H4',1,47734.34,47961.6,47847.97,4.19],
+  ['H1',-1,48639.58,48772.44,48706.01,3.69],
+  ['H4',-1,48592.38,48819.64,48706.01,9.68]
+ ].map(([tf,s,lo,hi,e,rr])=>{const r=plan32(tf,e,s,rr);r.levels[1]=lo;r.levels[2]=hi;return r})
+ const matches32=rank32('BTC',photo32,samples,now32).groups.map(g=>[g.frames,g.best.side,g.lo,g.hi]).sort((a,b)=>a[2]-b[2])
+ assert.deepEqual(matches32,[['H1+H4','LONG',47874.09,47961.6],['M5+M15','LONG',48230.36,48257.78],['H1+H4','SHORT',48639.58,48772.44]])
+ console.log('PASS six BTC zones grouped into three intersections')
+ const snapshot=JSON.stringify(inputs)
+ const run32=(rows=inputs)=>rank32('BTC',rows,samples,now32)
+ const a32=run32()
+ assert.equal(a32.groups.length,3)
+ assert.deepEqual(a32.groups.map(g=>g.frames),['M5+M15','H1','H4'])
+ assert.deepEqual([a32.groups[0].lo,a32.groups[0].hi],[102,103])
+ assert.equal(a32.top.score,75)
+ assert.equal(run32(inputs.slice().reverse()).head,a32.head)
+ assert.equal(JSON.stringify(inputs),snapshot)
+ assert.ok(!run32([plan32('M5',100,1,.64)]).top)
+ bars32('1d',-1)
+ assert.match(run32().context,/đảo chiều/)
+ assert.equal(run32().top.side,'LONG')
+ bars32('1h',-1);bars32('4h',-1)
+ assert.match(run32().context,/Sóng hồi/)
+ assert.equal(run32([plan32('H1',120,-1),plan32('H4',120,-1)]).top.side,'SHORT')
+ samples.delete('BTC1d')
+ assert.equal(run32().top.side,'LONG')
+ samples.get('BTC5m').R.at(-1).T-=1
+ assert.equal(run32().short,null)
+ assert.ok(!run32([inputs[0],inputs[1]]).top)
+ assert.equal(run32().medium,-1)
+ assert.equal(run32([inputs[3]]).top.side,'SHORT')
+ assert.match(run32([]).head,/Chờ vùng/)
+ console.log('PASS V32 symmetric zone intersection, chain separation, CVD/volume/momentum, independent groups, pullback, reversal, stale data and R/R')
  const draw30=new Function(watchSource.slice(watchSource.indexOf(' function priceLabels30'),watchSource.indexOf(' window.paintWatch14='))+';return priceLabels30')()
  const labels=[]
  const ctx={setLineDash(){},measureText:t=>({width:t.length*6}),beginPath(){},moveTo(){},lineTo(){},stroke(){},fillRect(){},fillText:(t,x,y)=>labels.push([t,y])}
