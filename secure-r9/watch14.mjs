@@ -14,7 +14,7 @@ export function decide14(mask,m,x){
  if(!(risk>0&&x.c>risk*2))return wait('Kiểm tra ATR')
  return {s,hit,reason:'RSI và MACD cùng hướng',entry:x.c,sl:x.c-s*risk,tp:x.c+s*2*risk}
 }
-export function watch14({forecast,history19,finder,wy,review,judge,early,lab,geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
+export function watch14({waves:w21,forecast,history19,finder,wy,review,judge,early,lab,geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
  const store='viet14.watch11',picks={},quotes=new Map(),view=new Map(),rows=[],cards=new Map()
  let socket,retry,alive=0,overlay='',warn='',signature=''
  try{
@@ -137,10 +137,15 @@ export function watch14({forecast,history19,finder,wy,review,judge,early,lab,geo
   body18.style.cssText='color:#bed6ed;margin-bottom:4px'
   const head19=document.createElement('b'),body19=document.createElement('div')
   body19.style.color='#cbe1f5'
+  const body21=document.createElement('div')
+  body21.style.cssText='white-space:pre-line;color:#bce6f6'
+  card.append(body21)
+  button(card,'Vẽ V21 · '+label(f),()=>{select(f);open(f,21)})
   const body20=document.createElement('div')
   body20.style.whiteSpace='pre-line'
   card.append(body20)
   button(card,'Vẽ V20 · '+label(f),()=>{select(f);open(f,20)})
+  head19.style.display='block'
   card.append(head19,body19)
   button(card,'Vẽ V19 · '+label(f),()=>{select(f);open(f,19)})
   const more19=button(card,'Tải thêm',()=>history19.change(chosen()+f))
@@ -187,7 +192,7 @@ export function watch14({forecast,history19,finder,wy,review,judge,early,lab,geo
   head.textContent='Điểm và kết quả đối chứng'
   points.append(head,body);detail.append(panel,points)
   button(detail,'Vẽ V13 · '+label(f),()=>{select(f);open(f,13)})
-  cards.set(f,{body20,export19,head19,body19,more19,title18,body18,summary17,tilt,audit,charts,example,teach,note,info,card,title,desc,panel,body,waveBox})
+  cards.set(f,{body21,body20,export19,head19,body19,more19,title18,body18,summary17,tilt,audit,charts,example,teach,note,info,card,title,desc,panel,body,waveBox})
  }
  function update(){
   if(!retry)connect()
@@ -244,9 +249,19 @@ export function watch14({forecast,history19,finder,wy,review,judge,early,lab,geo
    }
    const selected=frames.filter(f=>picks[a+f]).map(f=>({f,v:view.get(a+f)}))
    for(const {f,v} of selected)if(v)v.future=forecast.get(a+f,v)
+   for(const {f,v} of selected)if(v){
+    v.q21=w21.get(a+f,v)
+    v.single21=w21.check(a+f,f,v)
+   }
+   for(const f of frames)if(!view.has(a+f))w21.check(a+f,f,null)
+   const joint21=w21.group(a,selected)
+   for(const {v} of selected)if(v)v.joint21=joint21
    const group=forecast.combine(a,selected)
    for(const {v} of selected)if(v)v.group=group
    if(a===c){
+    $('total21').textContent='V21 · '+a+' · '+(!on?'DỪNG':!keys.length?'Chọn khung':'Tổng hợp theo '+label(joint21.f)+'\n'+w21.describe(view.get(a+joint21.f)?.q21,joint21))
+    $('plot21').disabled=!joint21.f||joint21.missing
+    $('plot21').onclick=()=>{select(joint21.f);open(joint21.f,121)}
     $('total20').textContent=!on?'V20 · DỪNG':!keys.length?'V20 · Chọn khung':group.text
     $('plot20').disabled=!group.f
     $('plot20').onclick=()=>{select(group.f);open(group.f,20)}
@@ -291,6 +306,7 @@ export function watch14({forecast,history19,finder,wy,review,judge,early,lab,geo
     sketch(charts[0],q);sketch(charts[1],match?.example)
     example.textContent=match?'Mẫu tương tự · '+dir(match.label)+' · '+new Date(match.example.at).toLocaleString('vi-VN'):''
    }
+   cards.get(f).body21.textContent=v?label(f)+' · V21 riêng · '+w21.describe(v.q21,v.single21,true):''
    cards.get(f).body20.textContent=v?label(f)+' · '+forecast.describe(v.future):''
    const {head19,body19,more19}=cards.get(f),job=history19.jobs.get(key),s19=history19.active(v?.mem,mask)
    head19.className=s19>0?'up':s19<0?'down':'zero'
@@ -360,7 +376,8 @@ export function watch14({forecast,history19,finder,wy,review,judge,early,lab,geo
  }
  window.paintWatch14=(g,p,y)=>{
   const key=p.active43?.slice(0,-4)+p.tf.value,item=view.get(key)
-  if(!item||key!==overlay||!running()||Date.now()-item.x.event>6000||Date.now()>item.d.k.T)return
+  const local21=(mode===21||mode===121)&&key!==overlay&&overlay.startsWith(p.active43?.slice(0,-4))
+  if(!item||key!==overlay&&!local21||!running()||Date.now()-item.x.event>6000||Date.now()>item.d.k.T)return
   const {x,out}=item,{a,dx,top,bottom,right}=p.geom42
   const step=item.d.k.T+1-x.t,px=t=>12+((t-Number(a[0][0]))/step+.5)*dx
   if(!a.some(r=>+r[0]===x.t))return
@@ -368,6 +385,7 @@ export function watch14({forecast,history19,finder,wy,review,judge,early,lab,geo
   try{
    g.beginPath();g.rect(12,top,right-12,bottom-top);g.clip()
    g.strokeStyle=out.s>0?'#56f6cd':out.s<0?'#ff8198':'#ffd375';g.lineWidth=2;g.setLineDash([])
+   if(mode===21||mode===121){w21.draw(g,item,label(p.tf.value),mode===121&&!local21&&item.joint21.f===p.tf.value?item.joint21:item.single21,px,y,top,bottom,right,mode===121&&!local21&&item.joint21.f===p.tf.value);return}
    if(mode===20){forecast.draw(g,item,px,y,top,bottom,right);return}
    if(mode===19){history19.draw(g,item.mem,item.mask,px,y,top,bottom,right,$('touch19').checked);return}
    if(mode===18){finder.draw(g,item.pivot,px,y,top,right,x);return}

@@ -1,3 +1,4 @@
+import {wave21} from './wave21.mjs'
 import {forecast20} from './forecast20.mjs'
 import {memory19} from './memory19.mjs'
 import {pivot18} from './pivot18.mjs'
@@ -100,7 +101,7 @@ function model(a){
  }
  return {frames,coins,dir,model,study,hasSuccessor}
 }
-function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geometry,parallel,wave,consensus,replay,structure,pivot,memory,forecastFactory){
+function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geometry,parallel,wave,consensus,replay,structure,pivot,memory,forecastFactory,waves){
  const {frames,coins,dir,model,study,hasSuccessor}=make(), host=document.createElement('div')
  host.id='vietBot14Radar81'
  host.style.cssText='grid-column:1/-1;width:100%;min-width:0'
@@ -127,6 +128,13 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
  <nav><button id="csv" disabled>CSV V8.1</button><button id="logcsv">CSV V10</button></nav>
  <p id="msg" role="status">Chưa bật quét</p>
  <nav id="coins"></nav><strong>Hướng theo dõi · LIVE</strong>
+ <div id="total21" style="white-space:pre-line;color:#ffdb8e;font-weight:bold"></div>
+ <button id="plot21">Vẽ V21 tổng hợp</button>
+ <details><summary>V21 · Đọc kết quả mô phỏng</summary>
+ H1 ưu tiên dự báo 10 nến. Khi tắt H1, dùng khung được ghi trên tiêu đề. H4 lọc cấu trúc, M15 lọc hướng, M5 hoặc khung nhỏ hơn xác nhận phản ứng nếu bật. M1/M3 kiểm tra dòng tiền. Nút từng khung xem độc lập. Đường đứt mô tả giả định, nhánh cam tới mức hủy. Mục tiêu là mức trung bình của nhóm tăng hoặc giảm chiếm nhiều mẫu nhất, khác với TP. Kịch bản cập nhật khi nến chính đóng hoặc lịch sử thay đổi. Chỉ theo dõi chạm khi mở tab.
+ <br>Học 75% đầu, kiểm tra 25% cuối mỗi 10 nến theo từng khung. Phân lớp ±0,35 ATR. So hai cụm 10 nến, động lượng 3 nến, CVD 5 nến, phá biên và dấu hiệu hấp thụ. Nếu thiếu 30 mẫu thì giảm số đặc trưng. Chênh lệch dưới 10 điểm phần trăm giữa hai nhóm đầu sẽ chặn xác nhận.
+ <br>So 3 mức hồi và 2 khoảng SL theo ATR. Mô phỏng riêng từng khung giả định khớp trong 5 nến, ưu tiên SL, bỏ TP cùng nến khớp, thoát tại TP2 hoặc hết 10 nến. TP1 tham khảo. Phí 0,06% mỗi chiều, chưa tính trượt giá và funding. Kết quả này chưa bao gồm xác nhận LIVE hay bộ lọc đa khung. Xác nhận cần 30 lệnh kiểm tra, 10 cùng nhóm, R ròng dương cả hai và R/R từ 1,5. Không đặt lệnh.
+ </details>
  <div id="total20" style="font-weight:bold;white-space:pre-line;color:#ffdb8e"></div>
  <button id="plot20">Vẽ V20</button>
  <details><summary>V20 · Dự báo và cách kiểm tra</summary>
@@ -174,7 +182,7 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
   watcher.show(coin+f,mode)
   if(!window.r148IndependentViewer?.open(coin+'USDT',f))$('info').textContent='V190 chưa sẵn sàng. Thử lại sau.'
  }
- const watcher=watch({forecast:forecastFactory(),history19:memory(),finder:pivot(),wy:structure(),review:replay(),judge:consensus(),early:wave(),lab:parallel(),geo:geometry(bank),frames,coins,$,result,label,dir,decide,chosen:()=>coin,running:()=>!!run,select:f=>{tf=f;render()},open:openChart,
+ const watcher=watch({waves:waves(),forecast:forecastFactory(),history19:memory(),finder:pivot(),wy:structure(),review:replay(),judge:consensus(),early:wave(),lab:parallel(),geo:geometry(bank),frames,coins,$,result,label,dir,decide,chosen:()=>coin,running:()=>!!run,select:f=>{tf=f;render()},open:openChart,
   read:(R,d,now,f)=>selectLive(R,d,now,study,refs,match,bank,f)})
  const controller=panel(master,coins,result,$,()=>!!run,(c,R,now)=>selectLive(R,ticks.get(c),now,study,refs,match,bank),watcher.enabled)
  setInterval(()=>{if(run){watcher.update();controller.update(coin)}},1200)
@@ -280,7 +288,7 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
  render()
 }
 export function installRadar81(html){
- const script='('+radar81.toString()+')('+engine81.toString()+','+match9.toString()+','+JSON.stringify(bank9)+','+master14.toString()+','+panel14.toString()+','+select14.toString()+','+JSON.stringify(refs14)+','+watch14.toString()+','+decide14.toString()+','+geometry14.toString()+','+parallel14.toString()+','+wave14.toString()+','+consensus14.toString()+','+replay16.toString()+','+structure17.toString()+','+pivot18.toString()+','+memory19.toString()+','+forecast20.toString()+');'
+ const script='('+radar81.toString()+')('+engine81.toString()+','+match9.toString()+','+JSON.stringify(bank9)+','+master14.toString()+','+panel14.toString()+','+select14.toString()+','+JSON.stringify(refs14)+','+watch14.toString()+','+decide14.toString()+','+geometry14.toString()+','+parallel14.toString()+','+wave14.toString()+','+consensus14.toString()+','+replay16.toString()+','+structure17.toString()+','+pivot18.toString()+','+memory19.toString()+','+forecast20.toString()+','+wave21.toString()+');'
  new Function(script)
  const start=html.indexOf('function createR148Viewer('),marker='p.geom42={a,dx,top,bottom,lo,hi,right};'
  const at=html.indexOf(marker,start)

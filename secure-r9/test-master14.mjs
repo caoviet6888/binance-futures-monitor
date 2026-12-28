@@ -393,3 +393,29 @@ import {forecast20} from './forecast20.mjs'
  }
  console.log('PASS V20 frozen forecasts, mirrored reactions, wait, cancellation, masks, missing live and stop priority')
 }
+
+import {wave21} from './wave21.mjs'
+{
+ const engine=wave21()
+ for(const s of [1,-1]){
+  const r=Array.from({length:800},(_,i)=>({T:i,c:1000+s*i,o:1000+s*(i-.5),l:999+s*i,h:1001+s*i,cv:s,v:10}))
+  const a=engine.train(r),b=engine.train(r.map((x,i)=>i>=600?{...x,c:1000+s*(1200-i),l:999+s*(1200-i),h:1001+s*(1200-i)}:x))
+  assert.equal(a.m.s,s);assert.equal(a.z.trend,s);assert.equal(a.stats.correct,a.stats.n)
+  assert.equal(b.stats.correct,0)
+  assert.equal(engine.replay([{}, {o:100,l:93,h:107}],0,{s,e:100,sl:100-s,t2:100+2*s,risk:1.12,rr:1.6}).net<0,true)
+  const v={x:{event:1,t:0,c:100},mask:3,d:{k:{T:100,h:100,l:100}},m:{R:[{T:0}]},q21:{z:{atr:1,trend:s},t:0,m:{s,trainNet:1},stats:{trades:50,net:1},local:{n:15,net:1},plan:{s,e:100,t1:100+s,sl:100-s,t2:100+2*s,rr:1.6}}}
+  const selected=[{f:'1h',v}]
+  assert.equal(engine.group('A',selected).ready,false)
+  v.x.event++;v.x.c+=s*.02
+  assert.equal(engine.group('A',selected).ready,true)
+  const lower={...v,q21:{...v.q21,m:{s:-s}},d:{k:{T:30}}}
+  assert.match(engine.group('A',[...selected,{f:'15m',v:lower}]).status,/M15/)
+  assert.equal(engine.group('A',[...selected,{f:'5m'}]).missing,true)
+  v.mask=s>0?2:1;assert.match(engine.group('A',selected).status,/tắt/)
+  v.d.k.l=90;v.d.k.h=110;assert.equal(engine.group('A',selected).cancel,true)
+  const canvas={fillText(t){this.t??=t},fillRect(){}}
+  engine.draw(canvas,v,'M5',{cancel:true,status:'HỦY'},()=>1,x=>x,0,100,300,false)
+  assert.match(canvas.t,/M5 riêng/)
+ }
+ console.log('PASS V21 both sides, chronological holdout, stop priority, local chart, live gates, veto and invalidation')
+}
