@@ -14,7 +14,7 @@ for(const [sym,body] of [['BTCUSDT',long],['ETHUSDT',short],['XAUUSDT',long.repl
 }
 assert(h.includes('V4.9.11 TELEGRAM FULL FIX'));
 assert(h.includes("now-(st.validAtR124||0)<=20000"));
-assert(h.includes("st.validAtR3&&now-st.validAtR3<=20000"));
+assert(h.includes("until:Math.min(x.t+ms(tf)-1,now+20000)") && h.includes("if(Date.now()>v.until){pending.delete(key)"));
 assert(h.includes("tgSelected07(st,a.kind==='sos'?'sos':'trade')"));
 assert(h.includes("lifeBlocked:lifeBlocked4911"));
 assert(h.includes("auxStat4911(item.type,ack.duplicate?'dup':'sent')"));

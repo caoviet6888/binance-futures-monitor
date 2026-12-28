@@ -31,6 +31,7 @@ function run01(){
  const wsFrames=()=>cfg.frames;
  function resetMarket(){for(const st of slots){st.cache.clear();st.latest.clear();st.nextAt=0}}
  function state(){return {running,phase,note,total:all.length,active:slots.filter(s=>[...s.values.values()].some(x=>Date.now()-x.at<=15000)).length,allocated:slots.length,covered:done.size,capacity:maxActive}}
+ let lastMainResultPaintR110=0;
  function paint(){
   const p=panel();if(!p)return;
   const get=x=>p.querySelector('['+x+']'),write=(x,s)=>{const el=get(x);if(el&&el.textContent!==s)el.textContent=s};
@@ -40,6 +41,8 @@ function run01(){
   const status=get('data-tg').checked?window.bot07Relay18?.status?.()||'Chờ Relay':'TẮT';
   write('data-tgstate','Telegram · '+status);write('data-r48-main-status',status);
   write('data-tgstats','Chờ gửi '+pending.size+' · '+tgLastR3);
+  if(window.vrUiScrollingR110?.()||Date.now()-lastMainResultPaintR110<1500)return;
+  lastMainResultPaintR110=Date.now();
   const lines=slots.map(st=>st.sym+' · '+(st.error||[...st.values].map(([tf,x])=>tf+' '+(Date.now()-x.at>15000?'chờ giá':x.side===1?'↑':x.side===-1?'↓':'↔')).join(' · ')||'Đang tải'));
   get('data-results').style.whiteSpace='pre-wrap';
   write('data-results',history.join('\n')+'\n'+lines.join('\n'));
@@ -74,7 +77,7 @@ function run01(){
   const label=tf.slice(-1).toUpperCase()+tf.slice(0,-1);
   const text=(x.hit>0?'🟢 BOT 01 · LONG':'🔴 BOT 01 · SHORT')+' · '+st.sym+' · '+label+'\nEMA9 & EMA20 '+(x.hit>0?'↑':'↓')+' EMA50 · Giá LIVE '+x.price;
   history.unshift(new Date(now).toLocaleTimeString()+' · '+text);history.length=Math.min(history.length,20);
-  if(enabled()){pending.set(key,{sym:st.sym,text,until:Math.min(x.t+ms(tf)-1,now+30000)});void drain()}
+  if(enabled()){pending.set(key,{sym:st.sym,text,until:Math.min(x.t+ms(tf)-1,now+20000)});void drain()}
   return true;
  }
  function refill(){
