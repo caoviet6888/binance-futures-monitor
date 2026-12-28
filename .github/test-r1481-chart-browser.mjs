@@ -99,9 +99,14 @@ try{
    q('#coins').children[0].click()
    pick(3,1);pick(4,1);pick(4,2);pick(5,1);pick(5,2)
    q('#copyFrames29').click()
+   const toggle=q('#toggleFrames29'),panel=q('#watchRows')
+   toggle.click()
+   if(!panel.hidden||panel.getClientRects().length||toggle.getAttribute('aria-expanded')!=='false'||el('[data-stop]').disabled)throw Error('B14 hide frames')
    if(!q('#coverage29').textContent.includes('BTC 5 · ETH 6 · XAU 5'))throw Error('Selection copy '+q('#coverage29').textContent)
    key.value='a'.repeat(64);key.dispatchEvent(new Event('input'));tg.click();v29.click()
    await el('[data-report14]').onclick()
+   toggle.click()
+   if(panel.hidden||!panel.getClientRects().length||panel.children[3].children[1].getAttribute('aria-pressed')!=='true')throw Error('B14 restore selections')
    if(records.length!==16)throw Error('Report count '+records.length)
    for(const coin of ['BTC','ETH','XAU'])for(const [tf,side] of [['M15','LONG'],['H1','LONG'],['H1','SHORT'],['H4','LONG'],['H4','SHORT']]){
     if(!records.some(r=>r[0]===coin&&r[1]===tf&&r[2]===side))throw Error('Missing '+coin+tf+side)
@@ -110,7 +115,7 @@ try{
    tg.checked=v29.checked=false;key.value='';key.dispatchEvent(new Event('input'));window.fetch=saved
   }
  })
- console.log('PASS BOT14 BTC ETH XAU 16 selections across two mock Telegram batches')
+ console.log('PASS BOT14 collapse, restore, BTC ETH XAU 16 selections across two mock Telegram batches')
  await page.evaluate(()=>{document.querySelector('#vietBot14 [data-stop]').click();document.querySelector('#vietBot14').open=false})
  assert.equal(await page.locator('#vietBot14 [data-v3]').count(),2)
  assert.equal(await page.locator('#vietBot14 [data-control]').count(),1)

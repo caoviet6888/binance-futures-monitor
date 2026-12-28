@@ -111,6 +111,21 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
  })
  copyAll.id='copyFrames29'
  coverage.id='coverage29'
+ const panel29=$('watchRows'),foldKey='viet14.frames29.hidden'
+ const toggleFrames=button(copyBox,'',()=>{
+  foldFrames(!panel29.hidden)
+  try{localStorage.setItem(foldKey,panel29.hidden?'1':'0')}catch{}
+ })
+ toggleFrames.id='toggleFrames29'
+ toggleFrames.setAttribute('aria-controls','watchRows')
+ $('watchNote').after(toggleFrames,panel29)
+ function foldFrames(hidden){
+  panel29.hidden=hidden
+  toggleFrames.textContent=(hidden?'▸ Hiện':'▾ Ẩn')+' khung LONG / SHORT'
+  toggleFrames.setAttribute('aria-expanded',String(!hidden))
+ }
+ foldFrames(false)
+ try{foldFrames(localStorage.getItem(foldKey)==='1')}catch{}
  function sketch(canvas,q){
   canvas.hidden=!q
   if(!q)return
