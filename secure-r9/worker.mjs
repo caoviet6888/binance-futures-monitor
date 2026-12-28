@@ -233,6 +233,16 @@ function identity14(data){
     /^test14:[0-9]{8,12}$/.test(data.id)&&data.text==='BOT 14 · Kiểm tra Telegram riêng')return {key:data.id,kind:'plan'}
  return null
 }
+const marker14=side=>side==='LONG'?'🟢 ':'🔴 '
+function telegramText14(data){
+ if(!data.id?.startsWith('trend14v29:'))return data.text
+ const [,coin,f,side]=data.id.split(':')
+ const lines=data.text.split('\n')
+ const heading=marker14(side)+coin+' '+f.at(-1).toUpperCase()+f.slice(0,-1)+' '+side+' · BOT 14 V29 · MÔ PHỎNG'
+ const rest=lines.slice(1),prices=line=>/^(Entry |TP1 )/.test(line)
+ const event=rest.length&&!prices(rest[0])?[rest.shift()]:[]
+ return [heading,...event,...rest.filter(prices),...rest.filter(line=>!prices(line))].join('\n')
+}
 async function private14(env,data){
  // Match the private 07/09 routes. Never follow redirects with the bot token.
  const checking=data===null,ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12000)
@@ -241,7 +251,7 @@ async function private14(env,data){
   const chat_id=setting14(env,'BOT14_TELEGRAM_CHAT_ID')
   for(const method of checking?['getMe','getChat']:['sendMessage']){
    step=method
-   const body=method==='getMe'?{}:method==='getChat'?{chat_id}:{chat_id,text:data.text}
+   const body=method==='getMe'?{}:method==='getChat'?{chat_id}:{chat_id,text:telegramText14(data)}
    const r=await fetch('https://api.telegram.org/bot'+setting14(env,'BOT14_TELEGRAM_TOKEN')+'/'+method,{
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'manual',signal:ctl.signal})
    if(r.status>=300&&r.status<400)return json({ok:false,error:'B14 · Telegram chuyển hướng HTTP '+r.status+' · đã chặn'},502)
@@ -306,17 +316,18 @@ async function relay14(req,env,url){
    const [coin,tf,side,state]=row,key=coin+' '+tf+' '+side
    if(!/^(BTC|ETH|XAU) (M1|M3|M5|M15|H1|H4|H6|H8|H12|D1) (LONG|SHORT)$/.test(key)||seen.has(key)||!Object.hasOwn(labels,state))return json({ok:false,error:'Khung V29 không hợp lệ'},400)
    seen.add(key)
-   if(row.length===4){lines.push(key+' · '+labels[state]);continue}
+   if(row.length===4){lines.push(marker14(side)+key+' · '+labels[state]);continue}
    const [, , , ,reason,levels]=row
    if(typeof reason!=='string'||reason.length>180)return json({ok:false,error:'Sai trạng thái V29'},400)
    const allowed=['Chờ dữ liệu LIVE','Chờ hồi','R/R dưới 1,5','D1/H4 chưa cùng hướng','H1 còn ngược hướng','Chờ đồng bộ D1 → M1','Mẫu hình xung đột','Chờ mẫu cùng hướng','Sóng chưa rõ','Chưa đạt mục tiêu hoặc R/R','Thiếu mẫu lịch sử hoặc phản ứng','Chờ phá cấu trúc','Chờ M15/M5 và Δ M3/M1','Chờ về vùng','Chờ vùng hồi hợp lệ','Phá gốc sóng','Chỉ có Biên 20','Đã qua TP1 sau chạm','Dự kiến','Tiếp cận','Chạm vùng','chờ xác nhận','chờ giá hồi','XÁC NHẬN','chạm Entry','chờ Entry','Đã chạm Entry','Chạm TP1','Chạm TP2','Chạm TP3','Chạm SL','HỦY','DỪNG','Hết hạn theo dõi']
    const info=reason.split(' · ').filter(x=>allowed.includes(x)).slice(0,3)
-   let text=key+' · '+labels[state]+(info.length?'\n'+info.join(' · '):'')
+   let text=marker14(side)+key+' · '+labels[state]
    if(levels!==null){
     if(!Array.isArray(levels)||levels.length!==9||!levels.every((x,i)=>i===7&&x===null||Number.isFinite(x)&&Math.abs(x)<1e10))return json({ok:false,error:'Sai mức giá V29'},400)
     const [price,low,high,entry,sl,t1,t2,t3,rr]=levels.map(x=>x===null?'chờ cản':+x.toFixed(2))
-    text+='\nLIVE '+price+' · Vùng '+low+' – '+high+'\nEntry '+(state==='active'?'':'dự kiến ')+entry+' · SL '+sl+'\nTP1 '+t1+' · TP2 '+t2+' · TP3 '+t3+'\nR/R ròng TP2 '+levels[8].toFixed(2)
+    text+='\nEntry '+(state==='active'?'':'dự kiến ')+entry+' · SL '+sl+'\nTP1 '+t1+' · TP2 '+t2+' · TP3 '+t3+'\nLIVE '+price+' · Vùng '+low+' – '+high+'\nR/R ròng TP2 '+levels[8].toFixed(2)
    }
+   if(info.length)text+='\n'+info.join(' · ')
    lines.push(text)
   }
   const detailed=rows.some(r=>r.length===6)

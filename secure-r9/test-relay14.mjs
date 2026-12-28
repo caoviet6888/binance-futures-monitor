@@ -60,6 +60,15 @@ try{
  assert.equal((await post(alert,sos)).status,200)
  assert.equal((await (await post(alert,sos)).json()).duplicate,true)
  assert.equal(calls.length,5)
+ assert.ok(calls[0].text.startsWith('🟢 BTC H1 LONG'))
+ assert.match(calls.at(-1).text,/^🟢 BTC H1 LONG .*\n🚨 SOS/)
+ const short={id:'trend14v29:XAU:15m:SHORT:1790000000000:4',text:'BOT 14 V29 · XAUUSDT · M15 SHORT · MÔ PHỎNG\nXÁC NHẬN · LIVE 3660\nVùng 3659 – 3661\nEntry 3660 · SL 3670\nTP1 3650'}
+ assert.equal((await post(alert,short)).status,200)
+ assert.match(calls.at(-1).text,/^🔴 XAU M15 SHORT .*\nXÁC NHẬN .*\nEntry 3660 · SL 3670\nTP1 3650/)
+ const example=['XAU','M15','LONG','active','XÁC NHẬN',[3660,3659,3661,3660,3650,3670,3680,null,2]]
+ assert.equal((await post('/relay14/frames',{records:[example]})).status,200)
+ assert.match(calls.at(-1).text,/🟢 XAU M15 LONG · Đã khóa\nEntry 3660 · SL 3650\nTP1 3670/)
+ console.log('PASS V29 LONG/SHORT markers, XAU M15 prices, SOS')
  // A failed test must not lock a later manual test as an unknown Entry.
  const test='/relay14/test',token=env.BOT14_TELEGRAM_TOKEN
  Object.assign(env,{BOT14_TELEGRAM_TOKEN:' '+token+' ',BOT14_RELAY_KEY:' '+key+' ',BOT14_TELEGRAM_CHAT_ID:' -12345 '})
@@ -134,7 +143,7 @@ try{
  assert.equal(jobs.length,7)
  const reports=requests.slice(-6).map(x=>JSON.parse(x.init.body).text)
  assert.equal(reports.join(' ').match(/(?:BTC|ETH|XAU) [MHD]\d+ (?:LONG|SHORT)/g).length,60)
- for(const fragment of ['BTC M15 LONG · Tham khảo','D1/H4 chưa cùng hướng','LIVE 48139.8','Vùng 48077.13 – 48145.18','Entry dự kiến 48111.16 · SL 47997.75','TP1 48417.1 · TP2 48486.8 · TP3 48723','R/R ròng TP2 1.86'])assert.ok(reports[0].includes(fragment),fragment)
+ for(const fragment of ['🟢 BTC M15 LONG · Tham khảo','🔴 BTC M15 SHORT','D1/H4 chưa cùng hướng','LIVE 48139.8','Vùng 48077.13 – 48145.18','Entry dự kiến 48111.16 · SL 47997.75','TP1 48417.1 · TP2 48486.8 · TP3 48723','R/R ròng TP2 1.86'])assert.ok(reports[0].includes(fragment),fragment)
  assert.match(el('[data-reportlog14]').textContent,/Telegram đã nhận chi tiết · 60/)
  Object.assign(selected[1],{code:'watch',levels:values,reason:'THAM KHẢO · Chờ hồi'})
  root.frames29(selected);await flush();root.frames29(selected)
