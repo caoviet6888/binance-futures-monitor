@@ -1,3 +1,4 @@
+import {flow27} from './flow27.mjs'
 import {wave26} from './wave26.mjs'
 import {quality25} from './quality25.mjs'
 import {turn23} from './turn23.mjs'
@@ -105,7 +106,7 @@ function model(a){
  }
  return {frames,coins,dir,model,study,hasSuccessor}
 }
-function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geometry,parallel,wave,consensus,replay,structure,pivot,memory,forecastFactory,waves,sequence,turn,entries,scenarioFactory){
+function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geometry,parallel,wave,consensus,replay,structure,pivot,memory,forecastFactory,waves,sequence,turn,entries,scenarioFactory,flowFactory){
  const {frames,coins,dir,model,study,hasSuccessor}=make(), host=document.createElement('div')
  host.id='vietBot14Radar81'
  host.style.cssText='grid-column:1/-1;width:100%;min-width:0'
@@ -130,7 +131,13 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
  #entries24>div{white-space:pre-line;background:#081625;margin:9px 0;padding:10px;border-radius:9px;border-left:3px solid #70dfc8}
  #entries24>div[data-side="2"]{border-color:#ff96a9}
  #entries24 small{display:block;color:#bed1e5;margin:6px 0}
- #entries24 button{margin-top:6px}
+ #entries24 button{margin:5px 0;font-size:13px}
+ #entries24>div,#entries24>div *{font-size:13px!important;line-height:1.45!important;overflow-wrap:anywhere}
+ #entries24>div{padding:8px;margin:6px 0;font-variant-numeric:tabular-nums}
+ #entries24>div>b{font-size:14px!important}
+ #entries24 summary{padding:5px 0;cursor:pointer}
+ #entries24 details{white-space:normal}
+ #entries24 details>div{white-space:pre-line}
  #archive24{margin-top:12px}
  #total23{color:#92f0d9;font-weight:700;margin:8px 0;white-space:pre-line}
  section.compact22 .old14{display:none!important}
@@ -146,6 +153,11 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
  <nav id="coins"></nav><strong>Hướng theo dõi · LIVE</strong>
  <p id="watchNote"></p>
  <div id="overlap25" style="white-space:pre-line;color:#ffdb93"></div><div id="entries24"></div>
+ <details><summary>V27 · Điều kiện xác nhận</summary>
+ <p>Ba vùng lấy từ V26, giữ tối đa 6 nến khung chính. Đường vàng là vùng ưu tiên, xám là vùng đã vượt lúc lập. Giá xuyên gốc sóng sẽ hủy. Vùng ưu tiên xét xác nhận, phản ứng, chạm rồi đến điểm lịch sử V26. Cần 30 mẫu hoặc có phản ứng. ★ chỉ để theo dõi.</p>
+ <p>Δ là chênh lệch mua và bán chủ động trên tổng khối lượng nến phụ đã đóng. Nghi hấp thụ khi RVOL từ 1,2 lần trung bình 20 nến, Δ ngược hướng và giá đóng hồi trên 60% biên nến. Quét rồi lấy lại cực trị 8 nến hoặc cùng lúc phân kỳ CVD và MACD so với cực trị ấy cũng được tính là phản ứng.</p>
+ <p>Sau phản ứng, chờ nến phụ tiếp theo hoặc muộn hơn đóng vượt biên 3 nến trước với thân nến và Δ thuận hướng. M1 tự xác nhận. Kiểm định từng vùng dùng nến cùng khung thay cho khung phụ, lấy mẫu cách 6 nến, dừng khi đóng qua gốc. Bật tính từ tâm vùng đến giá đóng sau khi chạm. Các sự kiện có thể trùng nhau và không phải tỷ lệ thắng.</p>
+ </details>
  <details><summary>V26 · Giá LIVE và ba vùng hồi</summary>
  <p>Giá USDT mới nhất của mã được dùng chung cho các khung. Mỗi khung tính lại vùng khi nến đóng. Mũi tên chỉ khoảng cách từ giá tới tâm vùng. Quá 6 giây không có giá mới sẽ dừng hiển thị LIVE.</p>
  <p>Ba mức hồi 38,2%, 61,8%, 78,6% của nhịp từ cực trị đến đỉnh hoặc đáy tiếp theo. Nếu thiếu cực trị xác nhận, dùng biên 40 nến đến giá đóng. Nửa độ rộng vùng tối đa 0,15 ATR và 6% nhịp.</p>
@@ -247,7 +259,8 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
   watcher.show(coin+f,mode)
   if(!window.r148IndependentViewer?.open(coin+'USDT',f))$('info').textContent='V190 chưa sẵn sàng. Thử lại sau.'
  }
- const watcher=watch({scenario:scenarioFactory(),ticks,entry:entries(),turn:turn(),seq:sequence(),waves:waves(),forecast:forecastFactory(),history19:memory(),finder:pivot(),wy:structure(),review:replay(),judge:consensus(),early:wave(),lab:parallel(),geo:geometry(bank),frames,coins,$,result,label,dir,decide,chosen:()=>coin,running:()=>!!run,select:f=>{tf=f;render()},open:openChart,
+ const scenario26=scenarioFactory()
+ const watcher=watch({scenario:scenario26,flow27:flowFactory(scenario26),ticks,entry:entries(),turn:turn(),seq:sequence(),waves:waves(),forecast:forecastFactory(),history19:memory(),finder:pivot(),wy:structure(),review:replay(),judge:consensus(),early:wave(),lab:parallel(),geo:geometry(bank),frames,coins,$,result,label,dir,decide,chosen:()=>coin,running:()=>!!run,select:f=>{tf=f;render()},open:openChart,
   read:(R,d,now,f)=>selectLive(R,d,now,study,refs,match,bank,f)})
  const controller=panel(master,coins,result,$,()=>!!run,(c,R,now)=>selectLive(R,ticks.get(c),now,study,refs,match,bank),watcher.enabled)
  setInterval(()=>{if(run){watcher.update();controller.update(coin)}},1200)
@@ -355,7 +368,7 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
  render()
 }
 export function installRadar81(html){
- const script='('+radar81.toString()+')('+engine81.toString()+','+match9.toString()+','+JSON.stringify(bank9)+','+master14.toString()+','+panel14.toString()+','+select14.toString()+','+JSON.stringify(refs14)+','+watch14.toString()+','+decide14.toString()+','+geometry14.toString()+','+parallel14.toString()+','+wave14.toString()+','+consensus14.toString()+','+replay16.toString()+','+structure17.toString()+','+pivot18.toString()+','+memory19.toString()+','+forecast20.toString()+','+wave21.toString()+','+sequence22.toString()+','+turn23.toString()+','+quality25.toString()+','+wave26.toString()+');'
+ const script='('+radar81.toString()+')('+engine81.toString()+','+match9.toString()+','+JSON.stringify(bank9)+','+master14.toString()+','+panel14.toString()+','+select14.toString()+','+JSON.stringify(refs14)+','+watch14.toString()+','+decide14.toString()+','+geometry14.toString()+','+parallel14.toString()+','+wave14.toString()+','+consensus14.toString()+','+replay16.toString()+','+structure17.toString()+','+pivot18.toString()+','+memory19.toString()+','+forecast20.toString()+','+wave21.toString()+','+sequence22.toString()+','+turn23.toString()+','+quality25.toString()+','+wave26.toString()+','+flow27.toString()+');'
  new Function(script)
  const start=html.indexOf('function createR148Viewer('),marker='p.geom42={a,dx,top,bottom,lo,hi,right};'
  const at=html.indexOf(marker,start)

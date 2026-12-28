@@ -14,7 +14,7 @@ export function decide14(mask,m,x){
  if(!(risk>0&&x.c>risk*2))return wait('Kiểm tra ATR')
  return {s,hit,reason:'RSI và MACD cùng hướng',entry:x.c,sl:x.c-s*risk,tp:x.c+s*2*risk}
 }
-export function watch14({scenario,ticks,entry,turn,seq,waves:w21,forecast,history19,finder,wy,review,judge,early,lab,geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
+export function watch14({flow27,scenario,ticks,entry,turn,seq,waves:w21,forecast,history19,finder,wy,review,judge,early,lab,geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
  const tiles24=new Map()
  const store='viet14.watch11',picks={},quotes=new Map(),view=new Map(),rows=[],cards=new Map()
  let socket,retry,alive=0,overlay='',warn='',signature=''
@@ -116,7 +116,7 @@ export function watch14({scenario,ticks,entry,turn,seq,waves:w21,forecast,histor
    const key=chosen()+f,v=(picks[key]||0)^bit
    if(v)picks[key]=v;else delete picks[key]
    entry.prune(key,v)
-   if(key===overlay&&mode===240+bit&&!(v&bit))overlay=''
+   if(key===overlay&&(mode===240+bit||mode===270+bit)&&!(v&bit))overlay=''
    try{localStorage.setItem(store,JSON.stringify(picks))}catch{warn='Chỉ lưu trong tab'}
    select(f);connect();update()
   }))
@@ -128,16 +128,27 @@ export function watch14({scenario,ticks,entry,turn,seq,waves:w21,forecast,histor
    price.style.cssText='color:#ffdb93;font-weight:700;font-variant-numeric:tabular-nums'
    title26.textContent='V26 · Ba vùng hồi'
    info26.append(title26,details26)
-   box.append(heading,price,info26,body,stats)
-   const plot=button(box,'Vẽ V25.1 · '+label(f)+' · '+entry.name(bit===1?1:-1),()=>{
+   const status=document.createElement('div'),audit27=document.createElement('details'),title27=document.createElement('summary'),report27=document.createElement('div')
+   const old25=document.createElement('details'),summary25=document.createElement('summary')
+   title27.textContent='Kiểm định V27 · 3 vùng'
+   summary25.textContent='V25.1 · Entry, SL và TP'
+   audit27.append(title27,report27)
+   box.append(heading,price,status)
+   const plot27=button(box,'Vẽ V27 · '+label(f)+' · '+entry.name(bit===1?1:-1),()=>{
+    if(!(picks[chosen()+f]&bit))return
+    select(f);open(f,270+bit)
+   })
+   box.append(audit27,info26,old25)
+   old25.append(summary25,body,stats)
+   const plot=button(old25,'Vẽ V25.1 · '+label(f)+' · '+entry.name(bit===1?1:-1),()=>{
     if(!(picks[chosen()+f]&bit))return
     select(f);open(f,240+bit)
    })
    const detail=document.createElement('details'),title25=document.createElement('summary'),report=document.createElement('div')
    title25.textContent='Kiểm định và lịch sử'
-   detail.append(title25,report);box.append(detail)
+   detail.append(title25,report);old25.append(detail)
    $('entries24').append(box)
-   tiles24.set(f+':'+bit,{box,heading,body,stats,plot,detail,report,price,info26,title26,details26})
+   tiles24.set(f+':'+bit,{box,heading,body,stats,plot,detail,report,price,status,audit27,plot27,report27,info26,title26,details26})
   }
   const card=document.createElement('article'),title=document.createElement('b'),desc=document.createElement('div')
   const detail=document.createElement('details'),sum=document.createElement('summary'),note=document.createElement('div'),teach=document.createElement('details'),ts=document.createElement('summary'),info=document.createElement('div')
@@ -237,9 +248,10 @@ export function watch14({scenario,ticks,entry,turn,seq,waves:w21,forecast,histor
   const live26=quote26(c,now)
   const priceText=live26?'LIVE '+entry.fmt(live26.price)+' USDT · '+new Date(live26.time).toLocaleTimeString('vi-VN'):on?'Chờ giá mới':'Đã dừng'
   $('legacy').hidden=active
-  $('watchNote').textContent=(active?'V26 · Chỉ tìm hướng đã bật · Mô phỏng':'V26 · Chọn LONG hoặc SHORT theo khung bên dưới')+(warn?' · '+warn:'')
+  $('watchNote').textContent=(active?'V27 · Chỉ tìm hướng đã bật · Mô phỏng':'V27 · Chọn LONG hoặc SHORT theo khung bên dưới')+(warn?' · '+warn:'')
   for(const a of coins)for(const f of frames){
    const key=a+f,mask=picks[key]
+   flow27.prune(key,on?mask:0)
    if(!mask||!on){view.delete(key);entry.prune(key,0);continue}
    const m=result.get(key),d=quotes.get(key),old=view.get(key)
    if(m?.R?.length>=40)history19.sync(key,a,f,m.R)
@@ -258,12 +270,14 @@ export function watch14({scenario,ticks,entry,turn,seq,waves:w21,forecast,histor
    if(plan!==state.plan||last!==state.log.at(-1)||done!==last?.done){
     try{localStorage.setItem(key14+key,JSON.stringify(state))}catch{warn='Chưa lưu được lịch sử V14'}
    }
-   view.set(key,{plans24,mem:history19.jobs.get(key),x,out,m,d,mask,signal,live,locked:v13.current,wave})
+   const quote27=quote26(a,now)
+   const plans27=entry.sides(mask).map(s=>flow27.update(key,f,s,m.R,result.get(a+flow27.child[f])?.R,quote27,now)).filter(Boolean)
+   view.set(key,{plans27,plans24,mem:history19.jobs.get(key),x,out,m,d,mask,signal,live,locked:v13.current,wave})
   }
   if(on)history19.pump(Object.keys(picks))
   for(const symbol of coins){
    const groups=entry.overlap(frames.flatMap(f=>(view.get(symbol+f)?.plans24||[]).map(q=>{q.f=f;return q})))
-   if(symbol===c)$('overlap25').textContent=groups
+   if(symbol===c)$('overlap25').textContent=groups?'V25.1 · '+groups:''
   }
   for(const a of coins){
    const keys=frames.map(f=>a+f).filter(k=>picks[k])
@@ -357,7 +371,14 @@ export function watch14({scenario,ticks,entry,turn,seq,waves:w21,forecast,histor
     if(t.box.hidden)continue
     const q=view.get(key)?.plans24?.find(x=>x.s===s)
     t.heading.textContent=c+' · '+label(f)+' · '+entry.name(s)
-    t.price.textContent=priceText+(live26&&q?.e?'\nV25.1 · '+scenario.distance(live26.price,q):'')
+    const plan27=view.get(key)?.plans27?.find(p=>p.s===s)
+    t.price.textContent=priceText
+    t.status.textContent=plan27?flow27.describe(plan27)+(plan27.best?'\n★ '+scenario.distance(live26.price,plan27.best):''):!on?'':!x?'Chờ đồng bộ nến':'Chờ nhịp đủ biên độ'
+    t.plot27.disabled=!plan27||plan27.cancel
+    if(t.audit27.open){
+     const hist=history19.jobs.get(key)?.rows
+     t.report27.textContent=flow27.report(key,s,hist?.length?hist:m?.R||[])
+    }
     const p26=live26&&x&&m?.R?scenario.get(key,m.R,s):null
     const best=p26?.best
     t.title26.textContent='V26 · Ba vùng hồi'+(best&&s*(live26.price-best.e)>=-best.w?' · ★ '+best.name+' '+entry.fmt(best.e):'')
@@ -365,7 +386,7 @@ export function watch14({scenario,ticks,entry,turn,seq,waves:w21,forecast,histor
      const lower=frames.slice(Math.max(0,i-2),i).map(k=>result.get(c+k)?.R).filter(r=>r?.length>=21&&r.at(-1).T<now&&now-r.at(-1).T<=r.at(-1).T-r.at(-1).t+1)
      t.details26.textContent=!live26?priceText:!x?'Đợi đồng bộ nến '+label(f):scenario.describe(p26,s,live26.price,lower)
     }
-    t.body.textContent=!on?'DỪNG':q?entry.describe(q):'CHỜ · đợi LIVE'
+    t.body.textContent=!on?'DỪNG':q?(q.e&&live26?scenario.distance(live26.price,q)+'\n':'')+entry.describe(q):'CHỜ · đợi LIVE'
     t.stats.textContent=q?.hist?entry.summary(q):''
     if(t.detail.open)t.report.textContent=entry.audit(key,s,view.get(key))
     t.plot.disabled=!on||!q
@@ -457,9 +478,10 @@ export function watch14({scenario,ticks,entry,turn,seq,waves:w21,forecast,histor
  }
  window.paintWatch14=(g,p,y)=>{
   const key=p.active43?.slice(0,-4)+p.tf.value,item=view.get(key)
-  const current=mode===241||mode===242
-  const visible=current&&key===overlay&&item&&running()&&Date.now()-item.x.event<=6000&&Date.now()<=item.d.k.T&&(picks[key]&(mode-240))
-  const plan=visible?item.plans24?.find(q=>q.s===(mode===241?1:-1)):null
+  const v27=mode===271||mode===272,bit27=v27?mode-270:mode-240
+  const current=v27||mode===241||mode===242
+  const visible=current&&key===overlay&&item&&running()&&Date.now()-item.x.event<=6000&&Date.now()<=item.d.k.T&&(picks[key]&bit27)
+  const plan=visible?(v27?item.plans27:item.plans24)?.find(q=>q.s===(bit27===1?1:-1)):null
   if(plan&&!p.legend25?.isConnected){
    const bar=document.createElement('div')
    bar.style.cssText='flex:none;white-space:pre-line;font:600 11px/1.35 system-ui;padding:2px 6px;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box'
@@ -469,7 +491,7 @@ export function watch14({scenario,ticks,entry,turn,seq,waves:w21,forecast,histor
    p.legend25.hidden=!plan
    if(plan){
     const quote=quote26(p.active43.slice(0,-4),Date.now())
-    const text=(quote?'LIVE '+entry.fmt(quote.price)+' · ':'')+entry.legend(plan,p.tf.value)
+    const text=(quote?'LIVE '+entry.fmt(quote.price)+' · ':'')+(v27?flow27:entry).legend(plan,p.tf.value)
     if(text!==p.legend25.textContent)p.legend25.textContent=text
     p.legend25.style.color=plan.s>0?'#6dffcd':'#ff94ab'
    }
@@ -483,6 +505,7 @@ export function watch14({scenario,ticks,entry,turn,seq,waves:w21,forecast,histor
   try{
    g.beginPath();g.rect(12,top,right-12,bottom-top);g.clip()
    g.strokeStyle=out.s>0?'#56f6cd':out.s<0?'#ff8198':'#ffd375';g.lineWidth=2;g.setLineDash([])
+   if(v27){flow27.draw(g,plan,y,top,bottom,right);return}
    if(mode===241||mode===242){
     const bit=mode-240
     if(picks[key]&bit)entry.draw(g,item.plans24?.find(q=>q.s===(bit===1?1:-1)),p.tf.value,y,top,bottom,right)

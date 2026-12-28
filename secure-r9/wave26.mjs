@@ -103,5 +103,5 @@ export function wave26(){
   }
   return lines.join('\n')
  }
- return {get,build,latest,distance,describe}
+ return {setup,get,build,latest,distance,describe}
 }

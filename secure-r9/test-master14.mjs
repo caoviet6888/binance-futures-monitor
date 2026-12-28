@@ -642,3 +642,47 @@ import {wave26} from './wave26.mjs'
  }
  console.log('PASS V26 fresh symbol quotes, stale rejection, stable three-zone projections')
 }
+
+import {flow27} from './flow27.mjs'
+{
+ const api=flow27(wave26())
+ let seed=33
+ const data=Array.from({length:10000},(_,i)=>{
+  seed=seed*16807%2147483647
+  const o=100+Math.sin((i-1)/6)*5,c=100+Math.sin(i/6)*5+(seed/2147483647-.5)*2
+  return {t:i*60000,T:(i+1)*60000-1,o,c,h:Math.max(o,c)+.3,l:Math.min(o,c)-.3,v:10,cv:Math.sign(c-o)}
+ })
+ for(const s of [1,-1]){
+  const r=Array.from({length:45},(_,i)=>({t:i*60000,T:(i+1)*60000-1,c:100,o:100,h:101,l:99,v:10,cv:s}))
+  if(s>0)r[40].l=98.5;else r[40].h=101.5
+  const bar={T:46*60000-1,l:s>0?98:99,h:s>0?101:102,c:100+s*.5,o:100,v:20,cv:-s}
+  r.push(bar)
+  const a=api.inspect(r,45,s,api.indicators(r))
+  assert.ok(a.sweep&&a.absorption&&a.cvd)
+  const z={e:100,w:.25}
+  api.advance(z,s,bar,{...a,breakout:true})
+  assert.ok(z.signal&&!z.confirm)
+  const next={...bar,T:bar.T+60000,c:100+3*s,h:104,l:96,cv:5*s}
+  r.push(next)
+  api.advance(z,s,next,api.inspect(r,46,s,api.indicators(r)))
+  assert.equal(z.confirm,next.T)
+  const replay=api.replay(data,s)
+  assert.ok(replay.every(h=>h.n>0&&h.confirm<=h.signal&&h.signal<=h.touch&&h.touch<=h.n))
+  assert.match(api.report('BTC1m',s,data),/10000\/10.000/)
+  const closed=data.slice(0,498),now=closed.at(-1).T+1
+  const tick=(price,d)=>api.update('BTC1m','1m',s,closed,closed,{price,time:now+d},now+d)
+  const p=tick(closed.at(-1).c,0)
+  assert.ok(p&&p.zones.length===3)
+  const q=tick(p.zones[1].e,100)
+  assert.equal(q,p)
+  let drawn=0
+  const g={fillRect(){drawn++},beginPath(){},moveTo(){},lineTo(){},stroke(){},setLineDash(){}}
+  api.draw(g,p,x=>200-x,0,200,300)
+  assert.equal(drawn,3)
+  assert.match(api.legend(p,'1m'),/Nông .*Chuẩn .*Sâu/)
+  assert.ok(tick(p.origin-s,200).cancel)
+  api.prune('BTC1m',0)
+  assert.notEqual(tick(closed.at(-1).c,300),p)
+ }
+ console.log('PASS V27 mirrored flow, sweep, delayed breakout, pruning, drawing and 10k synthetic replay')
+}
