@@ -551,3 +551,45 @@ import {entry24} from './entry24.mjs'
  }
  console.log('PASS V24 no direction, LONG-only M15/H1/H4, SHORT-only, both, toggle, lower confirmation, TP, invalidation and same-side reset')
 }
+
+import {quality25} from './quality25.mjs'
+{
+ const api=quality25()
+ const zone=(f,s,l,h)=>({f,s,e:(l+h)/2,w:(h-l)/2})
+ const areas=[zone('15m',1,48831.23,48944.77),zone('1h',1,48846.36,49028.30),zone('4h',1,48769.29,49054.71),zone('1h',-1,49330.03,49511.97),zone('4h',-1,49411.96,49697.38)]
+ const groups=api.overlap(areas)
+ assert.match(groups,/LONG · M15\/H1\/H4 · 48846.36 – 48944.77/)
+ assert.match(groups,/SHORT · H1\/H4 · 49411.96 – 49511.97/)
+ assert.equal(api.overlap([zone('1h',1,10,20),zone('4h',-1,10,20)]),'')
+ assert.match(api.block({s:1,e:49031.37,sl:48935.19,t2:49271.81,structure:true}),/1.17/)
+ let seed=12,c=100
+ const r=Array.from({length:10000},(_,i)=>{
+  const o=c
+  seed=seed*16807%2147483647
+  c=100+Math.sin(i/15)*6+seed/2147483647*3
+  return {t:i*60000,T:(i+1)*60000-1,o,c,h:Math.max(c,o)+.2,l:Math.min(c,o)-.2,cv:Math.sign(c-o)}
+ })
+ for(const s of [1,-1]){
+  for(const method of ['pivot','edge']){
+   const a=api.replay(r,s,method)
+   assert.ok(a.n>0&&Number.isFinite(a.sum)&&a.wins+a.loss<=a.n)
+  }
+  const m={R:r.slice(0,100)}
+  while(api.block(api.propose(m.R,s,m.R.at(-1).c,[])))m.R.push(r[m.R.length])
+  const v={m,x:{event:m.R.at(-1).T+1,c:m.R.at(-1).c}},bit=s===1?1:2
+  const tick=price=>{v.x.c=price;v.x.event+=1000;return api.update('BTC','1m',bit,v,new Map(),v.x.event)[0]}
+  const q=tick(v.x.c)
+  assert.ok(s*(q.e-q.sl)>q.w&&s*(q.t2-q.t1)>0)
+  assert.equal(tick(q.e).reaction,'Chạm Entry')
+  assert.equal(tick(q.e-s*q.w/2).reaction,'Xuyên Entry')
+  assert.equal(tick(q.e).reaction,'Phục hồi')
+  const t=m.R.at(-1).T+1
+  while(v.x.event<t+55000)tick(q.e)
+  m.R.push({t,T:t+59999,o:q.e-s*.01,c:q.e,cv:s,h:q.e+.01,l:q.e-.01})
+  v.x.event=t+60000
+  assert.equal(tick(q.e).fill,q.e)
+  assert.match(tick(q.t2).state,/TP2/)
+  assert.match(api.audit('BTC1m',s,v),/Đã chạm TP2/)
+ }
+ console.log('PASS V25 direction, intersections, R/R, recovery, simulated fills, ledger, 10k synthetic replay')
+}

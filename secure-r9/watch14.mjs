@@ -125,12 +125,15 @@ export function watch14({entry,turn,seq,waves:w21,forecast,history19,finder,wy,r
    const box=document.createElement('div'),heading=document.createElement('b'),body=document.createElement('div'),stats=document.createElement('small')
    box.hidden=true;box.dataset.side=bit;heading.className=bit===1?'up':'down'
    box.append(heading,body,stats)
-   const plot=button(box,'Vẽ V24 · '+label(f)+' · '+entry.name(bit===1?1:-1),()=>{
+   const plot=button(box,'Vẽ V25 · '+label(f)+' · '+entry.name(bit===1?1:-1),()=>{
     if(!(picks[chosen()+f]&bit))return
     select(f);open(f,240+bit)
    })
+   const detail=document.createElement('details'),title25=document.createElement('summary'),report=document.createElement('div')
+   title25.textContent='Kiểm định và lịch sử'
+   detail.append(title25,report);box.append(detail)
    $('entries24').append(box)
-   tiles24.set(f+':'+bit,{box,heading,body,stats,plot})
+   tiles24.set(f+':'+bit,{box,heading,body,stats,plot,detail,report})
   }
   const card=document.createElement('article'),title=document.createElement('b'),desc=document.createElement('div')
   const detail=document.createElement('details'),sum=document.createElement('summary'),note=document.createElement('div'),teach=document.createElement('details'),ts=document.createElement('summary'),info=document.createElement('div')
@@ -225,7 +228,7 @@ export function watch14({entry,turn,seq,waves:w21,forecast,history19,finder,wy,r
   if(!retry)connect()
   const c=chosen(),now=Date.now(),active=enabled(c),on=running()
   $('legacy').hidden=active
-  $('watchNote').textContent=(active?'V24 · Chỉ tìm hướng đã bật · Mô phỏng':'V24 · Chọn LONG hoặc SHORT theo khung bên dưới')+(warn?' · '+warn:'')
+  $('watchNote').textContent=(active?'V25 · Chỉ tìm hướng đã bật · Mô phỏng':'V25 · Chọn LONG hoặc SHORT theo khung bên dưới')+(warn?' · '+warn:'')
   for(const a of coins)for(const f of frames){
    const key=a+f,mask=picks[key]
    if(!mask||!on){view.delete(key);entry.prune(key,0);continue}
@@ -249,6 +252,10 @@ export function watch14({entry,turn,seq,waves:w21,forecast,history19,finder,wy,r
    view.set(key,{plans24,mem:history19.jobs.get(key),x,out,m,d,mask,signal,live,locked:v13.current,wave})
   }
   if(on)history19.pump(Object.keys(picks))
+  for(const symbol of coins){
+   const groups=entry.overlap(frames.flatMap(f=>(view.get(symbol+f)?.plans24||[]).map(q=>{q.f=f;return q})))
+   if(symbol===c)$('overlap25').textContent=groups
+  }
   for(const a of coins){
    const keys=frames.map(f=>a+f).filter(k=>picks[k])
    for(const k of keys){
@@ -343,6 +350,7 @@ export function watch14({entry,turn,seq,waves:w21,forecast,history19,finder,wy,r
     t.heading.textContent=c+' · '+label(f)+' · '+entry.name(s)
     t.body.textContent=!on?'DỪNG':q?entry.describe(q):'CHỜ · đợi LIVE'
     t.stats.textContent=q?.hist?entry.summary(q):''
+    if(t.detail.open)t.report.textContent=entry.audit(key,s,view.get(key))
     t.plot.disabled=!on||!q
    }
    card.hidden=!mask

@@ -1,4 +1,4 @@
-import {entry24} from './entry24.mjs'
+import {quality25} from './quality25.mjs'
 import {turn23} from './turn23.mjs'
 import {sequence22} from './sequence22.mjs'
 import {wave21} from './wave21.mjs'
@@ -144,15 +144,18 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
  <p id="msg" role="status">Chưa bật quét</p>
  <nav id="coins"></nav><strong>Hướng theo dõi · LIVE</strong>
  <p id="watchNote"></p>
- <div id="entries24"></div>
- <details><summary>V24 · Cách tìm Entry</summary>
+ <div id="overlap25" style="white-space:pre-line;color:#ffdb93"></div><div id="entries24"></div>
+ <details><summary>V25 · Cách tìm Entry</summary>
  Bật LONG để tìm đáy, SHORT để tìm đỉnh. Bật cả hai sẽ theo dõi hai vùng độc lập. Tắt một hướng sẽ xóa kế hoạch đang theo dõi của hướng đó. Các khung nhỏ chỉ hỗ trợ xác nhận và không tự bật Entry.
  <p>Ưu tiên cực trị đã có hai nến xác nhận mỗi bên, sau đó xét biên 20 nến. Khi thiếu vùng, ước tính theo ATR để quan sát. Vùng rộng ±0,2 ATR. Đợi giá chạm rồi nến hỗ trợ đóng trong vùng, giá và dòng tiền cùng hướng, R/R ròng từ 1,5. M1 dùng nến M1. Đợi tối đa 6 nến của khung đã chọn.</p>
- <p>SL cách tâm 0,9 ATR. TP1 theo dõi, TP2 cách tâm 2,25 ATR. Thoát sau tối đa 10 nến kể từ xác nhận. Phí giả định 0,06% mỗi chiều, chưa tính trượt giá và funding. Thống kê theo giá LIVE quan sát trong tab, có thể bỏ qua biến động giữa hai lần cập nhật. Thuận khi cùng chiều biến động 20 nến. Khi thiếu LIVE kéo dài, hủy theo dõi và không tính thành giao dịch đã đóng. Chỉ mô phỏng, chưa kiểm định lợi nhuận.</p>
+ <p>SL ngoài vùng và cụm cực trị gần Entry thêm 0,35 ATR. TP1 và TP2 là hai cản đối diện cách nhau trên 0,2 ATR. TP1 chỉ để theo dõi. Khi thiếu cản, mốc ATR chỉ để tham khảo.</p>
+ <p>C khi thiếu cấu trúc hoặc R/R ròng dưới 1,5. A khi đủ điều kiện, có cực trị xác nhận, khung phụ gần vùng và giao vùng cùng hướng. B là các trường hợp còn lại đủ điều kiện. Đây là phân loại theo quy tắc, không phải xác suất thắng. Hội tụ không thay thế Entry riêng.</p>
+ <p>Mô phỏng thoát tại SL, TP2 hoặc sau 10 nến. Phí 0,06% mỗi chiều, chưa tính trượt giá và funding. LIVE chỉ nhận giá quan sát trong tab, có thể bỏ sót biến động. Thuận nếu cùng chiều thay đổi giá 20 nến. Tắt quét, đổi hướng hoặc tải lại trang sẽ bỏ kế hoạch đang chạy. Kết quả đã kết thúc lưu trên thiết bị.</p>
+ <p>Mở kiểm định để so sánh cực trị và biên 20 trên tối đa 10.000 nến đã tải. Mỗi phương pháp chạy tuần tự, khớp giả định tại giá đóng trong vùng khi nến và dòng tiền cùng hướng. Chạm cả hai mốc trong một nến sau khớp tính SL trước. Kết quả khác LIVE do không dùng nến khung nhỏ.</p>
  </details>
  <div id="watchRows"></div>
  <details id="archive24"><summary>Đối chiếu V23 và các bản cũ</summary>
- <p>Các bản cũ có thể phân tích cả hai hướng. V24 chỉ sử dụng hướng anh chọn.</p>
+ <p>Các bản cũ có thể phân tích cả hai hướng. V25 chỉ sử dụng hướng anh chọn.</p>
  <div id="total23"></div>
  <details><summary>V23 · Cách dò đỉnh và đáy</summary>
  Mỗi khung xét riêng khi giá ở gần biên 5 nến và đã đi ít nhất 0,65 ATR. So 5–20 nến, EMA20, MACD 12/26/9, khối lượng, thay đổi CVD, quét biên và dấu hiệu hấp thụ. Dùng nhóm rộng hơn nếu thiếu 30 mẫu. Vùng giả định là khoảng giữa phân vị 25% và 75% của độ đi ngược đến cực trị, Entry ở trung vị. Đây là dự báo trên nến đóng, cập nhật mỗi nến.
@@ -345,7 +348,7 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
  render()
 }
 export function installRadar81(html){
- const script='('+radar81.toString()+')('+engine81.toString()+','+match9.toString()+','+JSON.stringify(bank9)+','+master14.toString()+','+panel14.toString()+','+select14.toString()+','+JSON.stringify(refs14)+','+watch14.toString()+','+decide14.toString()+','+geometry14.toString()+','+parallel14.toString()+','+wave14.toString()+','+consensus14.toString()+','+replay16.toString()+','+structure17.toString()+','+pivot18.toString()+','+memory19.toString()+','+forecast20.toString()+','+wave21.toString()+','+sequence22.toString()+','+turn23.toString()+','+entry24.toString()+');'
+ const script='('+radar81.toString()+')('+engine81.toString()+','+match9.toString()+','+JSON.stringify(bank9)+','+master14.toString()+','+panel14.toString()+','+select14.toString()+','+JSON.stringify(refs14)+','+watch14.toString()+','+decide14.toString()+','+geometry14.toString()+','+parallel14.toString()+','+wave14.toString()+','+consensus14.toString()+','+replay16.toString()+','+structure17.toString()+','+pivot18.toString()+','+memory19.toString()+','+forecast20.toString()+','+wave21.toString()+','+sequence22.toString()+','+turn23.toString()+','+quality25.toString()+');'
  new Function(script)
  const start=html.indexOf('function createR148Viewer('),marker='p.geom42={a,dx,top,bottom,lo,hi,right};'
  const at=html.indexOf(marker,start)
