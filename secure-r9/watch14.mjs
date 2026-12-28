@@ -288,6 +288,7 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
  function observe14(c,now){
   if(!running())return
   const root14=document.getElementById('vietBot14')
+  journal33.observe(c,quote26(c,now),now)
   if(root14?.sosEnabled14?.())swing.observe(c,frames,picks,quote26(c,now),now,event=>root14.sendSwing29(event))
  }
  function quote26(c,now){
@@ -368,6 +369,146 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
  help31.textContent='Điểm theo quy tắc, không phải xác suất thắng. Mỗi tiêu chí +5 gồm giá và dốc EMA20, biến động CVD 5 nến, Delta, Delta kèm RVOL ≥ 1, MACD histogram và RSI so với 50. Từ 4/6 xác định hướng khung. Cặp khung cần đồng thuận. Cộng 10 mỗi khung giao thêm có dữ liệu (tối đa 20), 20 cho vùng đạt bộ lọc và R/R ≥ 1,5, 15 nếu thuận nhóm, 5 khi khóa hoặc 15 khi xác nhận. Mỗi nhóm giữ mức giá gốc từng khung. Ưu tiên kịch bản qua lọc, đã xác nhận rồi xét điểm. D1 không chặn xếp hạng ngắn hạn. Điều kiện gửi V29 giữ nguyên.'
  details31.append(title31,list31,help31);panel31.append(summary31,details31)
  $('swing29').before(panel31)
+ function audit33(storage,notify){
+  const slot='viet14.audit33.v1',active=new Map(),leaders=new Map(),seen=new Map()
+  let history=[],warning='',dirty=false,lastSave=0
+  try{
+   const saved=JSON.parse(storage.getItem(slot)||'[]')
+   if(Array.isArray(saved))history=saved.filter(a=>a&&Array.isArray(a.levels)&&Number.isFinite(a.start)&&typeof a.key==='string').slice(-2000)
+   for(const a of history)if(!a.end){a.end=a.last;a.status='Gián đoạn';dirty=true}
+  }catch{warning='Không đọc được lịch sử V33'}
+  function persist(now,force=false){
+   if(!dirty&&!force||!force&&now-lastSave<1000)return
+   if(history.length>2000)history=history.filter(a=>a.end).slice(-Math.max(1,2000-active.size)).concat([...active.values()]).sort((a,b)=>a.start-b.start)
+   try{storage.setItem(slot,JSON.stringify(history));warning='';dirty=false;lastSave=now}catch{warning='Không lưu được lịch sử V33 trên thiết bị'}
+  }
+  function close(a,time,status){
+   a.status=status;a.end=time;active.delete(a.id);dirty=true
+  }
+  function notify33(kind,a,q,old){
+   notify({id:['priority33',a.coin,a.tf,a.side,kind==='sos'?a.start:q.time,kind].join(':'),levels:a.levels.slice(3,8),score:a.score,price:q.price,old,trend:a.trend})
+  }
+  function observe(coin,q,now){
+   for(const a of active.values()){
+    if(a.coin!==coin)continue
+    if(now-a.last>6000){close(a,a.last,'Gián đoạn');if(seen.get(a.key)===a)seen.delete(a.key);continue}
+    if(now>=a.until){close(a,a.until,a.hit?'Hết hạn':'Chưa chạm');continue}
+    if(!q||q.time<=a.last||q.time>now+1000||now-q.time>6000||!(q.price>0))continue
+    const [,,,e,sl,t1,t2,t3]=a.levels,s=a.side==='LONG'?1:-1
+    const d=s*(q.price-e),was=s*(a.previous-e)
+    a.last=q.time;a.previous=q.price
+    if(!a.hit&&(d===0||was>0&&d<0)){
+     a.hit=q.time;dirty=true
+     if(leaders.get(coin)?.id===a.id&&!leaders.get(coin).paused)notify33('sos',leaders.get(coin),q,null)
+    }
+    if(!a.hit)continue
+    if(s*(q.price-sl)<=0){a.sl=q.time;close(a,q.time,'SL');continue}
+    for(const [i,tp] of [t1,t2,t3].entries())if(tp!=null&&s*(q.price-tp)>=0&&!a['tp'+(i+1)]){a['tp'+(i+1)]=q.time;dirty=true}
+    if(a.tp3||a.tp2&&t3==null)close(a,q.time,a.tp3?'TP3':'TP2')
+   }
+  }
+  function update(coin,ranked,channels,q,now,enabled){
+   const selected=channels.filter(r=>r.coin===coin),byKey=new Map(selected.map(r=>[r.key,r]))
+   const usable=q&&q.time<=now+1000&&now-q.time<=6000&&q.price>0
+   const rows=ranked.groups.flatMap(g=>g.rows)
+   const live=new Map(rows.map(r=>[r.key,r]))
+   const signature=r=>r.levels.slice(3,8).map(v=>v?.toFixed(2)).join('|')
+   for(const a of active.values())if(a.coin===coin&&!byKey.has(a.key))close(a,now,'Bỏ chọn')
+   observe(coin,q,now)
+   for(const [key,x] of seen)if(x.coin===coin){
+    const r=byKey.get(key),next=live.get(key)
+    if(!r||r.invalid||r.code==='end'||next&&signature(next)!==x.sig){
+     const a=active.get(x.id)
+     if(a&&!a.hit)close(a,now,next?'Thay mức':'Hủy')
+     seen.delete(key)
+    }
+   }
+   if(!enabled)leaders.delete(coin)
+   if(!selected.length){leaders.delete(coin);persist(now);return}
+   if(!usable){if(leaders.has(coin))leaders.get(coin).paused=true;persist(now);return}
+   for(const r of rows){
+    if(seen.has(r.key))continue
+    const span=Number(r.tf.slice(1))*({M:60000,H:3600000,D:86400000}[r.tf[0]])
+    const s=r.side==='LONG'?1:-1
+    const a={id:r.key+'@'+now,key:r.key,coin,tf:r.tf,side:r.side,start:now,until:now+6*span,last:q.time,previous:q.price,
+     levels:r.levels.slice(),score:r.score,priority:ranked.top===r,trend:ranked.day===s?'Thuận D1':ranked.day===-s?'Ngược D1':'D1 chưa rõ',
+     status:'Theo dõi',sig:signature(r)}
+    history.push(a);active.set(a.id,a);seen.set(r.key,a);dirty=true
+   }
+   const top=ranked.top,old=leaders.get(coin)
+   const a=top&&seen.get(top.key)
+   if(!enabled||!a||a.end){
+    if(old)old.paused=true
+    if(enabled&&old?.announced&&!selected.some(r=>r.code==='live')&&ranked.day!==null&&ranked.medium!==null&&ranked.short!==null){
+     leaders.delete(coin);notify33('off',old,q,old.side)
+    }
+   }else{
+    const leader={...a,score:top.score,trend:ranked.day==null||!ranked.day?'D1 chưa rõ':(ranked.day===1)===(top.side==='LONG')?'Thuận D1':'Ngược D1'}
+    leader.announced=enabled===true||enabled==='priority'
+    leaders.set(coin,leader)
+    if(leader.announced&&(!old?.announced||old.side!==top.side))notify33('change',leader,q,old?.announced?old.side:null)
+   }
+   for(const r of rows){
+    const a=seen.get(r.key)
+    if(a&&!a.end&&!a.hit&&a.last===q.time&&q.price===a.levels[3]){
+     a.hit=q.time;dirty=true
+     if(leaders.get(coin)?.id===a.id&&!leaders.get(coin).paused)notify33('sos',leaders.get(coin),q,null)
+    }
+   }
+   persist(now)
+  }
+  function stop(now){
+   for(const a of active.values())close(a,now,'Dừng quét')
+   leaders.clear();seen.clear();persist(now,true)
+  }
+  function summarize(rows){
+   const count=k=>rows.filter(a=>a[k]).length
+   const wins=count('tp1'),losses=rows.filter(a=>a.sl&&!a.tp1).length,total=wins+losses
+   const pct=total?(100*wins/total).toFixed(1)+'%':'—'
+   return rows.length+' mẫu · chạm '+count('hit')+' · TP1/2/3 '+wins+'/'+count('tp2')+'/'+count('tp3')+' · SL '+count('sl')+' · TP1 trước SL '+pct+' ('+wins+'/'+total+') · chưa phân định '+(rows.length-total)
+  }
+  return {update,observe,stop,persist,summarize,get history(){return history},get warning(){return warning}}
+ }
+ const host33=()=>document.getElementById('vietBot14')
+ const journal33=audit33({getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},x=>host33()?.send33?.(x))
+ const box33=document.createElement('details'),title33=document.createElement('summary'),stats33=document.createElement('div')
+ const dimension33=document.createElement('select'),scope33=document.createElement('select')
+ for(const [k,v] of [['coin','Theo mã'],['tf','Theo khung'],['score','Theo điểm'],['trend','Theo xu hướng'],['side','Theo hướng'],['combo','Mã / khung / điểm']])dimension33.add(new Option(v,k))
+ for(const [k,v] of [['all','Tất cả'],['priority','Ưu tiên lúc phát hiện'],...coins.map(c=>[c,c])])scope33.add(new Option(v,k))
+ dimension33.setAttribute('aria-label','Nhóm thống kê V33');scope33.setAttribute('aria-label','Lọc nhật ký V33')
+ for(const el of [dimension33,scope33])el.style.cssText='max-width:100%;padding:8px;background:#213349;color:white;margin:5px 4px 5px 0;border-radius:7px'
+ box33.id='audit33';stats33.style.cssText='white-space:pre-line;overflow-wrap:anywhere'
+ box33.append(title33,scope33,dimension33,stats33)
+ panel31.after(box33)
+ const help33=document.createElement('small')
+ help33.textContent='Mô phỏng trong tab · 2.000 mẫu gần nhất. Theo dõi 6 nến từ phát hiện. Tỷ lệ = số chạm TP1 trước SL / số đã phân định TP1 hoặc SL sau Entry. SL có thể đến sau TP1. Thiếu dữ liệu quá 6 giây sẽ dừng mẫu. Không tính phí hoặc trượt giá vào tỷ lệ chạm.'
+ box33.append(help33)
+ button(box33,'Xuất nhật ký V33 (.json)',()=>{
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(journal33.history,null,2)],{type:'application/json'}))
+  link.download='BOT14-V33-'+Date.now()+'.json';link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+ })
+ function paint33(){
+  const data=journal33.history
+  title33.textContent='V33 · Kiểm chứng · '+data.length+' mẫu'+(journal33.warning?' · '+journal33.warning:'')
+  if(!box33.open)return
+  const rows=data.filter(a=>scope33.value==='all'||(scope33.value==='priority'?a.priority:a.coin===scope33.value))
+  const groups=new Map()
+  for(const a of rows){
+   const k=dimension33.value==='combo'?a.coin+' '+a.tf+' '+a.score+'/100':dimension33.value==='score'?a.score+'/100':a[dimension33.value]
+   if(!groups.has(k))groups.set(k,[])
+   groups.get(k).push(a)
+  }
+  const lines=['Tổng · '+journal33.summarize(rows)]
+  for(const [k,v] of groups)lines.push(k+' · '+journal33.summarize(v))
+  lines.push('10 mẫu gần nhất')
+  for(const a of rows.slice(-10).reverse())lines.push(new Date(a.start).toLocaleString('vi-VN')+' · '+a.coin+' '+a.tf+' '+a.side+' · '+a.score+'/100 · '+a.trend+'\nEntry '+Number(a.levels[3]).toFixed(2)+' · '+(a.hit?'Đã chạm':'Chưa chạm')+' · '+(a.tp3?'TP3 · ':a.tp2?'TP2 · ':a.tp1?'TP1 · ':'')+a.status)
+  const text=lines.join('\n\n')
+  if(stats33.textContent!==text)stats33.textContent=text
+ }
+ box33.ontoggle=scope33.onchange=dimension33.onchange=paint33
+ window.addEventListener('pagehide',()=>journal33.persist(Date.now(),true))
  function update(){
   if(!retry)connect()
   const c=chosen(),now=Date.now(),active=enabled(c),on=running()
@@ -428,13 +569,20 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
     channels.push({coin,rank:plot?.rank,tf:label(f),side,key,current,reason,code,levels,invalid:swing.invalidated.has(key)})
    }
    document.getElementById('vietBot14')?.frames29?.(channels)
-   const ranked=rank32(c,channels,result,now)
+   const ranks=new Map()
+   for(const symbol of coins){
+    const rank=rank32(symbol,channels,result,now)
+    ranks.set(symbol,rank)
+    journal33.update(symbol,rank,channels,quote26(symbol,now),now,host33()?.enabled33?.())
+   }
+   const ranked=ranks.get(c)
    if(summary31.textContent!==ranked.head)summary31.textContent=ranked.head
    if(list31.textContent!==ranked.list)list31.textContent=ranked.list
   }else{
    summary31.textContent='V32 · '+c+' · Bật quét để xếp hạng'
    list31.textContent=''
   }
+  paint33()
   for(const a of coins){
    const keys=frames.map(f=>a+f).filter(k=>picks[k])
    for(const k of keys){
@@ -781,5 +929,5 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
    g.fillText('B14 '+dir(out.s)+' · '+(pat?pat.name+' '+pat.similarity+'/100':'Chưa rõ cấu trúc')+' · EMA20 xanh',17,top+17,right-23)
   }finally{g.restore()}
  }
- return {update,enabled,tape:t=>{tapes[t.s.slice(0,-4)]=t},show:(key,v)=>{overlay=key;mode=v},stop(){swing.reset();for(const a of coins)delete tapes[a];disconnect();update()}}
+ return {update,enabled,tape:t=>{tapes[t.s.slice(0,-4)]=t},show:(key,v)=>{overlay=key;mode=v},stop(){journal33.stop(Date.now());swing.reset();for(const a of coins)delete tapes[a];disconnect();update()}}
 }

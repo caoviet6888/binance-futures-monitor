@@ -221,7 +221,7 @@ export function mount14(make,relay,makeTape){
  #vietBot14 .b14meter{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(40px,1fr) 32px;align-items:center;gap:5px;font-size:13px;margin:5px 0}
  #vietBot14 .b14meter b{text-align:right;cursor:default}
  </style>
- <summary>BOT 14 V32 · Xếp hạng đa khung · V190<span data-badge14></span><br>
+ <summary>BOT 14 V33 · Kiểm chứng đa khung · V190<span data-badge14></span><br>
  <button type="button" data-hide14>Hiện bot</button> <button type="button" data-run14>Bật quét</button></summary>
  <small>Nhóm mã LIVE M15 của V6 · V29 chọn riêng bên dưới · Chạy trong tab này · Không đặt lệnh</small><br>
  <select aria-label="Nhóm mã"><option>BTC + ETH</option><option>Top 10 khối lượng</option><option>Top 50 khối lượng</option><option>Tất cả USDT vĩnh cửu</option><option>Tự chọn</option><option>BTC + ETH + XAU</option></select>
@@ -237,6 +237,10 @@ export function mount14(make,relay,makeTape){
  <label><input type="checkbox" data-tg29> Telegram V30 · theo dõi các khung V29</label>
  <br><label><input type="checkbox" data-sos14> 🚨 SOS · Chạm hoặc xuyên Entry V29</label>
  <small>Chỉ vùng đã khóa · một lần mỗi kịch bản · cần Telegram riêng B14. Có thể bật độc lập với tin V29.</small>
+ <br><label><input type="checkbox" data-priority33> Telegram V33 · Đổi hướng ưu tiên V32</label>
+ <br><label><input type="checkbox" data-sos33> 🚨 SOS V33 · Chạm hoặc xuyên Entry ưu tiên</label>
+ <small style="display:block">Hai mục độc lập với V30 và SOS V29. V33 có thể báo cả vùng tham khảo chưa xác nhận.</small>
+ <small data-log33 role="status" style="display:block"></small>
  <small data-soslog14 role="status"></small>
  <small data-ready14 role="status" style="display:block"></small><small data-log29 role="status"></small>
  <div style="margin:8px 0"><button type="button" data-report14>Gửi chi tiết các khung V30</button>
@@ -269,13 +273,28 @@ export function mount14(make,relay,makeTape){
  $('[data-run14]').onclick=e=>{e.preventDefault();(stop.disabled?start:stop).click()}
  syncDock()
  const tg29=$('[data-tg29]'),sos14=$('[data-sos14]'),live14=$('[data-live]')
+ const priority33=$('[data-priority33]'),sos33=$('[data-sos33]')
+ root.enabled33=()=>tg.checked&&!stop.disabled&&(priority33.checked?'priority':sos33.checked?'sos':false)
+ const sent33=new Set()
+ root.send33=async data=>{
+  const sos=data.id.endsWith(':sos'),enabled=()=>root.enabled33()&&(sos?sos33:priority33).checked
+  if(!enabled()||sent33.has(data.id))return
+  const log=$('[data-log33]')
+  sent33.add(data.id)
+  if(sent33.size>500)sent33.delete(sent33.values().next().value)
+  try{
+   const ack=await deliver14(data,enabled,Date.now()+15000,log)
+   log.textContent=(ack.duplicate?'Đã báo trước đó':'Đã gửi')+' · V33 '+data.id.split(':').slice(1,4).join(' ')+' · '+time(Date.now())
+  }catch(e){log.textContent='V33 · '+e.message}
+ }
  let generation14=0
  function show14(){
-  const types=[live14.checked&&'V6',tg29.checked&&'V30',sos14.checked&&'SOS'].filter(Boolean)
+  const types=[live14.checked&&'V6',tg29.checked&&'V30',sos14.checked&&'SOS',priority33.checked&&'Ưu tiên V33',sos33.checked&&'SOS V33'].filter(Boolean)
   $('[data-ready14]').textContent=!tg.checked?'Tự động đang tắt · Tin thử vẫn gửi được.':
-   !types.length?'Chọn V6, V30 hoặc SOS.':stop.disabled?'Đã dừng · Bấm Bật quét để nhận '+types.join(', '):
-   'Đang theo dõi '+types.join(', ')+' · V30/SOS cần chọn khung và hướng.'
+   !types.length?'Chọn loại tin V6, V30, V33 hoặc SOS.':stop.disabled?'Đã dừng · Bấm Bật quét để nhận '+types.join(', '):
+   'Đang theo dõi '+types.join(', ')+' · V30/V33/SOS cần chọn khung và hướng.'
  }
+ for(const el of [priority33,sos33])el.addEventListener('change',show14)
  for(const el of [tg,tg29,sos14,live14])el.addEventListener('change',()=>{generation14++;queueMicrotask(show14)})
  for(const ev of ['begin14','end14'])root.addEventListener(ev,()=>{generation14++;queueMicrotask(show14)})
  show14()

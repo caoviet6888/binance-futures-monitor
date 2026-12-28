@@ -224,6 +224,12 @@ function missing14(env){
  return [['BOT14_RELAY_KEY',/^[a-f0-9]{64}$/i],['BOT14_TELEGRAM_TOKEN',/^[0-9]{5,20}:[A-Za-z0-9_-]{20,100}$/],['BOT14_TELEGRAM_CHAT_ID',/^-?[0-9]{1,20}$/]].filter(([k,re])=>!re.test(setting14(env,k))).map(([k])=>k)
 }
 function identity14(data){
+ if(typeof data?.id==='string'&&/^priority33:(BTC|ETH|XAU):(M1|M3|M5|M15|H1|H4|H6|H8|H12|D1):(LONG|SHORT):[0-9]{13}:(change|off|sos)$/.test(data.id)){
+  const price=x=>Number.isFinite(x)&&x>0&&x<1e10
+  if(!price(data.price)||!Number.isInteger(data.score)||data.score<0||data.score>100||![null,'LONG','SHORT'].includes(data.old)||!['Thuận D1','Ngược D1','D1 chưa rõ'].includes(data.trend))return null
+  if(!Array.isArray(data.levels)||data.levels.length!==5||!data.levels.every((v,i)=>price(v)||i===4&&v===null))return null
+  return {key:data.id,kind:'plan'}
+ }
  if(typeof data?.text!=='string'||data.text.length>2000||typeof data.id!=='string')return null
  const m=/^trend14v29:(BTC|ETH|XAU):(1m|3m|5m|15m|1h|4h|6h|8h|12h|1d):(LONG|SHORT):[0-9]{13}:(?:[1-79]|sos)$/.exec(data.id)
  const v6=/^trend14v6:([A-Z0-9_]{1,32})USDT:15m:[0-9]{13}:(open|cancel)$/.exec(data.id)
@@ -235,6 +241,14 @@ function identity14(data){
 }
 const marker14=side=>side==='LONG'?'🟢 ':'🔴 '
 function telegramText14(data){
+ if(data.id?.startsWith('priority33:')){
+  const [,coin,tf,side,,kind]=data.id.split(':'),n=x=>x==null?'chờ cản':String(+x.toFixed(2))
+  const [entry,sl,t1,t2,t3]=data.levels.map(n)
+  const head='BOT 14 V33 · '+coin+' · MÔ PHỎNG\n'
+  if(kind==='off')return head+'Tạm hết ưu tiên '+tf+' '+side+' · LIVE '+n(data.price)+'\nKhông xác nhận đóng lệnh.'
+  const title=kind==='sos'?'🚨 SOS · CHẠM/XUYÊN ENTRY ƯU TIÊN':data.old?'ĐỔI ƯU TIÊN · '+data.old+' → '+side:'ƯU TIÊN THEO DÕI'
+  return head+title+'\n'+marker14(side)+tf+' '+side+' · '+data.score+'/100 · '+data.trend+'\nLIVE '+n(data.price)+' · Entry '+entry+' · SL '+sl+'\nTP1 '+t1+' · TP2 '+t2+' · TP3 '+t3+'\nTham khảo V32 · Không xác nhận khớp lệnh.'
+ }
  if(!data.id?.startsWith('trend14v29:'))return data.text
  const [,coin,f,side]=data.id.split(':')
  const lines=data.text.split('\n')
@@ -350,7 +364,7 @@ async function relay14(req,env,url){
  }
  const sig=identity14(data)
  if(!sig||data.id.startsWith('test14:')&&url.pathname!=='/relay14/test')return json({ok:false,error:'Sai định dạng BOT 14'},400)
- const channel=data.id.startsWith('trend14v29:')?data.id.split(':').slice(1,4).join('-')+(data.id.endsWith(':sos')?'-sos':''):'v6'
+ const channel=data.id.startsWith('priority33:')?'v33-'+data.id.split(':')[1]+(data.id.endsWith(':sos')?'-sos':''):data.id.startsWith('trend14v29:')?data.id.split(':').slice(1,4).join('-')+(data.id.endsWith(':sos')?'-sos':''):'v6'
  if(url.pathname==='/relay14/alert'&&await limited(req,env,'bot14-'+channel))return json({ok:false,error:'Quá nhiều tín hiệu B14',retry_after:5},429)
  const name=hex(await crypto.subtle.digest('SHA-256',enc.encode('private14|'+sig.key)))
  return env.SIGNAL_GUARD.get(env.SIGNAL_GUARD.idFromName(name)).fetch(new Request('https://signal-guard.internal/alert',{method:'POST',headers:{'X-Relay-Key':key,'X-Route-07':'14','Content-Type':'application/json'},body:JSON.stringify(data)}))

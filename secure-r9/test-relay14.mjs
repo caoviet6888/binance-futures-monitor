@@ -241,6 +241,64 @@ try{
  assert.equal(run32([inputs[3]]).top.side,'SHORT')
  assert.match(run32([]).head,/Chờ vùng/)
  console.log('PASS V32 symmetric zone intersection, chain separation, CVD/volume/momentum, independent groups, pullback, reversal, stale data and R/R')
+ const make33=new Function(watchSource.slice(watchSource.indexOf(' function audit33'),watchSource.indexOf(' const host33='))+';return audit33')()
+ const signals=[],mem={getItem(){return this.log},setItem(k,v){this.log=v}}
+ const audit=make33(mem,x=>signals.push(x))
+ let stamp=1800000000000
+ const long33={...plan32('M5',100),key:'BTC5m:LONG',score:70},short33={...plan32('H4',120,-1),key:'BTC4h:SHORT',score:80}
+ long33.levels[7]=130
+ const feed=(price,rows,top,enabled=true,step=500)=>{
+  stamp+=step
+  audit.update('BTC',{groups:[{rows}],top,day:1,short:1,medium:-1},rows,{price,time:stamp},stamp,enabled)
+ }
+ const both=[long33,short33]
+ feed(105,both,long33);feed(104,both,long33);feed(99,both,long33);feed(100,both,long33)
+ assert.equal(signals.length,2);assert.ok(signals[1].id.endsWith(':sos'))
+ assert.equal(audit.history.length,2)
+ assert.equal(audit.history[1].trend,'Ngược D1')
+ feed(111,both,short33)
+ assert.equal(signals[2].old,'LONG')
+ const adjusted33={...long33,levels:long33.levels.slice()}
+ adjusted33.levels[3]=107
+ const pair=[adjusted33,short33]
+ feed(120,pair,short33);feed(131,pair,null)
+ assert.equal(audit.history[0].levels[3],100)
+ assert.ok(audit.history[0].tp1&&audit.history[0].tp2&&audit.history[0].tp3)
+ assert.ok(audit.history[1].sl&&!audit.history[1].tp1)
+ assert.match(audit.summarize(audit.history),/50.0% \(1\/2\)/)
+ assert.ok(signals.at(-1).id.endsWith(':off'))
+ feed(90,pair,null,true,8000)
+ assert.equal(audit.history[2].status,'Gián đoạn')
+ assert.ok(!audit.history[2].hit)
+ audit.persist(stamp,true)
+ const reopened=make33(mem,()=>{})
+ assert.equal(reopened.history.length,audit.history.length)
+ assert.ok(reopened.history.every(a=>a.end))
+ const n33=signals.length
+ audit.stop(stamp);feed(110,[short33],short33,'sos');feed(121,[short33],short33,'sos')
+ assert.equal(signals.length,n33+1)
+ assert.ok(signals.at(-1).id.endsWith(':sos'))
+ feed(98,[short33],short33,'sos')
+ assert.ok(audit.history.at(-1).tp2)
+ audit.stop(stamp)
+ feed(105,[long33],long33,false)
+ for(let i=0;i<300;i++)feed(105,[long33],long33,false,6000)
+ assert.equal(audit.history.at(-1).status,'Chưa chạm')
+ assert.equal(signals.length,n33+1)
+ const base33=requests.length
+ tg.checked=true;el('[data-priority33]').checked=true;el('[data-sos33]').checked=false
+ await root.send33(signals[0]);await root.send33(signals[0]);await root.send33(signals[1])
+ assert.equal(requests.length,base33+1)
+ assert.match(JSON.parse(requests.at(-1).init.body).text,/ƯU TIÊN THEO DÕI.*\n🟢 M5 LONG/)
+ el('[data-sos33]').checked=true
+ await root.send33(signals[1]);await root.send33(signals[2])
+ assert.match(JSON.parse(requests.at(-2).init.body).text,/🚨 SOS/)
+ assert.match(JSON.parse(requests.at(-1).init.body).text,/LONG → SHORT/)
+ await root.send33(signals[4])
+ assert.match(JSON.parse(requests.at(-1).init.body).text,/Tạm hết ưu tiên/)
+ assert.equal((await post(alert,signals[1]).then(r=>r.json())).duplicate,true)
+ assert.equal((await post(alert,{...signals[0],score:101})).status,400)
+ console.log('PASS V33 locked history, 6 bars, gaps, LONG/SHORT, entry, TP1-3, SL, priority flips, dedicated SOS, Telegram dedup, reload')
  const draw30=new Function(watchSource.slice(watchSource.indexOf(' function priceLabels30'),watchSource.indexOf(' window.paintWatch14='))+';return priceLabels30')()
  const labels=[]
  const ctx={setLineDash(){},measureText:t=>({width:t.length*6}),beginPath(){},moveTo(){},lineTo(){},stroke(){},fillRect(){},fillText:(t,x,y)=>labels.push([t,y])}

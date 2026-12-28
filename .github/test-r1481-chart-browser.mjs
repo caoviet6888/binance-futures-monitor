@@ -99,6 +99,14 @@ try{
    q('#coins').children[0].click()
    pick(3,1);pick(4,1);pick(4,2);pick(5,1);pick(5,2)
    q('#copyFrames29').click()
+   const audit33=q('#audit33')
+   if(!audit33||!audit33.querySelector('summary').textContent.includes('V33')||audit33.querySelectorAll('select').length!==2)throw Error('Missing V33 journal')
+   if(el('[data-priority33]').checked||el('[data-sos33]').checked)throw Error('V33 opt-in')
+   audit33.open=true
+   audit33.querySelector('select').dispatchEvent(new Event('change'))
+   if(!audit33.textContent.includes('TP1 trước SL'))throw Error('V33 stats')
+   audit33.open=false
+   console.log('PASS V33 journal and filters')
    const summary32=q('#ranking32 strong').textContent
    if(!summary32.includes('V32 · BTC')||!summary32.includes('M5/M15')||!summary32.includes('H1/H4')||!summary32.includes('D1'))throw Error('Missing V32 horizons')
    const toggle=q('#toggleFrames29'),panel=q('#watchRows')
