@@ -458,3 +458,41 @@ function sample22(N){
  assert.equal(api.path([{},...Array(24).fill({h:102,l:98,c:100})],0,{c:100,atr:1}).first,2)
  console.log('PASS V22 MTF alignment, future isolation, 10k replay, simultaneous touches, missed trades, overlay and stop priority')
 }
+
+import {turn23} from './turn23.mjs'
+{
+ const api=turn23()
+ for(const s of [1,-1]){
+  const z={s,c:100,i:0,lo:99,hi:101,atr:1}
+  const r=Array.from({length:17},()=>({h:100.3,l:99.7,c:100}))
+  r[2]={h:s<0?102:100,l:s>0?98:100,c:100}
+  r[4]={h:s>0?103:100,l:s<0?97:100,c:100+s*2}
+  assert.deepEqual(api.label(r,z),{type:'turn',depth:2,lead:2,duration:4})
+  r[4]=r[3];assert.equal(api.label(r,z).type,'bounce')
+  r[3]={l:95,h:105,c:100}
+  r[4]={l:94,h:106,c:100}
+  assert.equal(api.label(r,z).type,'continue')
+  const plan={e:100,s,sl:100-s*2,tp:100+s*5,duration:6}
+  const hit=api.replay([{}, {o:100,h:108,l:92}],0,plan)
+  assert.equal(hit.net,-1)
+  assert.equal(api.replay([{}, {o:100,h:101,l:99},{o:100,h:108,l:92}],0,plan).net,-1)
+  assert.equal(api.status({z,m:{alert:true},p:plan},{mask:s===1?2:1}),'CHỜ · Hướng tắt')
+ }
+ const r=Array.from({length:1000},(_,i)=>{
+  const c=100+Math.sin(i*.31)*4
+  return {o:c-.1,h:c+.45,l:c-.45,c,v:10,cv:Math.cos(i),t:i*100,T:i*100+99}
+ })
+ const ind=api.indicators(r),i=r.findIndex((_,i)=>i>800&&api.features(r,ind,i))
+ assert(i>800)
+ const prefix=r.slice(0,i+1)
+ assert.deepEqual(api.features(prefix,api.indicators(prefix),i),api.features(r,ind,i))
+ const altered=r.map((x,j)=>j>=750&&j<900?{...x,h:120,l:80}:x)
+ const a=api.build(r),b=api.build(altered)
+ assert(a.b.n>0&&a.tops>0&&a.bottoms>0)
+ assert.deepEqual([a.tops,a.bottoms],[b.tops,b.bottoms])
+ const l=r.findLastIndex((x,k)=>k>950&&api.features(r,ind,k))
+ const m=api.build(r.slice(0,l+1),750).m
+ assert(m)
+ assert.deepEqual(m,api.build(altered.slice(0,l+1),750).m)
+ console.log('PASS V23 mirrored early extremes, bounce, continuation, stop priority, mask and holdout isolation')
+}

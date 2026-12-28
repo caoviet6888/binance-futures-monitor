@@ -1,3 +1,4 @@
+import {turn23} from './turn23.mjs'
 import {sequence22} from './sequence22.mjs'
 import {wave21} from './wave21.mjs'
 import {forecast20} from './forecast20.mjs'
@@ -102,7 +103,7 @@ function model(a){
  }
  return {frames,coins,dir,model,study,hasSuccessor}
 }
-function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geometry,parallel,wave,consensus,replay,structure,pivot,memory,forecastFactory,waves,sequence){
+function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geometry,parallel,wave,consensus,replay,structure,pivot,memory,forecastFactory,waves,sequence,turn){
  const {frames,coins,dir,model,study,hasSuccessor}=make(), host=document.createElement('div')
  host.id='vietBot14Radar81'
  host.style.cssText='grid-column:1/-1;width:100%;min-width:0'
@@ -123,32 +124,42 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
  #watchRows button:nth-child(3)[aria-pressed=true]{background:#ff96a9;color:#35101d}
  #watchList article{white-space:pre-line;background:#091624;margin:8px 0;padding:10px;border-radius:10px}
  #watchList button{margin-top:7px;color:#8fe5d1}
+ section.compact23 .compare21{display:none!important}
+ #total23{color:#92f0d9;font-weight:700;margin:8px 0;white-space:pre-line}
  section.compact22 .old14{display:none!important}
  #total22{white-space:pre-line;color:#e4f7ff;border-left:3px solid #6cdbc0;padding-left:9px;margin:8px 0}
  #audit22{white-space:pre-line}
  #plot22{background:#83dfcc;color:#09232c}
  #total21{margin-top:12px;padding-top:8px;border-top:1px solid #365771}
  </style>
- <section class="compact22"><strong>AI đa khung · BTC / ETH / XAU</strong>
+ <section class="compact22 compact23"><strong>AI đa khung · BTC / ETH / XAU</strong>
  <p>Binance USDⓈ-M · LIVE từng khung khi mở tab · Đối chiếu nến đóng mỗi phút.</p>
  <nav class="old14"><button id="csv" disabled>CSV V8.1</button><button id="logcsv">CSV V10</button></nav>
  <p id="msg" role="status">Chưa bật quét</p>
  <nav id="coins"></nav><strong>Hướng theo dõi · LIVE</strong>
+ <div id="total23"></div>
+ <details><summary>V23 · Cách dò đỉnh và đáy</summary>
+ Mỗi khung xét riêng khi giá ở gần biên 5 nến và đã đi ít nhất 0,65 ATR. So 5–20 nến, EMA20, MACD 12/26/9, khối lượng, thay đổi CVD, quét biên và dấu hiệu hấp thụ. Dùng nhóm rộng hơn nếu thiếu 30 mẫu. Vùng giả định là khoảng giữa phân vị 25% và 75% của độ đi ngược đến cực trị, Entry ở trung vị. Đây là dự báo trên nến đóng, cập nhật mỗi nến.
+ <p>Để chấm kết quả, tìm cực trị mới ở nến phát hiện hoặc 3 nến kế. Trong tối đa 16 nến, giá phải giữ cực trị ít nhất 2 nến, hồi 1,5 ATR và đóng qua biên đối diện của 5 nến trước. Nếu chỉ hồi ít nhất 0,75 ATR trước khi thủng cực trị thì xếp hồi ngắn. Các trường hợp còn lại xếp tiếp diễn.</p>
+ <p>Học 75% đầu. Cảnh báo khi tần suất đảo chiều của nhóm có ít nhất 8 lần đảo chiều và vượt mức nền học thêm một sai số chuẩn ước tính. Mẫu có thể chồng lấn. Kiểm tra 25% cuối, so với toàn bộ trường hợp đủ mẫu. Báo trước tính riêng khi cực trị nằm ở nến sau.</p>
+ <p>Mô phỏng độc lập từng khung, thử cả hai hướng trước khi lọc LIVE. Đợi chạm Entry tối đa 3 nến. SL ngoài vùng 0,55 ATR. TP1 tham khảo, TP2 gấp 2,5 lần khoảng cách SL. Ưu tiên SL, bỏ TP cùng nến khớp. Thời hạn 5–16 nến theo phân vị 75% thời gian đảo chiều. Phí 0,06% mỗi chiều, chưa tính trượt giá và funding. Cần R/R từ 1,5, 30 lệnh kiểm tra và 10 cùng nhóm với R ròng dương, tỷ lệ đúng vượt nền. Không đặt lệnh.</p>
+ </details>
  <div id="total22"></div>
  <button id="plot22" disabled>Vẽ V22 · M5</button>
  <details><summary>V22 · Kiểm định và quy tắc</summary><p id="audit22"></p>
  Dùng nến đã đóng M5, M15, H1, H4. Hướng 3 nến gần nhất trên H4 và H1 xác định sóng chính, M15 và M5 xác định nhịp gần. Ghép nhóm theo hai hướng này và dòng tiền M5, bỏ yếu tố dòng tiền khi thiếu 30 mẫu. So phía chạm ±0,75 ATR trước và giá đóng sau 24 nến M5 so với gốc (ngưỡng ±0,35 ATR). Đường vàng nối các mốc giả định, khoảng cách ngang minh họa. Hồi và bật tính trước khi đạt 1,5 ATR, bỏ nến chạm. Mẫu học có thể chồng lấn.
  <p>75% đầu học mỗi 3 nến, 25% cuối kiểm tra mỗi 24 nến. Thử 4 khoảng hồi, ưu tiên R ròng và phạt mức đi ngược. Mô phỏng tính tất cả vùng, thống kê riêng khi ít nhất 2 khung có cực trị 6 nến gần điểm dự kiến. SL cách Entry 1,5 ATR, TP2 cách 3,75 ATR. Bot chờ tối đa 8 nến để M5 đóng trong vùng cùng chiều dòng tiền. TP1 tham khảo, thoát TP2 hoặc SL hoặc nến 24, cùng nến tính SL trước. Phí giả định 0,06% mỗi chiều, chưa tính trượt giá và funding. Thống kê trước bộ lọc LIVE. Xác nhận cần R/R ≥ 1,5, ít nhất 30 lệnh kiểm tra, 10 hội tụ cùng nhóm và kết quả ròng dương. Chỉ mô phỏng.</p></details>
+ <button id="toggle21" aria-expanded="false">Hiện V21</button>
  <button id="older22" aria-expanded="false">Hiện V20 trở xuống</button>
  <p id="watchNote"></p>
- <div id="total21" style="white-space:pre-line;color:#ffdb8e;font-weight:bold"></div>
+ <div class="compare21"><div id="total21" style="white-space:pre-line;color:#ffdb8e;font-weight:bold"></div>
  <button id="plot21">Vẽ V21 tổng hợp</button>
  <details><summary>V21 · Đọc kết quả mô phỏng</summary>
  H1 ưu tiên dự báo 10 nến. Khi tắt H1, dùng khung được ghi trên tiêu đề. H4 lọc cấu trúc, M15 lọc hướng, M5 hoặc khung nhỏ hơn xác nhận phản ứng nếu bật. M1/M3 kiểm tra dòng tiền. Nút từng khung xem độc lập. Đường đứt mô tả giả định, nhánh cam tới mức hủy. Mục tiêu là mức trung bình của nhóm tăng hoặc giảm chiếm nhiều mẫu nhất, khác với TP. Kịch bản cập nhật khi nến chính đóng hoặc lịch sử thay đổi. Chỉ theo dõi chạm khi mở tab.
  <br>Học 75% đầu, kiểm tra 25% cuối mỗi 10 nến theo từng khung. Phân lớp ±0,35 ATR. So hai cụm 10 nến, động lượng 3 nến, CVD 5 nến, phá biên và dấu hiệu hấp thụ. Nếu thiếu 30 mẫu thì giảm số đặc trưng. Chênh lệch dưới 10 điểm phần trăm giữa hai nhóm đầu sẽ chặn xác nhận.
  <br>So 3 mức hồi và 2 khoảng SL theo ATR. Mô phỏng riêng từng khung giả định khớp trong 5 nến, ưu tiên SL, bỏ TP cùng nến khớp, thoát tại TP2 hoặc hết 10 nến. TP1 tham khảo. Phí 0,06% mỗi chiều, chưa tính trượt giá và funding. Kết quả này chưa bao gồm xác nhận LIVE hay bộ lọc đa khung. Xác nhận cần 30 lệnh kiểm tra, 10 cùng nhóm, R ròng dương cả hai và R/R từ 1,5. Không đặt lệnh.
  </details>
- <div class="old14"><div id="total20" style="font-weight:bold;white-space:pre-line;color:#ffdb8e"></div>
+ </div><div class="old14"><div id="total20" style="font-weight:bold;white-space:pre-line;color:#ffdb8e"></div>
  <button id="plot20">Vẽ V20</button>
  <details><summary>V20 · Dự báo và cách kiểm tra</summary>
  Dùng nến đóng. Ưu tiên H1 cho hướng, H4 lọc ngược, M15 định độ rộng vùng, M5 xác nhận sau chạm, M1/M3 xét lực mua bán nếu bật. Nếu không chọn H1 sẽ dùng khung khác đang bật. Khi không có khung kích hoạt nhỏ hơn, cần giá LIVE chạm rồi vượt lại Entry. Mức hồi là phân vị 25% hoặc 50% của độ hồi lớn nhất trước khi đi được 1 ATR, tính cả nến đạt mốc. Nét đứt là giả định, nhánh đỏ tới SL là kịch bản hủy. Theo dõi chạm khi tab đang chạy. Chỉ mô phỏng.
@@ -172,6 +183,12 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
   })
   v6.addEventListener('tape10',e=>{if(run){controller.receive(e.detail);watcher.tape(e.detail)}})
   v6.querySelector('[data-ws]').before(host)
+  const toggle=$('toggle21')
+  toggle.onclick=()=>{
+   const hide=toggle.closest('section').classList.toggle('compact23')
+   toggle.textContent=hide?'Hiện V21':'Ẩn V21'
+   toggle.setAttribute('aria-expanded',String(!hide))
+  }
   const older=$('older22')
   function expand(show){
    older.closest('section').classList.toggle('compact22',!show)
@@ -204,7 +221,7 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
   watcher.show(coin+f,mode)
   if(!window.r148IndependentViewer?.open(coin+'USDT',f))$('info').textContent='V190 chưa sẵn sàng. Thử lại sau.'
  }
- const watcher=watch({seq:sequence(),waves:waves(),forecast:forecastFactory(),history19:memory(),finder:pivot(),wy:structure(),review:replay(),judge:consensus(),early:wave(),lab:parallel(),geo:geometry(bank),frames,coins,$,result,label,dir,decide,chosen:()=>coin,running:()=>!!run,select:f=>{tf=f;render()},open:openChart,
+ const watcher=watch({turn:turn(),seq:sequence(),waves:waves(),forecast:forecastFactory(),history19:memory(),finder:pivot(),wy:structure(),review:replay(),judge:consensus(),early:wave(),lab:parallel(),geo:geometry(bank),frames,coins,$,result,label,dir,decide,chosen:()=>coin,running:()=>!!run,select:f=>{tf=f;render()},open:openChart,
   read:(R,d,now,f)=>selectLive(R,d,now,study,refs,match,bank,f)})
  const controller=panel(master,coins,result,$,()=>!!run,(c,R,now)=>selectLive(R,ticks.get(c),now,study,refs,match,bank),watcher.enabled)
  setInterval(()=>{if(run){watcher.update();controller.update(coin)}},1200)
@@ -310,7 +327,7 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
  render()
 }
 export function installRadar81(html){
- const script='('+radar81.toString()+')('+engine81.toString()+','+match9.toString()+','+JSON.stringify(bank9)+','+master14.toString()+','+panel14.toString()+','+select14.toString()+','+JSON.stringify(refs14)+','+watch14.toString()+','+decide14.toString()+','+geometry14.toString()+','+parallel14.toString()+','+wave14.toString()+','+consensus14.toString()+','+replay16.toString()+','+structure17.toString()+','+pivot18.toString()+','+memory19.toString()+','+forecast20.toString()+','+wave21.toString()+','+sequence22.toString()+');'
+ const script='('+radar81.toString()+')('+engine81.toString()+','+match9.toString()+','+JSON.stringify(bank9)+','+master14.toString()+','+panel14.toString()+','+select14.toString()+','+JSON.stringify(refs14)+','+watch14.toString()+','+decide14.toString()+','+geometry14.toString()+','+parallel14.toString()+','+wave14.toString()+','+consensus14.toString()+','+replay16.toString()+','+structure17.toString()+','+pivot18.toString()+','+memory19.toString()+','+forecast20.toString()+','+wave21.toString()+','+sequence22.toString()+','+turn23.toString()+');'
  new Function(script)
  const start=html.indexOf('function createR148Viewer('),marker='p.geom42={a,dx,top,bottom,lo,hi,right};'
  const at=html.indexOf(marker,start)
