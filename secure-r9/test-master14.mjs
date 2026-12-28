@@ -725,3 +725,34 @@ import {confluence28} from './confluence28.mjs'
  assert.deepEqual(run(short),run(short.concat(future)))
  console.log('PASS V28 intersections, snapshot isolation, pressure, fallback, chart, 10k synthetic replay')
 }
+
+import {swing29} from './swing29.mjs'
+for(const s of [1,-1]){
+ const sw=swing29(),frames=['1m','3m','5m','15m','1h','4h','1d'],result=new Map()
+ const now=10000000000,coin='BTC',picks={BTC1h:s>0?1:2}
+ for(const f of frames){
+  const dt=parseInt(f)*({m:60000,h:3600000,d:86400000}[f.at(-1)])
+  result.set(coin+f,{R:Array.from({length:60},(_,i)=>{
+   const c=100+s*i/5
+   return {t:now-(60-i)*dt,T:now-(59-i)*dt-1,c,o:c-s,e20:c-s,h:c+1,l:c-1,cv:s,v:10}
+  })})
+ }
+ const z={s,name:'Sâu',e:100,w:.4,atr:2,rr:2,valid:true,sl:100-s*2,t1:100+s*2,t2:100+s*5,n:30,hits:12,bounces:4,tags:[],count:1}
+ const w={s,origin:100-4*s,tip:100+8*s,atr:2,confirmed:true,start:now-1,end:now+200000,fresh:true,sub:'15m'}
+ const v={x:{s,model:'Mẫu',why:'thử'},plans27:[w],plans28:[{s,zones:[z],flow:{against:false}}]}
+ const view=new Map([['BTC1h',v]]),events=[]
+ let time=now
+ const tick=d=>sw.update(coin,frames,picks,view,result,{price:100+s*d},time+=1000,e=>events.push(e))
+ v.x.conflict=true;tick(1.7);assert.equal(events.length,0)
+ v.x.conflict=false;tick(1.7);tick(1);tick(0);tick(0)
+ assert.deepEqual(events.map(e=>e.id.at(-1)),['1','2','3'])
+ z.confirm=now-1;tick(.2);tick(0);tick(2);tick(2);tick(5)
+ assert.deepEqual(events.map(e=>e.id.at(-1)),['1','2','3','4','5','6'])
+ assert.ok(events.every(e=>e.text.includes('Entry 100')&&e.text.includes(s>0?'LONG':'SHORT')))
+ sw.reset();events.length=0;tick(.1);tick(2);assert.match(events.at(-1).text,/HỦY/)
+ sw.reset();events.length=0;tick(0);tick(-2);assert.match(events.at(-1).text,/Chạm SL/)
+ sw.reset();events.length=0;tick(1);time+=15000;tick(0);assert.match(events.at(-1).text,/gián đoạn/)
+ sw.reset();events.length=0;z.rr=1.2;tick(0);assert.equal(events.length,0)
+ picks.BTC1h=0;assert.equal(tick(0),'')
+}
+console.log('PASS V29 mirrored continuation, conditions, locked levels, alerts, missing data, opt-out')

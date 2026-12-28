@@ -221,13 +221,15 @@ export function mount14(make,relay,makeTape){
  #vietBot14 .b14meter{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(40px,1fr) 32px;align-items:center;gap:5px;font-size:13px;margin:5px 0}
  #vietBot14 .b14meter b{text-align:right;cursor:default}
  </style>
- <summary>BOT 14 V28 · Hội tụ chân sóng · V190</summary>
+ <summary>BOT 14 V29 · Sóng tiếp diễn · V190</summary>
  <small>Nhóm mã LIVE M15 · Chạy trong tab này · Không đặt lệnh</small><br>
  <select aria-label="Nhóm mã"><option>BTC + ETH</option><option>Top 10 khối lượng</option><option>Top 50 khối lượng</option><option>Tất cả USDT vĩnh cửu</option><option>Tự chọn</option><option>BTC + ETH + XAU</option></select>
  <input type="text" aria-label="Danh sách mã" placeholder="BTC, ETH, SOL" hidden>
  <button data-start>Bật quét</button> <button data-stop disabled>Dừng</button><br>
  <label><input type="checkbox"> Telegram B14 · dùng Relay chính</label><br>
- <label><input type="checkbox" data-live> Gửi tín hiệu và hủy LIVE V6</label>
+ <label><input type="checkbox" data-live> Gửi tín hiệu và hủy LIVE V6</label><br>
+ <label><input type="checkbox" data-tg29> Telegram V29 · các khung đã chọn</label>
+ <small data-log29> Cần bật Telegram chính và Telegram B14</small>
  <div data-ws hidden></div>
  <div data-old14 hidden><details open><summary>Nhật ký LIVE V6</summary><div data-events style="max-height:280px;overflow:auto"></div></details><details><summary>V5 · Nhật ký đối chứng</summary><div data-shadow></div></details>
 
@@ -240,6 +242,24 @@ export function mount14(make,relay,makeTape){
  V4 dựng lại chu kỳ từ tối đa 499 nến M15. Pha 1 áp lực mạnh, 2 suy yếu, 3 hấp thụ, 4 dòng tiền đổi chiều, 5 xác nhận, 6 xu hướng mới. Có thể bỏ qua pha nếu thiếu bằng chứng. Hấp thụ ước tính khi thử cực trị 10 nến, râu ≥35%, RVOL ≥1,4 và Δ ngược ≥10%. Giữ mốc hấp thụ cho đến khi giá đóng vượt mốc bất lợi hoặc xuất hiện hấp thụ mới cùng phía. LIVE chỉ là bản tạm tính. Pha 5 cần hai nến liên tiếp thuận chiều, vượt biên nến mốc và MACD cải thiện. Pha 6 cần EMA và dòng tiền đồng hướng.
  Điểm tiến trình dùng quy tắc, không phải xác suất. Δ từng nến là chênh lệch mua bán chủ động, Δ trong bảng tính trên 3 nến. Chu kỳ dẫn đầu là bên có số pha cao hơn. Nếu bằng nhau, chỉ theo dõi. V2 và V3 chỉ đối chứng trên các lần chu kỳ dẫn đầu V4 đổi pha có hướng, không gửi Telegram. Thống kê bên dưới chỉ dành cho phiên bản đối chứng. Lưu tối đa 500 thay đổi trên trình duyệt, chấm hướng theo giá đóng M15 tiếp theo, chưa trừ phí.</details></div>`
  const $=s=>root.querySelector(s),group=$('select'),custom=$('[type=text]'),start=$('[data-start]'),stop=$('[data-stop]'),msg=$('[data-msg]'),tg=$('[type=checkbox]'),board=$('[data-board]')
+ const sent29=new Set()
+ root.sendSwing29=async({id,text})=>{
+  if(!tg.checked||!$('[data-tg29]').checked||sent29.has(id))return
+  const log=$('[data-log29]')
+  if(!document.getElementById('vr234tg')?.checked){log.textContent=' Telegram chính đang tắt';return}
+  if(!/^trend14v29:(BTC|ETH|XAU):[0-9]+[mhd]:(LONG|SHORT):[0-9]+:[1-9]$/.test(id)||!text.startsWith('BOT 14 V29 · '))return
+  const slot='viet14.v29.'+id.split(':').slice(1,4).join('.')
+  try{const last=localStorage.getItem(slot)?.split(':')
+   if(last&&+last[0]===+id.split(':')[4]&&+last[1]>=+id.at(-1))return
+  }catch{}
+  sent29.add(id)
+  if(sent29.size>500)sent29.delete(sent29.values().next().value)
+  try{
+   await relay('/alert',{id,text})
+   try{localStorage.setItem(slot,id.split(':').slice(-2).join(':'))}catch{}
+   log.textContent=' Đã gửi '+text.split('\n')[0]+' · '+time(Date.now())
+  }catch{log.textContent=' Lỗi gửi V29 · kiểm tra Relay chính'}
+ }
  function mount(){if(!root.isConnected)document.getElementById('vietBot13')?.after(root)}
  mount();setInterval(mount,3000)
  group.onchange=()=>custom.hidden=group.selectedIndex!==4

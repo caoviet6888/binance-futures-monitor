@@ -107,7 +107,8 @@ function model(a){
  }
  return {frames,coins,dir,model,study,hasSuccessor}
 }
-function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geometry,parallel,wave,consensus,replay,structure,pivot,memory,forecastFactory,waves,sequence,turn,entries,scenarioFactory,flowFactory,joinFactory){
+import {swing29} from './swing29.mjs'
+function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geometry,parallel,wave,consensus,replay,structure,pivot,memory,forecastFactory,waves,sequence,turn,entries,scenarioFactory,flowFactory,joinFactory,swingFactory){
  const {frames,coins,dir,model,study,hasSuccessor}=make(), host=document.createElement('div')
  host.id='vietBot14Radar81'
  host.style.cssText='grid-column:1/-1;width:100%;min-width:0'
@@ -153,6 +154,12 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
  <p id="msg" role="status">Chưa bật quét</p>
  <nav id="coins"></nav><strong>Hướng theo dõi · LIVE</strong>
  <p id="watchNote"></p>
+ <div id="swing29" style="white-space:pre-line;color:#a2f1dc;font-weight:650;font-size:14px;line-height:1.55"></div>
+ <details><summary>V29 · Sóng tiếp diễn và điều kiện gửi</summary>
+ <p>Mỗi hướng hiện một khung ưu tiên. Telegram theo từng khung đã chọn. Chỉ theo dõi khi tab chạy. Các mốc dự kiến có thể đổi đến khi khóa vùng. Xem V28 bên dưới để đối chiếu.</p>
+ <p>Áp dụng nguyên tắc Wyckoff về xu hướng nhiều cấp và cung cầu. D1 và H4 phải cùng hướng theo EMA20 và biến động 20 nến. H1 không ngược hướng. Sóng có pivot xác nhận và biên độ từ 2 ATR. Bộ nhận dạng trên nến LIVE có thể đổi trước khi đóng.</p>
+ <p>Lọc theo mẫu cùng hướng, ít nhất 10 lần khảo sát, 3 lần chạm và 1 lần bật 1 ATR trong 6 nến. Đây là thống kê vùng hồi, chưa đo tỷ lệ thắng V29. SL ngoài vùng và pivot gần theo V28. TP1 và TP2 theo cản, TP3 theo cản H4 hoặc D1 tiếp theo nếu có. R/R tại Entry đến TP2 từ 1,5 sau phí giả định 0,06% mỗi chiều, chưa tính trượt giá và funding.</p>
+ <p>Xác nhận cần V27 phá cấu trúc sau phản ứng, nến đóng M15 và M5 cùng hướng, Δ ba nến M3 và M1 thuận chiều, giá còn trong vùng. Chỉ ghi nhận TP/SL sau khi giá quan sát chạm Entry. Đóng tab sẽ ngừng theo dõi. Mô phỏng, không đặt lệnh.</p></details>
  <div id="groups28" style="white-space:pre-line;color:#ffdb93;font-size:13px;line-height:1.45"></div>
  <div id="entries24"></div>
  <details><summary>V28 · Quy tắc và kiểm định</summary>
@@ -269,7 +276,7 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
   if(!window.r148IndependentViewer?.open(coin+'USDT',f))$('info').textContent='V190 chưa sẵn sàng. Thử lại sau.'
  }
  const scenario26=scenarioFactory()
- const watcher=watch({join28:joinFactory(scenario26),scenario:scenario26,flow27:flowFactory(scenario26),ticks,entry:entries(),turn:turn(),seq:sequence(),waves:waves(),forecast:forecastFactory(),history19:memory(),finder:pivot(),wy:structure(),review:replay(),judge:consensus(),early:wave(),lab:parallel(),geo:geometry(bank),frames,coins,$,result,label,dir,decide,chosen:()=>coin,running:()=>!!run,select:f=>{tf=f;render()},open:openChart,
+ const watcher=watch({swing:swingFactory(),join28:joinFactory(scenario26),scenario:scenario26,flow27:flowFactory(scenario26),ticks,entry:entries(),turn:turn(),seq:sequence(),waves:waves(),forecast:forecastFactory(),history19:memory(),finder:pivot(),wy:structure(),review:replay(),judge:consensus(),early:wave(),lab:parallel(),geo:geometry(bank),frames,coins,$,result,label,dir,decide,chosen:()=>coin,running:()=>!!run,select:f=>{tf=f;render()},open:openChart,
   read:(R,d,now,f)=>selectLive(R,d,now,study,refs,match,bank,f)})
  const controller=panel(master,coins,result,$,()=>!!run,(c,R,now)=>selectLive(R,ticks.get(c),now,study,refs,match,bank),watcher.enabled)
  setInterval(()=>{if(run){watcher.update();controller.update(coin)}},1200)
@@ -377,7 +384,7 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
  render()
 }
 export function installRadar81(html){
- const script='('+radar81.toString()+')('+engine81.toString()+','+match9.toString()+','+JSON.stringify(bank9)+','+master14.toString()+','+panel14.toString()+','+select14.toString()+','+JSON.stringify(refs14)+','+watch14.toString()+','+decide14.toString()+','+geometry14.toString()+','+parallel14.toString()+','+wave14.toString()+','+consensus14.toString()+','+replay16.toString()+','+structure17.toString()+','+pivot18.toString()+','+memory19.toString()+','+forecast20.toString()+','+wave21.toString()+','+sequence22.toString()+','+turn23.toString()+','+quality25.toString()+','+wave26.toString()+','+flow27.toString()+','+confluence28.toString()+');'
+ const script='('+radar81.toString()+')('+engine81.toString()+','+match9.toString()+','+JSON.stringify(bank9)+','+master14.toString()+','+panel14.toString()+','+select14.toString()+','+JSON.stringify(refs14)+','+watch14.toString()+','+decide14.toString()+','+geometry14.toString()+','+parallel14.toString()+','+wave14.toString()+','+consensus14.toString()+','+replay16.toString()+','+structure17.toString()+','+pivot18.toString()+','+memory19.toString()+','+forecast20.toString()+','+wave21.toString()+','+sequence22.toString()+','+turn23.toString()+','+quality25.toString()+','+wave26.toString()+','+flow27.toString()+','+confluence28.toString()+','+swing29.toString()+');'
  new Function(script)
  const start=html.indexOf('function createR148Viewer('),marker='p.geom42={a,dx,top,bottom,lo,hi,right};'
  const at=html.indexOf(marker,start)
