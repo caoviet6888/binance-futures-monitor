@@ -95,6 +95,22 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
  function button(parent,text,fn){
   const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;parent.append(b);return b
  }
+ const coverage=document.createElement('div'),copyBox=document.createElement('nav')
+ coverage.style.cssText='color:#a2f1dc;font-weight:650'
+ $('watchNote').before(coverage,copyBox)
+ function savePicks(){
+  try{localStorage.setItem(store,JSON.stringify(picks))}catch{warn='Chỉ lưu trong tab'}
+ }
+ const copyAll=button(copyBox,'',()=>{
+  const source=chosen()
+  for(const target of coins)if(target!==source)for(const f of frames){
+   const mask=picks[source+f]
+   if(mask)picks[target+f]=(picks[target+f]||0)|mask
+  }
+  savePicks();connect();update()
+ })
+ copyAll.id='copyFrames29'
+ coverage.id='coverage29'
  function sketch(canvas,q){
   canvas.hidden=!q
   if(!q)return
@@ -117,7 +133,7 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
    if(v)picks[key]=v;else delete picks[key]
    entry.prune(key,v)
    if(key===overlay&&(mode===240+bit||mode===270+bit||mode===280+bit)&&!(v&bit))overlay=''
-   try{localStorage.setItem(store,JSON.stringify(picks))}catch{warn='Chỉ lưu trong tab'}
+   savePicks()
    select(f);connect();update()
   }))
   rows.push(buttons)
@@ -268,7 +284,12 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
   const live26=quote26(c,now)
   const priceText=live26?'LIVE '+entry.fmt(live26.price)+' USDT · '+new Date(live26.time).toLocaleTimeString('vi-VN'):on?'Chờ giá mới':'Đã dừng'
   $('legacy').hidden=active
-  $('watchNote').textContent=(active?'V29 · Chỉ tìm hướng đã bật · Mô phỏng':'V29 · Chọn LONG hoặc SHORT theo khung bên dưới')+(warn?' · '+warn:'')
+  const targets=coins.filter(k=>k!==c)
+  const counts=coins.map(k=>k+' '+frames.reduce((n,f)=>n+([0,1,1,2][picks[k+f]||0]),0)).join(' · ')
+  coverage.textContent='V29 · Số hướng đã chọn theo khung · '+counts
+  copyAll.textContent='Thêm khung và hướng của '+c+' cho '+targets.join(' + ')
+  copyAll.disabled=!targets.some(k=>frames.some(f=>picks[c+f]&~picks[k+f]))
+  $('watchNote').textContent=(active?'Chọn riêng từng mã. Khi sao chép, giữ các hướng đã có.':'Chọn LONG hoặc SHORT cho '+c+' theo khung bên dưới.')+(warn?' · '+warn:'')
   for(const a of coins)for(const f of frames){
    const key=a+f,mask=picks[key]
    flow27.prune(key,on?mask:0)

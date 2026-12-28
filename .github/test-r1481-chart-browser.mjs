@@ -82,6 +82,35 @@ try{
  assert.equal(await page.locator('#vietBot14 [data-board] tbody tr').count(),7)
  assert.equal(await page.locator("#vietBot14 .b14meter").count(),10)
  assert.equal(await page.locator("#vietBot14 [data-live]").isChecked(),false)
+ // Simulate the five BTC selections, preserve an ETH-only pick and capture both private report batches.
+ await page.evaluate(async()=>{
+  const root=document.querySelector('#vietBot14'),ui=root.querySelector('#vietBot14Radar81').shadowRoot
+  const el=s=>root.querySelector(s),q=s=>ui.querySelector(s)
+  const pick=(frame,side)=>q('#watchRows').children[frame].children[side].click()
+  const key=el('[data-key14]'),tg=el('[type=checkbox]'),v29=el('[data-tg29]')
+  const saved=window.fetch,records=[]
+  try{
+   window.fetch=async(u,o)=>{
+    if(!String(u).startsWith('/relay14/'))return saved(u,o)
+    if(u==='/relay14/frames')records.push(...JSON.parse(o.body).records)
+    return Response.json({ok:true})
+   }
+   q('#coins').children[1].click();pick(0,2)
+   q('#coins').children[0].click()
+   pick(3,1);pick(4,1);pick(4,2);pick(5,1);pick(5,2)
+   q('#copyFrames29').click()
+   if(!q('#coverage29').textContent.includes('BTC 5 · ETH 6 · XAU 5'))throw Error('Selection copy '+q('#coverage29').textContent)
+   key.value='a'.repeat(64);key.dispatchEvent(new Event('input'));tg.click();v29.click()
+   await el('[data-report14]').onclick()
+   if(records.length!==16)throw Error('Report count '+records.length)
+   for(const coin of ['BTC','ETH','XAU'])for(const [tf,side] of [['M15','LONG'],['H1','LONG'],['H1','SHORT'],['H4','LONG'],['H4','SHORT']]){
+    if(!records.some(r=>r[0]===coin&&r[1]===tf&&r[2]===side))throw Error('Missing '+coin+tf+side)
+   }
+  }finally{
+   tg.checked=v29.checked=false;key.value='';key.dispatchEvent(new Event('input'));window.fetch=saved
+  }
+ })
+ console.log('PASS BOT14 BTC ETH XAU 16 selections across two mock Telegram batches')
  await page.evaluate(()=>{document.querySelector('#vietBot14 [data-stop]').click();document.querySelector('#vietBot14').open=false})
  assert.equal(await page.locator('#vietBot14 [data-v3]').count(),2)
  assert.equal(await page.locator('#vietBot14 [data-control]').count(),1)

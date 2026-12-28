@@ -223,7 +223,7 @@ export function mount14(make,relay,makeTape){
  </style>
  <summary>BOT 14 V29 · Sóng tiếp diễn · V190<span data-badge14></span><br>
  <button type="button" data-hide14>Hiện bot</button> <button type="button" data-run14>Bật quét</button></summary>
- <small>Nhóm mã LIVE M15 · Chạy trong tab này · Không đặt lệnh</small><br>
+ <small>Nhóm mã LIVE M15 của V6 · V29 chọn riêng bên dưới · Chạy trong tab này · Không đặt lệnh</small><br>
  <select aria-label="Nhóm mã"><option>BTC + ETH</option><option>Top 10 khối lượng</option><option>Top 50 khối lượng</option><option>Tất cả USDT vĩnh cửu</option><option>Tự chọn</option><option>BTC + ETH + XAU</option></select>
  <input type="text" aria-label="Danh sách mã" placeholder="BTC, ETH, SOL" hidden>
  <button data-start>Bật quét</button> <button data-stop disabled>Dừng</button><br>
