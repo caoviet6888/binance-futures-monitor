@@ -419,3 +419,42 @@ import {wave21} from './wave21.mjs'
  }
  console.log('PASS V21 both sides, chronological holdout, stop priority, local chart, live gates, veto and invalidation')
 }
+
+import {sequence22} from './sequence22.mjs'
+{
+function sample22(N){
+ let seed=17,price=50000
+ function random(){seed=seed*16807%2147483647;return seed/2147483647}
+ const r=Array.from({length:N},(_,i)=>{
+  const o=price,c=price+=Math.sin(i/22)*32+(random()-.5)*210
+  return {t:i*3e5,T:(i+1)*3e5-1,o,c,h:Math.max(o,c)+30,l:Math.min(o,c)-30,cv:Math.sign(c-o),v:5}
+ })
+ return [1,3,12,48].map(k=>Array.from({length:Math.floor(N/k)},(_,j)=>{
+  const a=r.slice(j*k,(j+1)*k)
+  return {...a.at(-1),t:a[0].t,o:a[0].o,h:Math.max(...a.map(b=>b.h)),l:Math.min(...a.map(b=>b.l)),cv:a.reduce((s,b)=>s+b.cv,0)}
+ }))
+}
+ const api=sequence22(),rs=sample22(10000),q=api.build(rs)
+ assert(q.m&&q.b.n>0)
+ const t=rs[0][8123].T
+ assert.deepEqual(api.context(rs,8123),api.context(rs.map(r=>r.filter(x=>x.T<=t)),8123))
+ assert.equal(api.context([rs[0],rs[1].slice(0,100),...rs.slice(2)],8123),null)
+ const alt=rs[0].map((x,i)=>i>=7500&&i<9900?{...x,h:x.h+500,l:x.l-500}:x)
+ assert.deepEqual(api.build([alt,...rs.slice(1)]).m,q.m)
+ const items=['5m','15m','1h','4h'].map((f,i)=>({f,v:{mask:3,m:{R:rs[i]},d:{k:rs[i].at(-1)},x:{c:rs[i].at(-1).c}}}))
+ assert.match(api.update('BTC',items.slice(0,3)).text,/Chọn M5/)
+ const out=api.update('BTC',items)
+ assert.match(out.text,/Chạm trước/)
+ let count=0
+ api.draw(new Proxy({},{get:(_,k)=>()=>{if(k==='lineTo')count++}}),out,160,n=>100,0,220,300)
+ assert(count>=2)
+ for(const s of [1,-1]){
+  const p={s,entry:100,width:.2,sl:100-s*2,t2:100+s*5}
+  const candles=[{}, {o:100-s,c:100,l:99,h:101,cv:s},{o:100,l:94,h:106}]
+  const u=api.replay(candles,0,p)
+  assert(u.both&&u.net<0&&u.at===1)
+  assert.equal(api.replay([{}, {o:100,l:s>0?101:94,h:s>0?106:99}],0,p).reason,'miss')
+ }
+ assert.equal(api.path([{},...Array(24).fill({h:102,l:98,c:100})],0,{c:100,atr:1}).first,2)
+ console.log('PASS V22 MTF alignment, future isolation, 10k replay, simultaneous touches, missed trades, overlay and stop priority')
+}

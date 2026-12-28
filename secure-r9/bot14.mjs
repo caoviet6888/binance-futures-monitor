@@ -221,24 +221,24 @@ export function mount14(make,relay,makeTape){
  #vietBot14 .b14meter{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(40px,1fr) 32px;align-items:center;gap:5px;font-size:13px;margin:5px 0}
  #vietBot14 .b14meter b{text-align:right;cursor:default}
  </style>
- <summary>BOT 14 V21 · Dự báo sóng và Entry · V190</summary>
+ <summary>BOT 14 V22 · Chuỗi sóng và Entry · V190</summary>
  <small>Nhóm mã LIVE M15 · Chạy trong tab này · Không đặt lệnh</small><br>
  <select aria-label="Nhóm mã"><option>BTC + ETH</option><option>Top 10 khối lượng</option><option>Top 50 khối lượng</option><option>Tất cả USDT vĩnh cửu</option><option>Tự chọn</option><option>BTC + ETH + XAU</option></select>
  <input type="text" aria-label="Danh sách mã" placeholder="BTC, ETH, SOL" hidden>
  <button data-start>Bật quét</button> <button data-stop disabled>Dừng</button><br>
  <label><input type="checkbox"> Telegram B14 · dùng Relay chính</label><br>
  <label><input type="checkbox" data-live> Gửi tín hiệu và hủy LIVE V6</label>
- <div data-ws></div>
- <details open><summary>Nhật ký LIVE V6</summary><div data-events style="max-height:280px;overflow:auto"></div></details><details><summary>V5 · Nhật ký đối chứng</summary><div data-shadow></div></details>
+ <div data-ws hidden></div>
+ <div data-old14 hidden><details open><summary>Nhật ký LIVE V6</summary><div data-events style="max-height:280px;overflow:auto"></div></details><details><summary>V5 · Nhật ký đối chứng</summary><div data-shadow></div></details>
 
- <div data-msg role="status">Chưa quét</div><div data-tg></div>
+ </div><div data-msg role="status">Chưa quét</div><div data-tg></div><div data-old14 hidden>
  <details open><summary>V4 · Đối chứng M15 và đa khung</summary><div data-board></div></details>
  <details><summary>Lịch sử V4 · đối chứng M15</summary><div data-log></div></details>
  <details><summary>Cách đọc và giới hạn</summary>
  V6 dùng tín hiệu nhanh V5 sau khi có 5 phút dữ liệu liên tục. Nếu V4 pha 5–6 cùng chiều, Δ 5 phút phải trên −5% theo hướng tín hiệu. Nếu thiếu xu hướng hoặc ngược hướng, cần Δ 1 và 5 phút cùng hướng từ 5%, cùng đa số các kỳ 5/10/15 phút đã có. Vượt mốc nến lúc báo thì hủy ngay. Trường hợp khác cần Δ 15/30/60 giây cùng ngược từ 10%, giá 30 giây đi ngược và EMA9 cùng MACD hoặc toàn bộ Δ dài hạn đảo chiều trong 10 giây liên tục. Chốt lời là giả thuyết. Tín hiệu hết hạn cuối M15. V5 và V4 chỉ đối chứng. Nhật ký V6 giữ 100 sự kiện gần nhất trên thiết bị. Telegram cần bật cả hai ô và công tắc chính.
  V4 theo dõi riêng vùng đáy LONG và vùng đỉnh SHORT. Tên chu kỳ chỉ hướng đang theo dõi. Hai vùng có thể tồn tại đồng thời. Khi vượt mốc bất lợi, chỉ vùng tương ứng bị hủy. Nến LIVE không ghi đè nến đã đóng. Nhận định dòng tiền dùng hai lượt quét cách nhau tối đa 3 phút trong cùng nến. So sánh thay đổi giá với Δ giao dịch mới từ 5% và biến động OI từ 0,05%. Đóng vị thế và hồi kỹ thuật là giả thuyết.
  V4 dựng lại chu kỳ từ tối đa 499 nến M15. Pha 1 áp lực mạnh, 2 suy yếu, 3 hấp thụ, 4 dòng tiền đổi chiều, 5 xác nhận, 6 xu hướng mới. Có thể bỏ qua pha nếu thiếu bằng chứng. Hấp thụ ước tính khi thử cực trị 10 nến, râu ≥35%, RVOL ≥1,4 và Δ ngược ≥10%. Giữ mốc hấp thụ cho đến khi giá đóng vượt mốc bất lợi hoặc xuất hiện hấp thụ mới cùng phía. LIVE chỉ là bản tạm tính. Pha 5 cần hai nến liên tiếp thuận chiều, vượt biên nến mốc và MACD cải thiện. Pha 6 cần EMA và dòng tiền đồng hướng.
- Điểm tiến trình dùng quy tắc, không phải xác suất. Δ từng nến là chênh lệch mua bán chủ động, Δ trong bảng tính trên 3 nến. Chu kỳ dẫn đầu là bên có số pha cao hơn. Nếu bằng nhau, chỉ theo dõi. V2 và V3 chỉ đối chứng trên các lần chu kỳ dẫn đầu V4 đổi pha có hướng, không gửi Telegram. Thống kê bên dưới chỉ dành cho phiên bản đối chứng. Lưu tối đa 500 thay đổi trên trình duyệt, chấm hướng theo giá đóng M15 tiếp theo, chưa trừ phí.</details>`
+ Điểm tiến trình dùng quy tắc, không phải xác suất. Δ từng nến là chênh lệch mua bán chủ động, Δ trong bảng tính trên 3 nến. Chu kỳ dẫn đầu là bên có số pha cao hơn. Nếu bằng nhau, chỉ theo dõi. V2 và V3 chỉ đối chứng trên các lần chu kỳ dẫn đầu V4 đổi pha có hướng, không gửi Telegram. Thống kê bên dưới chỉ dành cho phiên bản đối chứng. Lưu tối đa 500 thay đổi trên trình duyệt, chấm hướng theo giá đóng M15 tiếp theo, chưa trừ phí.</details></div>`
  const $=s=>root.querySelector(s),group=$('select'),custom=$('[type=text]'),start=$('[data-start]'),stop=$('[data-stop]'),msg=$('[data-msg]'),tg=$('[type=checkbox]'),board=$('[data-board]')
  function mount(){if(!root.isConnected)document.getElementById('vietBot13')?.after(root)}
  mount();setInterval(mount,3000)

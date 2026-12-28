@@ -14,7 +14,7 @@ export function decide14(mask,m,x){
  if(!(risk>0&&x.c>risk*2))return wait('Kiểm tra ATR')
  return {s,hit,reason:'RSI và MACD cùng hướng',entry:x.c,sl:x.c-s*risk,tp:x.c+s*2*risk}
 }
-export function watch14({waves:w21,forecast,history19,finder,wy,review,judge,early,lab,geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
+export function watch14({seq,waves:w21,forecast,history19,finder,wy,review,judge,early,lab,geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
  const store='viet14.watch11',picks={},quotes=new Map(),view=new Map(),rows=[],cards=new Map()
  let socket,retry,alive=0,overlay='',warn='',signature=''
  try{
@@ -192,6 +192,10 @@ export function watch14({waves:w21,forecast,history19,finder,wy,review,judge,ear
   head.textContent='Điểm và kết quả đối chứng'
   points.append(head,body);detail.append(panel,points)
   button(detail,'Vẽ V13 · '+label(f),()=>{select(f);open(f,13)})
+  const older=document.createElement('div')
+  older.className='old14'
+  while(body20.nextSibling)older.append(body20.nextSibling)
+  older.prepend(body20);card.append(older)
   cards.set(f,{body21,body20,export19,head19,body19,more19,title18,body18,summary17,tilt,audit,charts,example,teach,note,info,card,title,desc,panel,body,waveBox})
  }
  function update(){
@@ -259,6 +263,13 @@ export function watch14({waves:w21,forecast,history19,finder,wy,review,judge,ear
    const group=forecast.combine(a,selected)
    for(const {v} of selected)if(v)v.group=group
    if(a===c){
+    const q22=seq.update(a,frames.filter(f=>picks[a+f]).map(f=>({f,v:view.get(a+f)})))
+    const anchor=view.get(a+'5m')
+    if(anchor)anchor.q22=q22
+    $('total22').textContent=on?q22.text:'V22 · DỪNG'
+    $('audit22').textContent=q22.audit||''
+    $('plot22').disabled=!on||!q22.m
+    $('plot22').onclick=()=>{select('5m');open('5m',22)}
     $('total21').textContent='V21 · '+a+' · '+(!on?'DỪNG':!keys.length?'Chọn khung':'Tổng hợp theo '+label(joint21.f)+'\n'+w21.describe(view.get(a+joint21.f)?.q21,joint21))
     $('plot21').disabled=!joint21.f||joint21.missing
     $('plot21').onclick=()=>{select(joint21.f);open(joint21.f,121)}
@@ -385,6 +396,7 @@ export function watch14({waves:w21,forecast,history19,finder,wy,review,judge,ear
   try{
    g.beginPath();g.rect(12,top,right-12,bottom-top);g.clip()
    g.strokeStyle=out.s>0?'#56f6cd':out.s<0?'#ff8198':'#ffd375';g.lineWidth=2;g.setLineDash([])
+   if(mode===22){seq.draw(g,item.q22,px(item.q22?.z?.t+1),y,top,bottom,right);return}
    if(mode===21||mode===121){w21.draw(g,item,label(p.tf.value),mode===121&&!local21&&item.joint21.f===p.tf.value?item.joint21:item.single21,px,y,top,bottom,right,mode===121&&!local21&&item.joint21.f===p.tf.value);return}
    if(mode===20){forecast.draw(g,item,px,y,top,bottom,right);return}
    if(mode===19){history19.draw(g,item.mem,item.mask,px,y,top,bottom,right,$('touch19').checked);return}
