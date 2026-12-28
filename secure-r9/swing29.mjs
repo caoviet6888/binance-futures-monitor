@@ -1,5 +1,7 @@
 // Read-only consumer of V26 replay, V27 closed confirmations and V28 structure.
 export function swing29(){
+ const invalidated=new Set()
+ const ratio=z=>(z.rr.toFixed(2)==='-0.00'?'≈ 0 (âm sau phí)':z.rr.toFixed(2))+(z.rr<1.5?' ⚠ R/R dưới 1,5':'')
  const currentAlerts=new Map(),book=new Map(),plots=new Map(),details=new Map(),fmt=x=>Number.isFinite(x)?String(+x.toFixed(2)):'chờ cản'
  const tf=f=>f.at(-1).toUpperCase()+f.slice(0,-1)
  function trend(r){
@@ -47,7 +49,7 @@ export function swing29(){
    const side=s>0?'LONG':'SHORT',bit=s>0?1:2,rows=[]
    for(const f of frames){
     const k=c+f,key=k+':'+side,v=view.get(k),p=v?.plans28.find(x=>x.s===s),w=v?.plans27.find(x=>x.s===s)
-    details.delete(key);plots.delete(key);currentAlerts.delete(key)
+    invalidated.delete(key);details.delete(key);plots.delete(key);currentAlerts.delete(key)
     if(!(picks[k]&bit)){book.delete(key);continue}
     let a=book.get(key)
     const prefix=tf(f)+' '+side
@@ -74,6 +76,7 @@ export function swing29(){
     }
     const z=a?.z||candidate
     if(!z){
+     if(w?.cancel||p?.zones.length)invalidated.add(key)
      const text=prefix+' · '+(w?.cancel?'Phá gốc sóng':p?.zones.some(z=>z.backup)?'Chỉ có Biên 20 · xem V28':available.length?'Đã qua TP1 sau chạm · chờ sóng mới':'Chờ vùng hồi hợp lệ')
      details.set(key,text);rows.push({score:-1,text});continue
     }
@@ -82,7 +85,7 @@ export function swing29(){
     const aligned=r=>s*(r.at(-1).c-r.at(-1).o)>0
     const money=r=>r.slice(-3).reduce((n,b)=>n+s*b.cv,0)>0
     const flow=ready&&aligned(m15)&&aligned(m5)&&money(m3)&&money(m1)&&p&&!p.flow.against
-    const levels='Vùng '+fmt(z.e-z.w)+' – '+fmt(z.e+z.w)+' · '+z.name+(a?'\nEntry ':'\nEntry dự kiến ')+fmt(z.e)+' · SL '+fmt(z.sl)+'\nTP1 '+fmt(z.t1)+' · TP2 '+fmt(z.t2)+' · TP3 '+fmt(a?a.t3:barrier([h4,day],s,z.t2))+'\nR/R ròng TP2 '+z.rr.toFixed(2)
+    const levels='Vùng '+fmt(z.e-z.w)+' – '+fmt(z.e+z.w)+' · '+z.name+(a?'\nEntry ':'\nEntry dự kiến ')+fmt(z.e)+' · SL '+fmt(z.sl)+'\nTP1 '+fmt(z.t1)+' · TP2 '+fmt(z.t2)+' · TP3 '+fmt(a?a.t3:barrier([h4,day],s,z.t2))+'\nR/R ròng TP2 '+ratio(z)
     const evidence=(x.model?x.model+' · '+x.why:'Chờ mẫu')+'\n'+(z.tags.join(' · ')||'Chưa có cụm rõ')+' · '+z.count+' khung\nLịch sử 6 nến · chạm '+z.hits+'/'+z.n+' · bật 1 ATR '+z.bounces+'/'+z.hits
     let state=block||(!good(z)?'Chưa đạt mục tiêu hoặc R/R':!w?.confirmed||s*(w.tip-w.origin)<2*w.atr?'Sóng chưa rõ':'Thiếu mẫu lịch sử hoặc phản ứng')
     if(!a){
@@ -117,7 +120,7 @@ export function swing29(){
      a.last=now
     }
     if(a)state=a.state+(!a.done&&a.stage<4?' · '+(block||(!current?.confirm?'Chờ phá cấu trúc':!flow?'Chờ M15/M5 và Δ M3/M1':'Chờ về vùng')):'')
-    const text=prefix+' · '+state+(a?'\n'+levels:'\nVùng '+fmt(z.e-z.w)+' – '+fmt(z.e+z.w)+' · R/R '+z.rr.toFixed(2))
+    const text=prefix+' · '+state+(a?'\n'+levels:'\nVùng '+fmt(z.e-z.w)+' – '+fmt(z.e+z.w)+' · R/R '+ratio(z))
     if(!a?.done)plots.set(key,{s,zones:[z],best:z,groups:[],t3:a?a.t3:barrier([h4,day],s,z.t2),legend:'V29 · '+prefix+' · Mô phỏng · '+state+'\n'+levels})
     details.set(key,'V29 · '+state+'\n'+levels+'\n'+evidence)
     rows.push({score:(a&&!a.done?1000*a.stage:0)+rank(z),text})
@@ -126,5 +129,5 @@ export function swing29(){
   }
   return out.length?'V29 · '+c+'USDT · '+context+'\n'+out.join('\n\n'):''
  }
- return {observe,update,details,plots,currentAlerts,reset:()=>{currentAlerts.clear();plots.clear();book.clear();details.clear()}}
+ return {observe,update,details,plots,currentAlerts,invalidated,reset:()=>{invalidated.clear();currentAlerts.clear();plots.clear();book.clear();details.clear()}}
 }

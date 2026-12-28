@@ -152,6 +152,40 @@ try{
  assert.ok(extra.includes('BTC M1 SHORT')&&!extra.includes('BTC M15 LONG'))
  assert.equal((await post(frames,{records:[['BTC','M1','SHORT','watch','Chờ hồi',['bad']]]})).status,400)
  console.log('PASS detailed BTC M15, six batches, missing levels follow-up, malformed payload')
+ const next30=async patch=>{
+  Object.assign(m15,patch)
+  root.frames29(selected);root.frames29(selected);await flush()
+  return JSON.parse(requests.at(-1).init.body).text
+ }
+ const revised=[48306.3,48225.04,48263.1,48244.07,48063.3,48417.1,48486.8,48723,.77]
+ const replaced=await next30({levels:revised})
+ assert.match(replaced,/THAY ENTRY · Tham khảo\nHủy Entry dự kiến cũ 48111.16\nEntry dự kiến 48244.07/)
+ assert.match(replaced,/0.77 ⚠ R\/R dưới 1,5/)
+ assert.equal(jobs.length,9)
+ await next30({levels:[48320,...revised.slice(1)]})
+ await next30({levels:null,code:'live',invalid:false})
+ await next30({levels:revised,code:'watch'})
+ assert.equal(jobs.length,9)
+ const levels30=revised.slice();levels30[4]=48060;levels30[8]=-.00144
+ const adjusted=await next30({levels:levels30})
+ assert.match(adjusted,/CẬP NHẬT SL\/TP/)
+ assert.match(adjusted,/≈ 0 \(âm sau phí\)/)
+ assert.equal(jobs.length,10)
+ const canceled=await next30({invalid:true,levels:null,code:'wait',reason:'Phá gốc sóng'})
+ assert.match(canceled,/HỦY DỰ KIẾN\nHủy Entry dự kiến cũ 48244.07/)
+ await next30({})
+ assert.equal(jobs.length,11)
+ assert.match(await next30({levels:values,invalid:false,code:'watch',reason:'THAM KHẢO'}),/MỚI · Tham khảo/)
+ tg.checked=false;await next30({levels:revised})
+ assert.equal(jobs.length,12)
+ const watchSource=readFileSync(new URL('./watch14.mjs',import.meta.url),'utf8')
+ const draw30=new Function(watchSource.slice(watchSource.indexOf(' function priceLabels30'),watchSource.indexOf(' window.paintWatch14='))+';return priceLabels30')()
+ const labels=[]
+ const ctx={setLineDash(){},measureText:t=>({width:t.length*6}),beginPath(){},moveTo(){},lineTo(){},stroke(){},fillRect(){},fillText:(t,x,y)=>labels.push([t,y])}
+ draw30(ctx,{s:1,best:{e:100,sl:99,t1:101,t2:102},t3:103},v=>150-v,20,130,310)
+ assert.deepEqual(labels.map(l=>l[0]),['TP3 103','TP2 102','TP1 101','Entry 100','SL 99'])
+ assert.ok(labels.every(([,y],i)=>y>=20&&y<=130&&(!i||y-labels[i-1][1]>=16)))
+ console.log('PASS V30 replacement, low R/R, LIVE gap, revision, cancellation, renewal, opt-out, chart label layout')
  assert.match(el('[data-frames14]').textContent,/BTC M1 LONG · Chờ · Đã gửi/)
  assert.match(el('[data-frames14]').textContent,/XAU D1 SHORT/)
  console.log('PASS V29 60 selections, late enable, automatic report, duplicate suppression, validation')

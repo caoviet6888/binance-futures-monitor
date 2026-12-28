@@ -238,7 +238,7 @@ function telegramText14(data){
  if(!data.id?.startsWith('trend14v29:'))return data.text
  const [,coin,f,side]=data.id.split(':')
  const lines=data.text.split('\n')
- const heading=marker14(side)+coin+' '+f.at(-1).toUpperCase()+f.slice(0,-1)+' '+side+' · BOT 14 V29 · MÔ PHỎNG'
+ const heading=marker14(side)+coin+' '+f.at(-1).toUpperCase()+f.slice(0,-1)+' '+side+' · BOT 14 V30 · MÔ PHỎNG'
  const rest=lines.slice(1),prices=line=>/^(Entry |TP1 )/.test(line)
  const event=rest.length&&!prices(rest[0])?[rest.shift()]:[]
  return [heading,...event,...rest.filter(prices),...rest.filter(line=>!prices(line))].join('\n')
@@ -308,30 +308,34 @@ async function relay14(req,env,url){
  if(url.pathname==='/relay14/test')return private14(env,{text:'BOT 14 · Kiểm tra Telegram riêng'})
  else try{data=JSON.parse(await readBody(req))}catch{return json({ok:false,error:'Dữ liệu B14 không hợp lệ'},400)}
  if(url.pathname==='/relay14/frames'){
-  const rows=data?.records,labels={active:'Đã khóa',live:'Chờ LIVE',watch:'Tham khảo',end:'TP/SL hoặc dừng',wait:'Chờ điều kiện'}
+  const rows=data?.records,labels={new:'MỚI · Tham khảo',replace:'THAY ENTRY · Tham khảo',revise:'CẬP NHẬT SL/TP · Tham khảo',cancel:'HỦY DỰ KIẾN',active:'Đã khóa',live:'Chờ LIVE',watch:'Tham khảo',end:'TP/SL hoặc dừng',wait:'Chờ điều kiện'}
   const seen=new Set(),lines=[]
   if(!Array.isArray(rows)||!rows.length||rows.length>60)return json({ok:false,error:'Chọn mã, khung và hướng V29'},400)
   for(const row of rows){
-   if(!Array.isArray(row)||![4,6].includes(row.length)||!row.slice(0,4).every(x=>typeof x==='string'))return json({ok:false,error:'Sai định dạng khung'},400)
+   if(!Array.isArray(row)||![4,6,7].includes(row.length)||!row.slice(0,4).every(x=>typeof x==='string'))return json({ok:false,error:'Sai định dạng khung'},400)
    const [coin,tf,side,state]=row,key=coin+' '+tf+' '+side
    if(!/^(BTC|ETH|XAU) (M1|M3|M5|M15|H1|H4|H6|H8|H12|D1) (LONG|SHORT)$/.test(key)||seen.has(key)||!Object.hasOwn(labels,state))return json({ok:false,error:'Khung V29 không hợp lệ'},400)
+   const prior=row[6],change=['replace','revise','cancel'].includes(state)
+   if(change!==(row.length===7)||change&&(!Number.isFinite(prior)||prior<=0||prior>=1e10)||state==='cancel'&&row[5]!==null||['new','replace','revise'].includes(state)&&!Array.isArray(row[5]))return json({ok:false,error:'Sai thay đổi V30'},400)
    seen.add(key)
    if(row.length===4){lines.push(marker14(side)+key+' · '+labels[state]);continue}
    const [, , , ,reason,levels]=row
    if(typeof reason!=='string'||reason.length>180)return json({ok:false,error:'Sai trạng thái V29'},400)
    const allowed=['Chờ dữ liệu LIVE','Chờ hồi','R/R dưới 1,5','D1/H4 chưa cùng hướng','H1 còn ngược hướng','Chờ đồng bộ D1 → M1','Mẫu hình xung đột','Chờ mẫu cùng hướng','Sóng chưa rõ','Chưa đạt mục tiêu hoặc R/R','Thiếu mẫu lịch sử hoặc phản ứng','Chờ phá cấu trúc','Chờ M15/M5 và Δ M3/M1','Chờ về vùng','Chờ vùng hồi hợp lệ','Phá gốc sóng','Chỉ có Biên 20','Đã qua TP1 sau chạm','Dự kiến','Tiếp cận','Chạm vùng','chờ xác nhận','chờ giá hồi','XÁC NHẬN','chạm Entry','chờ Entry','Đã chạm Entry','Chạm TP1','Chạm TP2','Chạm TP3','Chạm SL','HỦY','DỪNG','Hết hạn theo dõi']
-   const info=reason.split(' · ').filter(x=>allowed.includes(x)).slice(0,3)
+   const info=reason.split(' · ').filter(x=>allowed.includes(x)&&!(levels&&x==='R/R dưới 1,5')).slice(0,3)
    let text=marker14(side)+key+' · '+labels[state]
+   if(state==='cancel'||state==='replace')text+='\nHủy Entry dự kiến cũ '+Number(prior.toFixed(2))
    if(levels!==null){
     if(!Array.isArray(levels)||levels.length!==9||!levels.every((x,i)=>i===7&&x===null||Number.isFinite(x)&&Math.abs(x)<1e10))return json({ok:false,error:'Sai mức giá V29'},400)
     const [price,low,high,entry,sl,t1,t2,t3,rr]=levels.map(x=>x===null?'chờ cản':+x.toFixed(2))
-    text+='\nEntry '+(state==='active'?'':'dự kiến ')+entry+' · SL '+sl+'\nTP1 '+t1+' · TP2 '+t2+' · TP3 '+t3+'\nLIVE '+price+' · Vùng '+low+' – '+high+'\nR/R ròng TP2 '+levels[8].toFixed(2)
+    text+='\nEntry '+(state==='active'?'':'dự kiến ')+entry+' · SL '+sl+'\nTP1 '+t1+' · TP2 '+t2+' · TP3 '+t3+'\nLIVE '+price+' · Vùng '+low+' – '+high+'\nR/R ròng TP2 '+(levels[8].toFixed(2)==='-0.00'?'≈ 0 (âm sau phí)':levels[8].toFixed(2))
+    if(levels[8]<1.5)text+=' ⚠ R/R dưới 1,5'
    }
    if(info.length)text+='\n'+info.join(' · ')
    lines.push(text)
   }
-  const detailed=rows.some(r=>r.length===6)
-  const text=detailed?'BOT 14 V29 · KỊCH BẢN THEO KHUNG\nMô phỏng · Các mức tham khảo có thể thay đổi\n\n'+lines.join('\n\n'):'BOT 14 V29 · TRẠNG THÁI THEO DÕI\nHướng đã chọn · Không phải tín hiệu vào lệnh\n'+lines.join('\n')
+  const detailed=rows.some(r=>r.length>=6)
+  const text=detailed?'BOT 14 V30 · KỊCH BẢN THEO KHUNG\nMô phỏng · Các mức tham khảo có thể thay đổi\n\n'+lines.join('\n\n'):'BOT 14 V29 · TRẠNG THÁI THEO DÕI\nHướng đã chọn · Không phải tín hiệu vào lệnh\n'+lines.join('\n')
   if(text.length>4000)return json({ok:false,error:'Bản tin V29 quá dài'},400)
   return private14(env,{text})
  }

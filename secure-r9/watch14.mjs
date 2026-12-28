@@ -168,7 +168,7 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
    title28.textContent='Từng vùng và kiểm định V28'
    audit28.append(title28,report28)
    box.append(heading,price,panel28)
-   const plot29=button(box,'Vẽ V29 · '+label(f)+' · '+entry.name(bit===1?1:-1),()=>{
+   const plot29=button(box,'Vẽ V30 · '+label(f)+' · '+entry.name(bit===1?1:-1),()=>{
     if(!(picks[chosen()+f]&bit))return
     select(f);open(f,290+bit)
    })
@@ -301,7 +301,7 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
   $('legacy').hidden=active
   const targets=coins.filter(k=>k!==c)
   const counts=coins.map(k=>k+' '+frames.reduce((n,f)=>n+([0,1,1,2][picks[k+f]||0]),0)).join(' · ')
-  coverage.textContent='V29 · Số hướng đã chọn theo khung · '+counts
+  coverage.textContent='V30 · Số hướng đã chọn theo khung · '+counts
   copyAll.textContent='Thêm khung và hướng của '+c+' cho '+targets.join(' + ')
   copyAll.disabled=!targets.some(k=>frames.some(f=>picks[c+f]&~picks[k+f]))
   $('watchNote').textContent=(active?'Chọn riêng từng mã. Khi sao chép, giữ các hướng đã có.':'Chọn LONG hoặc SHORT cho '+c+' theo khung bên dưới.')+(warn?' · '+warn:'')
@@ -350,7 +350,7 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
     const code=current?'active':!view.has(coin+f)?'live':reason.includes('THAM KHẢO')?'watch':/HỦY|DỪNG|Hết hạn|Chạm TP|Chạm SL/.test(reason)?'end':'wait'
     const plot=swing.plots.get(key),z=plot?.best,price=quote26(coin,now)?.price
     const levels=z&&Number.isFinite(price)?[price,z.e-z.w,z.e+z.w,z.e,z.sl,z.t1,z.t2,plot.t3??null,z.rr]:null
-    channels.push({coin,tf:label(f),side,key,current,reason,code,levels})
+    channels.push({coin,tf:label(f),side,key,current,reason,code,levels,invalid:swing.invalidated.has(key)})
    }
    document.getElementById('vietBot14')?.frames29?.(channels)
   }
@@ -562,6 +562,27 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
      out.hit?'Đánh giá mới · '+dir(signal.s)+' · '+signal.reason:''].filter(Boolean).join('\n')
   })
  }
+ function priceLabels30(g,plan,y,top,bottom,right){
+  if(!plan?.best||right<130||bottom-top<28)return
+  const z=plan.best,color=plan.s>0?'#60efd0':'#ff91ae'
+  const tags=[['Entry',z.e,color],['SL',z.sl,'#ffa368'],['TP1',z.t1,color],['TP2',z.t2,color],['TP3',plan.t3,'#ffd568']]
+   .filter(([,v])=>Number.isFinite(v)).map(([name,v,c])=>({text:name+' '+Number(v.toFixed(2)),c,line:y(v)}))
+   .filter(t=>t.line>=top&&t.line<=bottom).sort((a,b)=>a.line-b.line)
+  if(!tags.length)return
+  const gap=Math.min(17,(bottom-top)/tags.length)
+  let next=top+gap/2
+  for(const t of tags){t.at=Math.max(next,t.line);next=t.at+gap}
+  next=bottom-gap/2
+  for(let i=tags.length-1;i>=0;i--){const t=tags[i];t.at=Math.min(t.at,next);next=t.at-gap}
+  g.setLineDash([]);g.lineWidth=1;g.font='bold '+Math.min(11,gap-2)+'px system-ui'
+  g.textAlign='left';g.textBaseline='middle'
+  const width=Math.ceil(Math.max(...tags.map(t=>g.measureText(t.text).width)))+10
+  for(const t of tags){
+   g.strokeStyle=t.c;g.beginPath();g.moveTo(14+width,t.at);g.lineTo(29+width,t.line);g.stroke()
+   g.fillStyle='#081624';g.fillRect(14,t.at-gap/2+0.5,width,gap-1)
+   g.fillStyle=t.c;g.fillRect(14,t.at-gap/2+0.5,2,gap-1);g.fillText(t.text,19,t.at)
+  }
+ }
  window.paintWatch14=(g,p,y)=>{
   const key=p.active43?.slice(0,-4)+p.tf.value,item=view.get(key)
   const v29=mode===291||mode===292,v28=mode===281||mode===282,v27=mode===271||mode===272,bit27=v29?mode-290:v28?mode-280:v27?mode-270:mode-240
@@ -594,6 +615,7 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
    if(v29){
     join28.draw(g,plan,y,top,bottom,right)
     if(plan?.t3){g.strokeStyle='#ffd568';g.setLineDash([9,4]);g.beginPath();g.moveTo(12,y(plan.t3));g.lineTo(right,y(plan.t3));g.stroke()}
+    priceLabels30(g,plan,y,top,bottom,right)
     return
    }
    if(v28){join28.draw(g,plan,y,top,bottom,right);return}
