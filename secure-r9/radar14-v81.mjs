@@ -145,9 +145,9 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
  <nav id="coins"></nav><strong>Hướng theo dõi · LIVE</strong>
  <p id="watchNote"></p>
  <div id="overlap25" style="white-space:pre-line;color:#ffdb93"></div><div id="entries24"></div>
- <details><summary>V25 · Cách tìm Entry</summary>
+ <details><summary>V25.1 · Cách tìm Entry</summary>
  Bật LONG để tìm đáy, SHORT để tìm đỉnh. Bật cả hai sẽ theo dõi hai vùng độc lập. Tắt một hướng sẽ xóa kế hoạch đang theo dõi của hướng đó. Các khung nhỏ chỉ hỗ trợ xác nhận và không tự bật Entry.
- <p>Ưu tiên cực trị đã có hai nến xác nhận mỗi bên, sau đó xét biên 20 nến. Khi thiếu vùng, ước tính theo ATR để quan sát. Vùng rộng ±0,2 ATR. Đợi giá chạm rồi nến hỗ trợ đóng trong vùng, giá và dòng tiền cùng hướng, R/R ròng từ 1,5. M1 dùng nến M1. Đợi tối đa 6 nến của khung đã chọn.</p>
+ <p>Mỗi khung so sánh biến động 3 và 14 nến cùng dòng tiền 5 nến. Lấy tối đa 40 mẫu gần nhất theo độ tương đồng, tối thiểu 24. Trong 6 nến sau mỗi mẫu, đo độ giảm sâu nhất cho LONG hoặc mức tăng cao nhất cho SHORT theo ATR. Hiển thị khoảng 25–75% và trung vị quy đổi từ giá lúc lập kế hoạch. Đây là thống kê lịch sử, không đảm bảo đảo chiều. Chọn cực trị hoặc biên 20 nến gần trung vị, chờ nếu vùng không giao khoảng dự phóng. Khi thiếu mẫu dùng cấu trúc như V25. Khi thiếu vùng, ước tính theo ATR để quan sát. Vùng rộng ±0,2 ATR. Đợi giá chạm rồi nến hỗ trợ đóng trong vùng, giá và dòng tiền cùng hướng, R/R ròng từ 1,5. M1 dùng nến M1. Đợi tối đa 6 nến của khung đã chọn.</p>
  <p>SL ngoài vùng và cụm cực trị gần Entry thêm 0,35 ATR. TP1 và TP2 là hai cản đối diện cách nhau trên 0,2 ATR. TP1 chỉ để theo dõi. Khi thiếu cản, mốc ATR chỉ để tham khảo.</p>
  <p>C khi thiếu cấu trúc hoặc R/R ròng dưới 1,5. A khi đủ điều kiện, có cực trị xác nhận, khung phụ gần vùng và giao vùng cùng hướng. B là các trường hợp còn lại đủ điều kiện. Đây là phân loại theo quy tắc, không phải xác suất thắng. Hội tụ không thay thế Entry riêng.</p>
  <p>Mô phỏng thoát tại SL, TP2 hoặc sau 10 nến. Phí 0,06% mỗi chiều, chưa tính trượt giá và funding. LIVE chỉ nhận giá quan sát trong tab, có thể bỏ sót biến động. Thuận nếu cùng chiều thay đổi giá 20 nến. Tắt quét, đổi hướng hoặc tải lại trang sẽ bỏ kế hoạch đang chạy. Kết quả đã kết thúc lưu trên thiết bị.</p>
@@ -155,7 +155,7 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
  </details>
  <div id="watchRows"></div>
  <details id="archive24"><summary>Đối chiếu V23 và các bản cũ</summary>
- <p>Các bản cũ có thể phân tích cả hai hướng. V25 chỉ sử dụng hướng anh chọn.</p>
+ <p>Các bản cũ có thể phân tích cả hai hướng. V25.1 chỉ sử dụng hướng anh chọn.</p>
  <div id="total23"></div>
  <details><summary>V23 · Cách dò đỉnh và đáy</summary>
  Mỗi khung xét riêng khi giá ở gần biên 5 nến và đã đi ít nhất 0,65 ATR. So 5–20 nến, EMA20, MACD 12/26/9, khối lượng, thay đổi CVD, quét biên và dấu hiệu hấp thụ. Dùng nhóm rộng hơn nếu thiếu 30 mẫu. Vùng giả định là khoảng giữa phân vị 25% và 75% của độ đi ngược đến cực trị, Entry ở trung vị. Đây là dự báo trên nến đóng, cập nhật mỗi nến.

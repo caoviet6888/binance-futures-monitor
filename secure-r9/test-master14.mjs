@@ -593,3 +593,25 @@ import {quality25} from './quality25.mjs'
  }
  console.log('PASS V25 direction, intersections, R/R, recovery, simulated fills, ledger, 10k synthetic replay')
 }
+{
+ const a=quality25(),step=60000
+ const rows=Array.from({length:498},(_,i)=>({t:i*step,T:(i+1)*step-1,c:100,o:100,h:103,l:99,cv:0,v:5}))
+ for(const s of [1,-1]){
+  const z=a.estimate(rows,s,100,4)
+  assert.equal(z.n,40)
+  assert.equal(z.mid,s===1?99:103)
+  assert.equal(a.estimate(rows.slice(-100),s,100,4),null)
+  const tick=(c,offset)=>a.update('BTC','1m',s>0?1:2,{m:{R:rows},x:{event:498*step+offset,c}},new Map(),498*step+offset)[0]
+  const p=tick(100,0),next=tick(100,15000)
+  assert.match(next.previous,/LIVE/)
+  assert.equal(next.forecast.mid,z.mid)
+  const again=tick(next.t2+s*.1,16000)
+  assert.match(again.previous,/giá đã chạy/)
+  assert.ok(again.e&&again.s===s&&!again.fill)
+  const g={fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},setLineDash(){}}
+  a.draw(g,p,'1m',x=>200-x,0,200,300)
+  assert.match(a.legend(p,'1m'),/Entry .*SL .*TP1 .*TP2/)
+  assert.doesNotMatch(a.legend(p,'1m'),/V25/)
+ }
+ console.log('PASS V25.1 six-bar ranges, refresh after gap/overshoot, no chart text')
+}

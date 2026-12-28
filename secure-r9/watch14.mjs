@@ -125,7 +125,7 @@ export function watch14({entry,turn,seq,waves:w21,forecast,history19,finder,wy,r
    const box=document.createElement('div'),heading=document.createElement('b'),body=document.createElement('div'),stats=document.createElement('small')
    box.hidden=true;box.dataset.side=bit;heading.className=bit===1?'up':'down'
    box.append(heading,body,stats)
-   const plot=button(box,'Vẽ V25 · '+label(f)+' · '+entry.name(bit===1?1:-1),()=>{
+   const plot=button(box,'Vẽ V25.1 · '+label(f)+' · '+entry.name(bit===1?1:-1),()=>{
     if(!(picks[chosen()+f]&bit))return
     select(f);open(f,240+bit)
    })
@@ -228,7 +228,7 @@ export function watch14({entry,turn,seq,waves:w21,forecast,history19,finder,wy,r
   if(!retry)connect()
   const c=chosen(),now=Date.now(),active=enabled(c),on=running()
   $('legacy').hidden=active
-  $('watchNote').textContent=(active?'V25 · Chỉ tìm hướng đã bật · Mô phỏng':'V25 · Chọn LONG hoặc SHORT theo khung bên dưới')+(warn?' · '+warn:'')
+  $('watchNote').textContent=(active?'V25.1 · Chỉ tìm hướng đã bật · Mô phỏng':'V25.1 · Chọn LONG hoặc SHORT theo khung bên dưới')+(warn?' · '+warn:'')
   for(const a of coins)for(const f of frames){
    const key=a+f,mask=picks[key]
    if(!mask||!on){view.delete(key);entry.prune(key,0);continue}
@@ -440,6 +440,22 @@ export function watch14({entry,turn,seq,waves:w21,forecast,history19,finder,wy,r
  }
  window.paintWatch14=(g,p,y)=>{
   const key=p.active43?.slice(0,-4)+p.tf.value,item=view.get(key)
+  const current=mode===241||mode===242
+  const visible=current&&key===overlay&&item&&running()&&Date.now()-item.x.event<=6000&&Date.now()<=item.d.k.T&&(picks[key]&(mode-240))
+  const plan=visible?item.plans24?.find(q=>q.s===(mode===241?1:-1)):null
+  if(plan&&!p.legend25?.isConnected){
+   const bar=document.createElement('div')
+   bar.style.cssText='flex:none;white-space:pre-line;font:600 11px/1.35 system-ui;padding:2px 6px;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box'
+   p.canvas.before(bar);p.legend25=bar
+  }
+  if(p.legend25){
+   p.legend25.hidden=!plan
+   if(plan){
+    const text=entry.legend(plan,p.tf.value)
+    if(text!==p.legend25.textContent)p.legend25.textContent=text
+    p.legend25.style.color=plan.s>0?'#6dffcd':'#ff94ab'
+   }
+  }
   const local21=(mode===23||mode===21||mode===121)&&key!==overlay&&overlay.startsWith(p.active43?.slice(0,-4))
   if(!item||key!==overlay&&!local21||!running()||Date.now()-item.x.event>6000||Date.now()>item.d.k.T)return
   const {x,out}=item,{a,dx,top,bottom,right}=p.geom42

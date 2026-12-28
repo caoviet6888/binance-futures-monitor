@@ -20,6 +20,34 @@ export function quality25(){
   }
   return out
  }
+ // Compare closed candles only. Each six-bar outcome ends before the next sample.
+ function estimate(r,s,c,atr){
+  const sample=[],step=r.at(-1).T-r.at(-1).t+1
+  function signature(i){
+   let a=0,v=0,d=0
+   for(let j=i-13;j<=i;j++){
+    const z=r[j]
+    a+=Math.max(z.h,r[j-1].c)-Math.min(z.l,r[j-1].c)
+    if(j>i-5){v+=z.v||0;d+=z.cv||0}
+   }
+   a/=14
+   return {a,fast:(r[i].c-r[i-3].c)/a,slow:(r[i].c-r[i-14].c)/a,flow:v?d/v:0}
+  }
+  const ref=signature(r.length-1)
+  for(let i=r.length-7;i>=14;i-=6){
+   if(r[i+6].T-r[i-14].T!==20*step)continue
+   const x=signature(i)
+   if(!(x.a>0))continue
+   const score=Math.abs(x.fast-ref.fast)+.35*Math.abs(x.slow-ref.slow)+2*Math.abs(x.flow-ref.flow)
+   let depth=0
+   for(let j=i+1;j<=i+6;j++)depth=Math.max(depth,s*(r[i].c-(s>0?r[j].l:r[j].h))/x.a)
+   if(Number.isFinite(score+depth))sample.push({score,depth})
+  }
+  const a=sample.sort((a,b)=>a.score-b.score).slice(0,40).map(x=>x.depth).sort((a,b)=>a-b)
+  if(a.length<24)return null
+  const at=p=>c-s*atr*a[Math.floor((a.length-1)*p)]
+  return {lo:Math.min(at(.25),at(.75)),hi:Math.max(at(.25),at(.75)),mid:at(.5),n:a.length}
+ }
  function propose(r,s,c,aux,method){
   let atr=0
   for(let i=r.length-14;i<r.length;i++)atr+=Math.max(r[i].h,r[i-1].c)-Math.min(r[i].l,r[i-1].c)
@@ -27,12 +55,15 @@ export function quality25(){
   if(!(atr>0))return null
   const dist=e=>s*(c-e)/atr
   const pivots=extrema(r,s).filter(e=>dist(e)>=0&&dist(e)<=4)
-  const support=method==="edge"?null:pivots.sort((a,b)=>dist(a)-dist(b))[0]
+  const forecast=method==='edge'||method==='pivot'?null:estimate(r,s,c,atr)
+  const distance=x=>forecast?Math.abs(x-forecast.mid):Math.abs(x-c)
+  const support=method==="edge"?null:pivots.sort((a,b)=>distance(a)-distance(b))[0]
   const recent=r.slice(-20).map(b=>s>0?b.l:b.h)
   const boundary=s>0?Math.min(...recent):Math.max(...recent)
   if(method==="pivot"&&support==null)return null
   let e=support??(dist(boundary)>=0&&dist(boundary)<=4?boundary:c-s*atr)
-  const source=support!=null?'Cực trị đã xác nhận':e===boundary?'Biên 20 nến':'Ước tính theo ATR'
+  if(forecast&&dist(boundary)>=0&&dist(boundary)<=4&&distance(boundary)<distance(e))e=boundary
+  const source=support!=null&&e===support?'Cực trị đã xác nhận':e===boundary?'Biên 20 nến':'Ước tính theo ATR'
   const anchor=e
   const near=aux.flatMap(x=>extrema(x.r,s).filter(v=>dist(v)>=0&&Math.abs(v-e)<=.25*atr).slice(0,1))
   if(near.length)e=(e+near.reduce((a,b)=>a+b,0))/(near.length+1)
@@ -45,7 +76,7 @@ export function quality25(){
   const next=barriers.find(x=>s*(x-t1)>.2*atr&&s*(x-c)>0)
   const t2=next??(s>0?Math.max(t1,c):Math.min(t1,c))+s*atr,structure=next!=null
   if(Math.min(sl,t2,e-w)<=0)return null
-  return {s,e,w,sl,t1,t2,atr,source,structure,near:near.length,estimated:source==='Ước tính theo ATR',trend:Math.sign(r.at(-1).c-r.at(-21).c)}
+  return {forecast,s,e,w,sl,t1,t2,atr,source,structure,near:near.length,estimated:source==='Ước tính theo ATR',trend:Math.sign(r.at(-1).c-r.at(-21).c)}
  }
  const rr=(p,c)=>(p.s*(p.t2-c)-fee*(c+p.t2))/(p.s*(c-p.sl)+fee*(c+p.sl))
  function history(k){
@@ -61,6 +92,7 @@ export function quality25(){
  }
  function block(p){
   if(p.estimated)return 'chưa có cực trị'
+  if(p.forecast&&(p.e+p.w<p.forecast.lo||p.e-p.w>p.forecast.hi))return 'vùng ngoài khoảng dự phóng'
   if(!p.structure)return 'thiếu hai mục tiêu cấu trúc'
   if(rr(p,p.e)<1.5)return 'R/R '+rr(p,p.e).toFixed(2)+' < 1,5'
   return ''
@@ -83,9 +115,9 @@ export function quality25(){
  // Walk forward on one frame. A fresh setup starts only after the previous one ends.
  function replay(r,s,method){
   let n=0,wins=0,sum=0,filtered=0,loss=0
-  for(let i=99;i+16<r.length;i++){
-   const p=propose(r.slice(i-99,i+1),s,r[i].c,[],method)
-   if(!p||block(p)){filtered++;continue}
+  for(let i=method==="forecast"?158:99;i+16<r.length;i++){
+   const p=propose(r.slice(method==="forecast"?Math.max(0,i-497):i-99,i+1),s,r[i].c,[],method)
+   if(!p||method==="forecast"&&!p.forecast||block(p)){filtered++;continue}
    for(let j=1;j<=6;j++){
     const z=r[++i],bad=s>0?z.l:z.h,good=s>0?z.h:z.l
     if(s*(bad-p.sl)<=0||s*(good-p.t2)>=0)break
@@ -113,9 +145,10 @@ export function quality25(){
    const data=r.slice(-10000)
    let report=data.length+'/10.000 nến · '+(data.length<10000?'chưa đủ dữ liệu':'đủ dữ liệu')
    if(data.some((b,i)=>!Number.isFinite(b.cv)||i&&b.t!==data[i-1].T+1))report+=' · dữ liệu gián đoạn, dừng kiểm định'
-   else if(data.length>=116)for(const m of ['pivot','edge']){
+   else if(data.length>=116)for(const m of ['forecast','pivot','edge']){
+    if(m==='forecast'&&data.length<175){report+='\nDự phóng · thiếu mẫu';continue}
     const a=replay(data,s,m)
-    report+='\n'+(m==='pivot'?'Cực trị':'Biên 20')+' · '+a.n+' lệnh · '+a.wins+' thắng / '+a.loss+' thua · '+a.sum.toFixed(2)+'R'
+    report+='\n'+(m==='forecast'?'Dự phóng':m==='pivot'?'Cực trị':'Biên 20')+' · '+a.n+' lệnh · '+a.wins+' thắng / '+a.loss+' thua · '+a.sum.toFixed(2)+'R'
    }
    cache.set(k,{stamp,report})
   }
@@ -136,6 +169,11 @@ export function quality25(){
    }
    hist.log.unshift(record);hist.log.length=Math.min(100,hist.log.length)
    try{localStorage.setItem('viet14.v25.'+k,JSON.stringify(hist));hist.unsaved=false}catch{hist.unsaved=true}
+   if(p.fill==null&&p.created!==now){
+    plans.delete(k)
+    const next=process(a,f,s,v,data,now)
+    return {...next,previous:reason}
+   }
    plans.set(k,{end:reason,until:b.T+step})
    return {s,state:reason+' · tìm lại sau khi đóng '+tf(f),hist}
   }
@@ -143,9 +181,10 @@ export function quality25(){
    if(b.T<p.until)return {s,state:p.end+' · đợi nến mới',hist}
    plans.delete(k);p=null
   }
+  if(p&&p.fill==null&&b.T>p.bar&&block(p)&&v.x.event-p.event<=12000){plans.delete(k);p=null}
   if(!p){
    const q=propose(r,s,c,aux)
-   if(!q)return {s,state:'TÌM KIẾM · thiếu biên hợp lệ',hist}
+   if(!q||s*(c-q.sl)<=0||s*(c-q.t2)>=0)return {s,state:'TÌM KIẾM · thiếu biên hợp lệ',hist}
    p={...q,created:now,bar:b.T,event:v.x.event}
    plans.set(k,p)
   }
@@ -187,10 +226,12 @@ export function quality25(){
  }
  function describe(q){
   if(!q?.e)return q?.state||'CHỜ'
-  return ['Loại '+q.grade+' · '+q.state+(q.reaction?' · '+q.reaction:''),'Vùng '+fmt(q.e-q.w)+' – '+fmt(q.e+q.w),
+  const z=q.forecast
+  const projection=z?(q.s>0?'Đáy hồi':'Đỉnh bật')+' trong 6 nến · '+fmt(z.lo)+' – '+fmt(z.hi)+' · trung vị '+fmt(z.mid)+' · '+z.n+' mẫu':'Thiếu mẫu dự phóng · chỉ xét cấu trúc'
+  return [q.previous?'Đã tính lại · '+q.previous:'','Loại '+q.grade+' · '+q.state+(q.reaction?' · '+q.reaction:''),projection,'Vùng '+fmt(q.e-q.w)+' – '+fmt(q.e+q.w),
    'Entry dự kiến '+fmt(q.e)+' · SL '+fmt(q.sl),
    (q.structure?'':'Tham khảo ATR · ')+'TP1 '+fmt(q.t1)+' · TP2 '+fmt(q.t2)+' · R/R '+rr(q,q.fill??q.e).toFixed(2),
-   q.fill!=null?'Khớp giả định '+fmt(q.fill)+' · '+tf(q.trigger):q.source+' · '+q.near+' khung gần vùng'+(q.frames?' · xét '+q.frames:'')].join('\n')
+   q.fill!=null?'Khớp giả định '+fmt(q.fill)+' · '+tf(q.trigger):q.source+' · '+q.near+' khung gần vùng'+(q.frames?' · xét '+q.frames:'')].filter(Boolean).join('\n')
  }
  function summary(q){
   const line=h=>h[1]+'/'+h[0]+' lãi · '+h[2].toFixed(2)+'R'
@@ -199,30 +240,18 @@ export function quality25(){
  function draw(g,q,f,y,top,bottom,right){
   if(!q)return
   const color=q.s>0?'#6dffcd':'#ff94ab'
-  g.fillStyle='#061928';g.fillRect(12,top,right-12,35);g.fillStyle=color;g.font='bold 11px system-ui'
-  g.fillText('B14 V25 · '+tf(f)+' · '+name(q.s)+' · Mô phỏng',16,top+14,right-20)
-  g.fillText((q.grade?q.grade+' · ':'')+q.state,16,top+29,right-20)
   if(!q.e)return
-  g.fillStyle=color+'33';g.fillRect(12,y(q.e+q.w),right-12,y(q.e-q.w)-y(q.e+q.w))
-  g.setLineDash([4,3]);g.lineWidth=1.5
-  const levels=[['Entry',q.fill??q.e],['SL',q.sl],['TP1',q.t1],['TP2',q.t2]].sort((a,b)=>b[1]-a[1])
-  const gap=Math.min(16,(bottom-top-36)/4)
-  for(const [label,n] of levels){
+  g.fillStyle=color+'19';g.fillRect(12,y(q.e+q.w),right-12,y(q.e-q.w)-y(q.e+q.w))
+  for(const [n,style,dash] of [[q.fill??q.e,color,[]],[q.sl,'#ffa268',[4,3]],[q.t1,color,[2,4]],[q.t2,color,[7,4]]]){
    const h=y(n)
-   if(h<top+36||h>bottom)continue
-   g.strokeStyle=label==='SL'?'#ffa268':color;g.beginPath();g.moveTo(12,h);g.lineTo(right,h);g.stroke()
+   if(h<top||h>bottom)continue
+   g.lineWidth=dash.length?1:1.5;g.setLineDash(dash);g.strokeStyle=style;g.beginPath();g.moveTo(12,h);g.lineTo(right,h);g.stroke()
   }
-  g.setLineDash([]);g.lineWidth=1
-  let last=top+36-gap/2
-  levels.forEach(([label,n],i)=>{
-   const h=y(n),pos=Math.max(last+gap,Math.min(h,bottom-(3.5-i)*gap))
-   last=pos
-   g.strokeStyle=label==='SL'?'#ffa268':color
-   g.beginPath();g.moveTo(108,pos);g.lineTo(126,Math.max(top+36,Math.min(bottom,h)));g.stroke()
-   g.fillStyle='#061928';g.fillRect(12,pos-gap/2,96,gap)
-   g.fillStyle=g.strokeStyle
-   g.fillText((h<top+36?'↑ ':h>bottom?'↓ ':'')+label+' '+fmt(n),15,pos+4,91)
-  })
  }
- return {prune,update,draw,describe,summary,name,fmt,sides,propose,overlap,audit,replay,block,rr}
+ function legend(q,f){
+  if(!q)return ''
+  const title=tf(f)+' · '+name(q.s)+' · Mô phỏng · '+q.state
+  return q.e?title+'\nEntry '+fmt(q.fill??q.e)+' · SL '+fmt(q.sl)+' · TP1 '+fmt(q.t1)+' · TP2 '+fmt(q.t2):title
+ }
+ return {legend,estimate,prune,update,draw,describe,summary,name,fmt,sides,propose,overlap,audit,replay,block,rr}
 }
