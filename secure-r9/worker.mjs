@@ -98,6 +98,15 @@ function hollowIdentity183(data){
  return {kind:'entry',key:data.id};
 }
 export function signalIdentity(data){
+ if(String(data?.id).startsWith('ema01:')){
+  const m=/^ema01:([A-Z0-9]{2,24}USDT):(1m|3m|5m|15m|30m|1h|2h|4h|6h|8h|12h|1d):(-?1):([0-9]{13})$/.exec(data.id);
+  if(!m)return {error:'Sai mã giao cắt BOT 01'};
+  const [,sym,tf,side]=m,long=side==='1';
+  const prefix=(long?'🟢 BOT 01 · LONG':'🔴 BOT 01 · SHORT')+' · '+sym+' · '+tf.slice(-1).toUpperCase()+tf.slice(0,-1)+'\nEMA9 & EMA20 '+(long?'↑':'↓')+' EMA50 · Giá LIVE ';
+  const price=Number(String(data.text).slice(prefix.length));
+  if(!String(data.text).startsWith(prefix)||!Number.isFinite(price)||price<=0)return {error:'Sai tin EMA BOT 01'};
+  return {kind:'entry',key:data.id};
+ }
  if(String(data?.id).startsWith('dual-h3-v3:'))return hollowIdentity183(data);
  const wide=wideIdentity04(data)||wideIdentity05(data);if(wide)return wide;
  const m=/^(bot07|main07):(plan|entry|sos):([A-Z0-9_]{2,30}USDT):([^:]+):([^:]+):?.*$/.exec(String(data?.id||''));
