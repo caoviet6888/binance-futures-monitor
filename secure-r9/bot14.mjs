@@ -229,8 +229,10 @@ export function mount14(make,relay,makeTape){
  <button data-start>Bật quét</button> <button data-stop disabled>Dừng</button><br>
  <label><input type="checkbox"> Telegram riêng B14</label><br>
  <input data-key14 type="password" autocomplete="off" aria-label="Relay Key B14" placeholder="Relay Key B14 · 64 HEX" maxlength="128" style="width:100%;box-sizing:border-box">
+ <div><button type="button" data-remember14>Ghi nhớ khóa B14</button> <button type="button" data-forget14>Quên khóa B14</button>
+ <small data-memory14 role="status" style="display:block">Chỉ ghi nhớ trên trình duyệt riêng của anh trong 30 ngày.</small></div>
  <button data-status14btn>Kiểm tra Telegram B14</button> <button data-test14btn>Gửi thử B14</button>
- <small data-status14 role="status" style="display:block">Khóa chỉ dùng trong tab. Ẩn bot vẫn quét. Dừng hoặc đóng trang sẽ ngừng quét.</small><br>
+ <small data-status14 role="status" style="display:block">Ẩn bot vẫn quét. Dừng hoặc đóng trang sẽ ngừng quét.</small><br>
  <label><input type="checkbox" data-live> Gửi tín hiệu và hủy LIVE V6</label><br>
  <label><input type="checkbox" data-tg29> Telegram V29 · các khung đã chọn</label>
  <br><label><input type="checkbox" data-sos14> 🚨 SOS · Chạm hoặc xuyên Entry V29</label>
@@ -277,10 +279,16 @@ export function mount14(make,relay,makeTape){
  for(const el of [tg,tg29,sos14,live14])el.addEventListener('change',()=>{generation14++;queueMicrotask(show14)})
  for(const ev of ['begin14','end14'])root.addEventListener(ev,()=>{generation14++;queueMicrotask(show14)})
  show14()
+ let remembered=false
+ const validKey14=()=>/^[a-f0-9]{64}$/i.test(key14.value.trim())||(!key14.value.trim()&&remembered)
  async function send14(path,data={}){
   const key=key14.value.trim()
-  if(!/^[a-f0-9]{64}$/i.test(key))throw Error('Nhập Relay Key B14 gồm 64 ký tự HEX')
-  const headers={'Content-Type':'application/json','X-Relay-Key':key}
+  const headers={'Content-Type':'application/json'}
+  if(path!=='memory'&&path!=='forget'){
+   if(!key&&remembered&&path!=='remember')headers['X-B14-Remembered']='1'
+   else if(/^[a-f0-9]{64}$/i.test(key))headers['X-Relay-Key']=key
+   else throw Error('Nhập Relay Key B14 gồm 64 ký tự HEX')
+  }
   if(path==='status')headers['X-B14-Verify']='1'
   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),18000)
   try{
@@ -309,7 +317,7 @@ export function mount14(make,relay,makeTape){
   }
  }
  key14.oninput=()=>{generation14++;tg.checked=false;status14.textContent='Đã tắt gửi tự động khi đổi khóa';show14()}
- tg.onchange=()=>{if(tg.checked&&!/^[a-f0-9]{64}$/i.test(key14.value.trim())){tg.checked=false;status14.textContent='Nhập Relay Key B14 trước khi bật'}else status14.textContent=tg.checked?'Đã bật Telegram riêng B14':'Đã tắt Telegram riêng B14'}
+ tg.onchange=()=>{if(tg.checked&&!validKey14()){tg.checked=false;status14.textContent='Nhập Relay Key B14 trước khi bật'}else status14.textContent=tg.checked?'Đã bật Telegram riêng B14':'Đã tắt Telegram riêng B14'}
  async function deliver14(data,enabled,until,log){
   const generation=generation14
   for(let attempt=0;attempt<3;attempt++){
@@ -384,6 +392,26 @@ export function mount14(make,relay,makeTape){
   }catch(e){if(!sos){receipts.set(key,'Lỗi · '+e.message)}log.textContent=(sos?' SOS · ':' V29 · ')+e.message}finally{pending29.delete(id)}
  }
  function mount(){if(!root.isConnected)document.getElementById('vietBot13')?.after(root)}
+ const rememberBtn=$('[data-remember14]'),forgetBtn=$('[data-forget14]'),memoryLog=$('[data-memory14]')
+ const initialHint=key14.placeholder
+ async function memory14(action){
+  rememberBtn.disabled=forgetBtn.disabled=true
+  const before=key14.value
+  if(action==='forget'){remembered=false;key14.value='';key14.dispatchEvent(new Event('input'));key14.placeholder=initialHint}
+  try{
+   if(action!=='memory')await send14(action)
+   remembered=!!(await send14('memory')).remembered
+   if(action==='remember'&&!remembered)throw Error('Trình duyệt chưa lưu được quyền dùng khóa. Kiểm tra cookie.')
+   if(action==='forget'&&remembered)throw Error('Chưa xóa được quyền ghi nhớ. Hãy thử lại.')
+   if(action==='remember'&&key14.value===before)key14.value=''
+   key14.placeholder=remembered?'Đã ghi nhớ B14 · Nhập khóa mới để thay đổi':initialHint
+   memoryLog.textContent=remembered?'Đã ghi nhớ B14 trên trình duyệt này · tối đa 30 ngày.':action==='forget'?'Đã quên khóa B14 và tắt gửi tự động.':'Chỉ ghi nhớ trên trình duyệt riêng của anh trong 30 ngày.'
+  }catch(e){memoryLog.textContent=(action==='forget'?'Chưa xác nhận xóa khóa. ':'')+e.message}
+  finally{rememberBtn.disabled=forgetBtn.disabled=false}
+ }
+ rememberBtn.onclick=()=>memory14('remember')
+ forgetBtn.onclick=()=>memory14('forget')
+ void memory14('memory')
  mount();setInterval(mount,3000)
  group.onchange=()=>custom.hidden=group.selectedIndex!==4
 

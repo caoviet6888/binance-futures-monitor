@@ -26,6 +26,26 @@ try{
  assert.equal((await post(status,{},'bad')).status,403)
  assert.equal((await post(status,{},key,'https://other.example')).status,403)
  assert.equal((await post(status)).status,200);assert.equal(calls.length,0)
+ const save='/relay14/remember',forget='/relay14/forget',memory='/relay14/memory'
+ assert.equal((await post(save,{},'bad')).status,403)
+ const persisted=(await post(save)).headers.get('set-cookie')
+ assert.match(persisted,/Path=\/relay14\/; Max-Age=2592000; HttpOnly; Secure; SameSite=Strict/)
+ assert.ok(!persisted.includes(key))
+ const ticket=persisted.split(';')[0],login=cookie
+ const withTicket=(path,credentials=cookie)=>worker.fetch(new Request(origin+path,{method:'POST',headers:{Origin:origin,Cookie:credentials,'X-B14-Remembered':'1'},body:'{}'}),env)
+ assert.equal((await withTicket(status,ticket)).status,401)
+ cookie=login+'; '+ticket
+ assert.equal((await (await post(memory,{},'')).json()).remembered,true)
+ assert.equal((await withTicket(status)).status,200)
+ assert.equal((await withTicket(save)).status,403)
+ assert.equal((await post(status,{},'bad')).status,403)
+ env.BOT14_RELAY_KEY='c'.repeat(64)
+ assert.equal((await withTicket(status)).status,403)
+ env.BOT14_RELAY_KEY=key
+ assert.match((await withTicket(forget)).headers.get('set-cookie'),/Max-Age=0;/)
+ cookie=login
+ assert.equal((await withTicket(status)).status,403)
+ console.log('PASS B14 remember, session, key rotation, forget, no raw key stored')
  assert.equal((await post(alert,{id:'bot07:test',text:'abc'})).status,400)
  const data={id:'trend14v29:BTC:1h:LONG:1790000000000:4',text:'BOT 14 V29 · BTCUSDT · H1 LONG · MÔ PHỎNG\nEntry 100 · SL 99 · TP1 103'}
  assert.equal((await post(alert,data)).status,200)
