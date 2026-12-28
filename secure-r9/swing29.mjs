@@ -77,7 +77,7 @@ export function swing29(){
     const z=a?.z||candidate
     if(!z){
      if(w?.cancel||p?.zones.length)invalidated.add(key)
-     const text=prefix+' · '+(w?.cancel?'Phá gốc sóng':p?.zones.some(z=>z.backup)?'Chỉ có Biên 20 · xem V28':available.length?'Đã qua TP1 sau chạm · chờ sóng mới':'Chờ vùng hồi hợp lệ')
+     const text=prefix+' · '+(w?.cancel?'Phá gốc sóng':p?.zones.some(z=>z.backup)?'Chỉ có Biên 20 · xem V28':'Chờ vùng hồi hợp lệ')
      details.set(key,text);rows.push({score:-1,text});continue
     }
     const current=p?.zones.find(b=>b.e===z.e&&b.name===z.name)

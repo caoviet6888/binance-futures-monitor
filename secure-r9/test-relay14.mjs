@@ -138,7 +138,7 @@ try{
  new Function('root','tg','$','key14','stop','fetch','Date','time','localStorage',src.slice(src.indexOf('const tg29=$'),src.indexOf('function mount(){if(!root.isConnected')))(root,tg,el,Object.assign(el('key'),{value:key}),{disabled:false},relay,clock,String,{})
  const selected=records.map(([coin,tf,side,code])=>{
   const f=tf.slice(1)+tf[0].toLowerCase()
-  return {coin,tf,side,code,key:coin+f+':'+side,reason:'Chờ'}
+  return {coin,tf,side,code,wave:1,key:coin+f+':'+side,reason:'Chờ'}
  })
  selected[0].current={id:'trend14v29:BTC:1m:LONG:1800000000000:2',text:'BOT 14 V29 · BTCUSDT · M1 LONG · MÔ PHỎNG\nKịch bản đang theo dõi'}
  const values=[48139.8,48077.13,48145.18,48111.16,47997.75,48417.1,48486.8,48723,1.86]
@@ -162,7 +162,7 @@ try{
  assert.equal(reports.join(' ').match(/(?:BTC|ETH|XAU) [MHD]\d+ (?:LONG|SHORT)/g).length,60)
  for(const fragment of ['🟢 BTC M15 LONG · Tham khảo','🔴 BTC M15 SHORT','D1/H4 chưa cùng hướng','LIVE 48139.8','Vùng 48077.13 – 48145.18','Entry dự kiến 48111.16 · SL 47997.75','TP1 48417.1 · TP2 48486.8 · TP3 48723','R/R ròng TP2 1.86'])assert.ok(reports[0].includes(fragment),fragment)
  assert.match(el('[data-reportlog14]').textContent,/Telegram đã nhận chi tiết · 60/)
- Object.assign(selected[1],{code:'watch',levels:values,reason:'THAM KHẢO · Chờ hồi'})
+ Object.assign(selected[1],{code:'watch',levels:[48139.8,48077.13,48145.18,48111.16,48417.1,47997.75,47900,47800,1.86],reason:'THAM KHẢO · Chờ hồi'})
  root.frames29(selected);await flush();root.frames29(selected)
  assert.equal(jobs.length,8)
  const extra=JSON.parse(requests.at(-1).init.body).text
@@ -175,7 +175,10 @@ try{
   return JSON.parse(requests.at(-1).init.body).text
  }
  const revised=[48306.3,48225.04,48263.1,48244.07,48063.3,48417.1,48486.8,48723,.77]
- const replaced=await next30({levels:revised})
+ await next30({levels:revised})
+ await next30({levels:values})
+ assert.equal(jobs.length,8)
+ const replaced=await next30({levels:revised,wave:2})
  assert.match(replaced,/THAY ENTRY · Tham khảo\nHủy Entry dự kiến cũ 48111.16\nEntry dự kiến 48244.07/)
  assert.match(replaced,/0.77 ⚠ R\/R dưới 1,5/)
  assert.equal(jobs.length,9)
@@ -184,17 +187,59 @@ try{
  await next30({levels:revised,code:'watch'})
  assert.equal(jobs.length,9)
  const levels30=revised.slice();levels30[4]=48060;levels30[8]=-.00144
- const adjusted=await next30({levels:levels30})
- assert.match(adjusted,/CẬP NHẬT SL\/TP/)
- assert.match(adjusted,/≈ 0 \(âm sau phí\)/)
- assert.equal(jobs.length,10)
- const canceled=await next30({invalid:true,levels:null,code:'wait',reason:'Phá gốc sóng'})
- assert.match(canceled,/HỦY DỰ KIẾN\nHủy Entry dự kiến cũ 48244.07/)
+ await next30({levels:levels30})
+ assert.equal(jobs.length,9)
+ const canceled=await next30({invalid:true,broken:true,levels:null,code:'wait',reason:'Phá gốc sóng'})
+ assert.ok(canceled.includes('HỦY DỰ KIẾN')&&canceled.includes('48244.07'))
  await next30({})
+ await next30({levels:values,invalid:false,broken:false,code:'watch',reason:'THAM KHẢO'})
+ assert.equal(jobs.length,10)
+ assert.match(await next30({wave:3}),/MỚI · Tham khảo/)
+ const xau=selected.find(r=>r.coin==='XAU'&&r.tf==='M15'&&r.side==='SHORT')
+ const levels34=[3600.49,3599.36,3600.59,3599.98,3602.23,3593.8,3590.8,3576.81,.74]
+ const tick34=async(price,invalid=false)=>{
+  Object.assign(xau,{price,invalid,code:invalid?'wait':'watch',levels:invalid?null:[price,...levels34.slice(1)],reason:invalid?'Đã qua TP1 sau chạm':'THAM KHẢO'})
+  return next30({})
+ }
+ const filter=el('[data-rr34]')
+ filter.checked=true
+ await tick34(3600.49)
  assert.equal(jobs.length,11)
- assert.match(await next30({levels:values,invalid:false,code:'watch',reason:'THAM KHẢO'}),/MỚI · Tham khảo/)
- tg.checked=false;await next30({levels:revised})
+ filter.checked=false
+ assert.match(await tick34(3600.49),/V34 · KỊCH BẢN/)
+ for(const v of [3600.61,3600.02,3600.61,3600.32,3594.32])await tick34(v,v>3600.59)
  assert.equal(jobs.length,12)
+ filter.checked=true
+ assert.match(await tick34(3593.8,true),/3599.98.*\nĐã qua TP1 sau chạm/)
+ filter.checked=false
+ await tick34(3600.32);await tick34(3593.7,true)
+ assert.equal(jobs.length,13)
+ xau.wave=2
+ assert.match(await tick34(3600.32),/MỚI · Tham khảo/)
+ assert.match(await tick34(3602.24,true),/Chạm SL/)
+ tg.checked=false;await next30({levels:revised,wave:4})
+ assert.equal(jobs.length,15)
+ const mem34=new Map(),messages34=[]
+ function tab34(){
+  const ui=new Map(),get=k=>{if(!ui.has(k))ui.set(k,new EventTarget());return ui.get(k)}
+  const mock=async(_,opts)=>{messages34.push(JSON.parse(opts.body).records);return Response.json({ok:true})}
+  const session={getItem:k=>mem34.get(k),setItem:(k,v)=>mem34.set(k,v)}
+  new Function('root','tg','$','key14','stop','fetch','Date','time','localStorage','sessionStorage',src.slice(src.indexOf('const tg29=$'),src.indexOf('function mount(){if(!root.isConnected')))(get('root'),get('tg'),get,Object.assign(get('key'),{value:key}),{disabled:false},mock,clock,String,{},session)
+  get('tg').checked=get('[data-tg29]').checked=true
+  return get
+ }
+ let tab=tab34(),now34=clock.now()
+ clock.now=()=>now34
+ async function btc34(entry,first=false){
+  tab('root').frames29([{coin:'BTC',tf:'H1',side:'LONG',key:'BTC1h:LONG',wave:1800000000000,expires:1800021600000,reason:'THAM KHẢO',code:'watch',levels:[48300,entry-50,entry+50,entry,entry===48125.37?47922.23:47462.5,48486.8,49438,49580,2.76]}])
+  if(first)await tab('[data-report14]').onclick()
+  await flush()
+ }
+ await btc34(48125.37,true);await btc34(47930.93);await btc34(48125.37)
+ tab=tab34();await btc34(47930.93);now34+=16000;await btc34(47930.93)
+ assert.equal(messages34.length,1)
+ assert.equal(messages34[0][0][5][3],48125.37)
+ console.log('PASS BTC H1 A/B/A lock across tab reload')
  const watchSource=readFileSync(new URL('./watch14.mjs',import.meta.url),'utf8')
  const rank32=new Function(watchSource.slice(watchSource.indexOf(' function rank32'),watchSource.indexOf(' const panel31='))+';return rank32')()
  const now32=1800000000000,samples=new Map()
@@ -305,7 +350,7 @@ try{
  draw30(ctx,{s:1,best:{e:100,sl:99,t1:101,t2:102},t3:103},v=>150-v,20,130,310)
  assert.deepEqual(labels.map(l=>l[0]),['TP3 103','TP2 102','TP1 101','Entry 100','SL 99'])
  assert.ok(labels.every(([,y],i)=>y>=20&&y<=130&&(!i||y-labels[i-1][1]>=16)))
- console.log('PASS V30 replacement, low R/R, LIVE gap, revision, cancellation, renewal, opt-out, chart label layout')
+ console.log('PASS V34 wave lock, XAU replay, R/R filter, LIVE gap, SL, TP1, cancellation, renewal, opt-out, chart label layout')
  assert.match(el('[data-frames14]').textContent,/BTC M1 LONG · Chờ · Đã gửi/)
  assert.match(el('[data-frames14]').textContent,/XAU D1 SHORT/)
  console.log('PASS V29 60 selections, late enable, automatic report, duplicate suppression, validation')

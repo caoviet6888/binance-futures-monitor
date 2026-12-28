@@ -358,7 +358,7 @@ async function relay14(req,env,url){
    lines.push(text)
   }
   const detailed=rows.some(r=>r.length>=6)
-  const text=detailed?'BOT 14 V30 · KỊCH BẢN THEO KHUNG\nMô phỏng · Các mức tham khảo có thể thay đổi\n\n'+lines.join('\n\n'):'BOT 14 V29 · TRẠNG THÁI THEO DÕI\nHướng đã chọn · Không phải tín hiệu vào lệnh\n'+lines.join('\n')
+  const text=detailed?'BOT 14 V34 · KỊCH BẢN THEO KHUNG\nMô phỏng · Các mức tham khảo có thể thay đổi\n\n'+lines.join('\n\n'):'BOT 14 V29 · TRẠNG THÁI THEO DÕI\nHướng đã chọn · Không phải tín hiệu vào lệnh\n'+lines.join('\n')
   if(text.length>4000)return json({ok:false,error:'Bản tin V29 quá dài'},400)
   return private14(env,{text})
  }

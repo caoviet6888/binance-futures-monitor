@@ -234,18 +234,19 @@ export function mount14(make,relay,makeTape){
  <button type="button" data-checkmemory14>Kiểm tra khóa đã lưu</button> <button data-status14btn>Kiểm tra Telegram B14</button> <button data-test14btn>Gửi thử B14</button>
  <small data-status14 role="status" style="display:block">Ẩn bot vẫn quét. Dừng hoặc đóng trang sẽ ngừng quét.</small><br>
  <label><input type="checkbox" data-live> Gửi tín hiệu và hủy LIVE V6</label><br>
- <label><input type="checkbox" data-tg29> Telegram V30 · theo dõi các khung V29</label>
+ <label><input type="checkbox" data-tg29> Telegram V34 · theo dõi các khung V29</label>
+ <br><label><input type="checkbox" data-rr34> Chỉ gửi dự kiến có R/R ròng TP2 ≥ 1,5</label>
  <br><label><input type="checkbox" data-sos14> 🚨 SOS · Chạm hoặc xuyên Entry V29</label>
  <small>Chỉ vùng đã khóa · một lần mỗi kịch bản · cần Telegram riêng B14. Có thể bật độc lập với tin V29.</small>
  <br><label><input type="checkbox" data-priority33> Telegram V33 · Đổi hướng ưu tiên V32</label>
  <br><label><input type="checkbox" data-sos33> 🚨 SOS V33 · Chạm hoặc xuyên Entry ưu tiên</label>
- <small style="display:block">Hai mục độc lập với V30 và SOS V29. V33 có thể báo cả vùng tham khảo chưa xác nhận.</small>
+ <small style="display:block">Hai mục độc lập với V34 và SOS V29. V33 có thể báo cả vùng tham khảo chưa xác nhận.</small>
  <small data-log33 role="status" style="display:block"></small>
  <small data-soslog14 role="status"></small>
  <small data-ready14 role="status" style="display:block"></small><small data-log29 role="status"></small>
- <div style="margin:8px 0"><button type="button" data-report14>Gửi chi tiết các khung V30</button>
+ <div style="margin:8px 0"><button type="button" data-report14>Gửi chi tiết các khung V34</button>
  <small data-reportlog14 role="status" style="display:block"></small>
- <small>Sau 15 giây, V30 gửi tổng hợp rồi báo khi có Entry dự kiến mới, thay đổi Entry/SL/TP hoặc hủy vùng. Tin tham khảo chưa xác nhận. V29 giữ nguyên điều kiện khóa và xác nhận.</small>
+ <small>Sau 15 giây, V34 gửi tổng hợp. Mỗi sóng giữ nguyên Entry, SL và TP đã gửi. Bộ lọc chỉ áp dụng cho dự kiến mới, không chặn hủy hoặc SOS. Tin tham khảo chưa xác nhận. V29 giữ nguyên điều kiện khóa và xác nhận.</small>
  <details><summary>Trạng thái từng khung V29</summary><small data-frames14 style="white-space:pre-line;display:block"></small></details></div>
  <div data-ws hidden></div>
  <div data-old14 hidden><details open><summary>Nhật ký LIVE V6</summary><div data-events style="max-height:280px;overflow:auto"></div></details><details><summary>V5 · Nhật ký đối chứng</summary><div data-shadow></div></details>
@@ -289,10 +290,10 @@ export function mount14(make,relay,makeTape){
  }
  let generation14=0
  function show14(){
-  const types=[live14.checked&&'V6',tg29.checked&&'V30',sos14.checked&&'SOS',priority33.checked&&'Ưu tiên V33',sos33.checked&&'SOS V33'].filter(Boolean)
+  const types=[live14.checked&&'V6',tg29.checked&&'V34',sos14.checked&&'SOS',priority33.checked&&'Ưu tiên V33',sos33.checked&&'SOS V33'].filter(Boolean)
   $('[data-ready14]').textContent=!tg.checked?'Tự động đang tắt · Tin thử vẫn gửi được.':
-   !types.length?'Chọn loại tin V6, V30, V33 hoặc SOS.':stop.disabled?'Đã dừng · Bấm Bật quét để nhận '+types.join(', '):
-   'Đang theo dõi '+types.join(', ')+' · V30/V33/SOS cần chọn khung và hướng.'
+   !types.length?'Chọn loại tin V6, V34, V33 hoặc SOS.':stop.disabled?'Đã dừng · Bấm Bật quét để nhận '+types.join(', '):
+   'Đang theo dõi '+types.join(', ')+' · V34/V33/SOS cần chọn khung và hướng.'
  }
  for(const el of [priority33,sos33])el.addEventListener('change',show14)
  for(const el of [tg,tg29,sos14,live14])el.addEventListener('change',()=>{generation14++;queueMicrotask(show14)})
@@ -357,33 +358,84 @@ export function mount14(make,relay,makeTape){
  const previews30=new Map(),uncertain30=new Map()
  const fingerprint30=r=>r.invalid?'cancel':r.levels?.slice(3,8).map(x=>x?.toFixed(2)).join('|')
  let retryAt30=0
- function changed30(r){
-  const prev=previews30.get(r.key)
-  if(uncertain30.has(r.key)&&uncertain30.get(r.key)===fingerprint30(r))return null
-  if(r.invalid&&prev)return {...r,code:'cancel',levels:null,prior:prev[3]}
-  if(!r.levels||r.code!=='watch')return null
-  if(!prev)return {...r,code:'new'}
-  const diff=i=>prev[i]?.toFixed(2)!==r.levels[i]?.toFixed(2)
-  if([3,4,5,6,7].some(diff))return {...r,code:diff(3)?'replace':'revise',prior:prev[3]}
-  return null
+ const rr34=$('[data-rr34]')
+ const cache34='viet14.preview34'
+ try{rr34.checked=sessionStorage.getItem('viet14.rr34')==='1'}catch{}
+ rr34.addEventListener('change',()=>{try{sessionStorage.setItem('viet14.rr34',rr34.checked?'1':'0')}catch{}})
+ function save34(){
+  try{sessionStorage.setItem(cache34,JSON.stringify([...previews30]))}catch{}
  }
- function clearReport14(){uncertain30.clear();previews30.clear();retryAt30=0;reported=false;changedAt=Date.now();attempts.clear();reportLog.textContent=''}
+ try{
+  for(const [key,p] of JSON.parse(sessionStorage.getItem(cache34)||'[]')){
+   if(Number.isFinite(p.wave)&&Array.isArray(p.levels)&&p.levels.length===9)previews30.set(key,p)
+  }
+ }catch{}
+ // Observe the published Entry independently of the zone currently ranked first.
+ function observe34(r){
+  const p=previews30.get(r.key)
+  if(!p||p.closed||p.reason)return
+  if(Date.now()>p.expires){
+   if(!(r.wave>p.wave&&r.code==='watch'&&r.levels&&(!rr34.checked||r.levels[8]>=1.5))){
+    p.reason='Hết hạn theo dõi';save34()
+   }
+   return
+  }
+  const price=r.price??r.levels?.[0],s=r.side==='LONG'?1:-1
+  const [, , ,entry,sl,tp1]=p.levels
+  const touched=p.touched
+  if(Number.isFinite(price)){
+   if(price===entry||(p.last-entry)*(price-entry)<0)p.touched=true
+   p.last=price
+   if(s*(price-sl)<=0)p.reason='Chạm SL'
+   else if(p.touched&&s*(price-tp1)>=0)p.reason='Đã qua TP1 sau chạm'
+  }
+  if(r.broken&&r.wave===p.wave)p.reason='Phá gốc sóng'
+  if(p.reason||p.touched!==touched)save34()
+ }
+ function changed30(r){
+  const p=previews30.get(r.key)
+  if(r.current||r.code==='end')return null
+  if(p?.reason&&!p.closed)return {...r,invalid:true,code:'cancel',reason:p.reason,levels:null,prior:p.levels[3]}
+  if(!r.levels||r.code!=='watch'||r.broken||r.invalid||!Number.isFinite(r.wave))return null
+  if(rr34.checked&&!(r.levels[8]>=1.5))return null
+  if(p&&r.wave<=p.wave)return null
+  const change=!p||p.closed?{code:'new'}:{code:'replace',prior:p.levels[3]}
+  return {...r,...change}
+ }
+ function select34(rows,summary,manual){
+  const out=[]
+  for(const r of rows){
+   const p=previews30.get(r.key)
+   let next=changed30(r)
+   if(summary&&next?.code==='new')next={...next,code:'watch'}
+   if(summary&&!next&&r.code!=='watch'&&!p)next=r
+   if(manual&&!next&&p&&!p.closed&&!p.reason&&Number.isFinite(r.price)&&(!rr34.checked||p.levels[8]>=1.5)){
+    next={...r,wave:p.wave,levels:[r.price,...p.levels.slice(1)],code:'watch',reason:'Dự kiến',repeat:true}
+   }
+   if(next&&(manual||uncertain30.get(r.key)!==fingerprint30(next)||!uncertain30.has(r.key)))out.push(next)
+  }
+  return out
+ }
+ function clearReport14(){uncertain30.clear();retryAt30=0;reported=false;changedAt=Date.now();attempts.clear();reportLog.textContent=''}
  for(const el of [tg,tg29,key14])el.addEventListener(el===key14?'input':'change',clearReport14)
  for(const ev of ['begin14','end14'])root.addEventListener(ev,()=>{clearReport14();rows14=[];frameInfo.textContent='';receipts.clear()})
- async function report14(extra=false){
+ async function report14(extra=false,manual=false){
   if(reporting)return
-  if(!active29()){reportLog.textContent='Bật quét, Telegram riêng B14 và Telegram V30 trước.';return}
+  if(!active29()){reportLog.textContent='Bật quét, Telegram riêng B14 và Telegram V34 trước.';return}
   if(!rows14.length||Date.now()-updated14>6000){reportLog.textContent='Chọn LONG hoặc SHORT theo khung và chờ cập nhật.';return}
   reporting=true;reported=true;retryAt30=0;reportBtn.disabled=true
   const signature=lastSet,stamp=changedAt
-  const selected=extra?rows14.map(changed30).filter(Boolean).slice(0,10):rows14
+  const selected=select34(rows14,!extra,manual).slice(0,extra?10:60)
   const size=10
   let sent=0,inFlight=[]
   try{
+   if(!selected.length){reportLog.textContent='V34 · Không có mục mới đủ điều kiện.';return}
    for(let i=0;i<selected.length;i+=size){
     if(i)await new Promise(resolve=>setTimeout(resolve,1250))
     if(!active29()||stamp!==changedAt||signature!==lastSet)return
-    const batch=(extra?selected:rows14).slice(i,i+size)
+    const keys=new Set(selected.slice(i,i+size).map(r=>r.key))
+    const batch=select34(rows14.filter(r=>keys.has(r.key)),!extra,manual)
+    if(!batch.length)continue
     const records=batch.map(r=>[r.coin,r.tf,r.side,r.code,r.reason,r.levels??null,...(r.prior==null?[]:[r.prior])])
     reportLog.textContent='Đang gửi chi tiết… '+sent+'/'+selected.length
     inFlight=batch
@@ -391,9 +443,16 @@ export function mount14(make,relay,makeTape){
     if(stamp!==changedAt||signature!==lastSet)return
     for(const r of batch){
      uncertain30.delete(r.key)
-     if(r.levels&&['watch','new','replace','revise'].includes(r.code))previews30.set(r.key,r.levels.slice())
-     else if(r.invalid||r.current||r.code==='end')previews30.delete(r.key)
+     if(r.repeat)continue
+     if(r.code==='cancel'){
+      const p=previews30.get(r.key)
+      if(p)p.closed=true
+     }else if(r.levels&&['watch','new','replace'].includes(r.code)){
+      const [last,,,entry]=r.levels
+      previews30.set(r.key,{wave:r.wave,expires:r.expires,levels:r.levels.slice(),last,touched:last===entry})
+     }
     }
+    save34()
     sent+=batch.length
    }
    reportLog.textContent='Telegram đã nhận chi tiết · '+sent+' lựa chọn · '+time(Date.now())
@@ -406,7 +465,7 @@ export function mount14(make,relay,makeTape){
   }
   finally{reporting=false;reportBtn.disabled=false}
  }
- reportBtn.onclick=()=>report14()
+ reportBtn.onclick=()=>report14(false,true)
  root.frames29=rows=>{
   const now=Date.now(),signature=rows.map(r=>r.key).join('|')
   if(lastSet!==signature){lastSet=signature;clearReport14()}
@@ -415,10 +474,16 @@ export function mount14(make,relay,makeTape){
   const info=rows.length?lines.join('\n'):'Chưa chọn khung và hướng LONG/SHORT.'
   if(frameInfo.textContent!==info)frameInfo.textContent=info
   if(!active29()||!rows.length)return
-  for(const r of rows)if(r.current||r.code==='end'){previews30.delete(r.key);uncertain30.delete(r.key)}
+  for(const r of rows){
+   if(r.current||r.code==='end'){
+    const p=previews30.get(r.key)
+    if(p&&!p.closed){p.closed=true;save34()}
+    uncertain30.delete(r.key)
+   }else observe34(r)
+  }
   if(!reporting&&now>=retryAt30){
    if(!reported&&now-changedAt>=15000)void report14()
-   else if(reported&&rows.some(changed30))void report14(true)
+   else if(reported&&select34(rows,false,false).length)void report14(true)
   }
   for(const r of rows){
    if(r.current&&attempts.get(r.key)!==r.current.id)void root.sendSwing29(r.current)

@@ -566,7 +566,8 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
     const code=current?'active':!view.has(coin+f)?'live':reason.includes('THAM KHẢO')?'watch':/HỦY|DỪNG|Hết hạn|Chạm TP|Chạm SL/.test(reason)?'end':'wait'
     const plot=swing.plots.get(key),z=plot?.best,price=quote26(coin,now)?.price
     const levels=z&&Number.isFinite(price)?[price,z.e-z.w,z.e+z.w,z.e,z.sl,z.t1,z.t2,plot.t3??null,z.rr]:null
-    channels.push({coin,rank:plot?.rank,tf:label(f),side,key,current,reason,code,levels,invalid:swing.invalidated.has(key)})
+    const plan=view.get(coin+f)?.plans27?.find(p=>p.s===(bit===1?1:-1))
+    channels.push({coin,price,wave:plan?.start,expires:plan?.end,broken:!!plan?.cancel,rank:plot?.rank,tf:label(f),side,key,current,reason,code,levels,invalid:swing.invalidated.has(key)})
    }
    document.getElementById('vietBot14')?.frames29?.(channels)
    const ranks=new Map()
