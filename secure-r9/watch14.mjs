@@ -14,7 +14,8 @@ export function decide14(mask,m,x){
  if(!(risk>0&&x.c>risk*2))return wait('Kiểm tra ATR')
  return {s,hit,reason:'RSI và MACD cùng hướng',entry:x.c,sl:x.c-s*risk,tp:x.c+s*2*risk}
 }
-export function watch14({turn,seq,waves:w21,forecast,history19,finder,wy,review,judge,early,lab,geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
+export function watch14({entry,turn,seq,waves:w21,forecast,history19,finder,wy,review,judge,early,lab,geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
+ const tiles24=new Map()
  const store='viet14.watch11',picks={},quotes=new Map(),view=new Map(),rows=[],cards=new Map()
  let socket,retry,alive=0,overlay='',warn='',signature=''
  try{
@@ -114,10 +115,23 @@ export function watch14({turn,seq,waves:w21,forecast,history19,finder,wy,review,
   for(const bit of [1,2])buttons.push(button(line,bit===1?'LONG':'SHORT',()=>{
    const key=chosen()+f,v=(picks[key]||0)^bit
    if(v)picks[key]=v;else delete picks[key]
+   entry.prune(key,v)
+   if(key===overlay&&mode===240+bit&&!(v&bit))overlay=''
    try{localStorage.setItem(store,JSON.stringify(picks))}catch{warn='Chỉ lưu trong tab'}
    select(f);connect();update()
   }))
   rows.push(buttons)
+  for(const bit of [1,2]){
+   const box=document.createElement('div'),heading=document.createElement('b'),body=document.createElement('div'),stats=document.createElement('small')
+   box.hidden=true;box.dataset.side=bit;heading.className=bit===1?'up':'down'
+   box.append(heading,body,stats)
+   const plot=button(box,'Vẽ V24 · '+label(f)+' · '+entry.name(bit===1?1:-1),()=>{
+    if(!(picks[chosen()+f]&bit))return
+    select(f);open(f,240+bit)
+   })
+   $('entries24').append(box)
+   tiles24.set(f+':'+bit,{box,heading,body,stats,plot})
+  }
   const card=document.createElement('article'),title=document.createElement('b'),desc=document.createElement('div')
   const detail=document.createElement('details'),sum=document.createElement('summary'),note=document.createElement('div'),teach=document.createElement('details'),ts=document.createElement('summary'),info=document.createElement('div')
   note.style.cssText='margin-bottom:6px'
@@ -211,15 +225,16 @@ export function watch14({turn,seq,waves:w21,forecast,history19,finder,wy,review,
   if(!retry)connect()
   const c=chosen(),now=Date.now(),active=enabled(c),on=running()
   $('legacy').hidden=active
-  $('watchNote').textContent=(active?'Chỉ xét khung đã chọn · Các khung khác để tham khảo':'Chưa chọn hướng · Dùng M5 mặc định')+(warn?' · '+warn:'')
+  $('watchNote').textContent=(active?'V24 · Chỉ tìm hướng đã bật · Mô phỏng':'V24 · Chọn LONG hoặc SHORT theo khung bên dưới')+(warn?' · '+warn:'')
   for(const a of coins)for(const f of frames){
    const key=a+f,mask=picks[key]
-   if(!mask||!on){view.delete(key);continue}
+   if(!mask||!on){view.delete(key);entry.prune(key,0);continue}
    const m=result.get(key),d=quotes.get(key),old=view.get(key)
    if(m?.R?.length>=40)history19.sync(key,a,f,m.R)
    const reuse=old&&old.mask===mask&&old.d===d&&old.m===m&&now-d.E<=6000&&now<=d.k.T
    const x=reuse?old.x:read(m?.R,d,now,f)
    if(!x){view.delete(key);continue}
+   const plans24=entry.update(a,f,mask,{x,m,d},result,now)
    const log=logs[key],signal=geo.assess(mask,m,x,log)
    const {changed,current:out}=geo.track(log,signal,x,m.R)
    if(changed)try{localStorage.setItem(prefix+key,JSON.stringify(log))}catch{warn='Chưa lưu được lịch sử V12'}
@@ -231,7 +246,7 @@ export function watch14({turn,seq,waves:w21,forecast,history19,finder,wy,review,
    if(plan!==state.plan||last!==state.log.at(-1)||done!==last?.done){
     try{localStorage.setItem(key14+key,JSON.stringify(state))}catch{warn='Chưa lưu được lịch sử V14'}
    }
-   view.set(key,{mem:history19.jobs.get(key),x,out,m,d,mask,signal,live,locked:v13.current,wave})
+   view.set(key,{plans24,mem:history19.jobs.get(key),x,out,m,d,mask,signal,live,locked:v13.current,wave})
   }
   if(on)history19.pump(Object.keys(picks))
   for(const a of coins){
@@ -320,6 +335,16 @@ export function watch14({turn,seq,waves:w21,forecast,history19,finder,wy,review,
    const key=c+f,mask=picks[key],{card,title,desc,panel,body,waveBox}=cards.get(f)
    const {x,out,signal,m,live,locked}=view.get(key)||{},pattern=out?.p
    rows[i].forEach((b,j)=>b.setAttribute('aria-pressed',j?!!(mask&j):!!mask))
+   for(const bit of [1,2]){
+    const t=tiles24.get(f+':'+bit),s=bit===1?1:-1
+    t.box.hidden=!(mask&bit)
+    if(t.box.hidden)continue
+    const q=view.get(key)?.plans24?.find(x=>x.s===s)
+    t.heading.textContent=c+' · '+label(f)+' · '+entry.name(s)
+    t.body.textContent=!on?'DỪNG':q?entry.describe(q):'CHỜ · đợi LIVE'
+    t.stats.textContent=q?.hist?entry.summary(q):''
+    t.plot.disabled=!on||!q
+   }
    card.hidden=!mask
    if(!mask)return
    title.textContent='V12 · '+c+' · '+label(f)+' · '+(['','LONG','SHORT','Hai chiều'][mask])+' → '+(on?dir(out?.s||0):'DỪNG')
@@ -416,6 +441,11 @@ export function watch14({turn,seq,waves:w21,forecast,history19,finder,wy,review,
   try{
    g.beginPath();g.rect(12,top,right-12,bottom-top);g.clip()
    g.strokeStyle=out.s>0?'#56f6cd':out.s<0?'#ff8198':'#ffd375';g.lineWidth=2;g.setLineDash([])
+   if(mode===241||mode===242){
+    const bit=mode-240
+    if(picks[key]&bit)entry.draw(g,item.plans24?.find(q=>q.s===(bit===1?1:-1)),p.tf.value,y,top,bottom,right)
+    return
+   }
    if(mode===23){turn.draw(g,item.q23,label(p.tf.value),y,top,bottom,right);return}
    if(mode===22){seq.draw(g,item.q22,px(item.q22?.z?.t+1),y,top,bottom,right);return}
    if(mode===21||mode===121){w21.draw(g,item,label(p.tf.value),mode===121&&!local21&&item.joint21.f===p.tf.value?item.joint21:item.single21,px,y,top,bottom,right,mode===121&&!local21&&item.joint21.f===p.tf.value);return}

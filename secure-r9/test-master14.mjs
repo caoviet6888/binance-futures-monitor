@@ -496,3 +496,58 @@ import {turn23} from './turn23.mjs'
  assert.deepEqual(m,api.build(altered.slice(0,l+1),750).m)
  console.log('PASS V23 mirrored early extremes, bounce, continuation, stop priority, mask and holdout isolation')
 }
+
+import {entry24} from './entry24.mjs'
+{
+ const engine=entry24(),t=144000000
+ function bars(step,radius=1,end=t){
+  return Array.from({length:40},(_,i)=>({t:end-(40-i)*step,T:end-(39-i)*step-1,o:100,c:100,h:100+radius,l:100-radius,cv:0}))
+ }
+ const view=(step,radius=1)=>({x:{event:t,c:100},m:{R:bars(step,radius)}})
+ const data=new Map()
+ const main=view(900000)
+ const run=(mask,v=main)=>engine.update('BTC','15m',mask,v,data,v.x.event)
+ assert.deepEqual(run(0),[])
+ const long=run(1)
+ assert.equal(long.length,1);assert.equal(long[0].s,1);assert.equal(long[0].e,99)
+ const both=run(3)
+ assert.deepEqual(both.map(x=>x.s),[1,-1])
+ assert.equal(both[0].e,long[0].e)
+ assert.equal(both[1].e,101)
+ main.x.c=both[0].sl-.01
+ const after=run(3)
+ assert.match(after[0].state,/HỦY/)
+ assert.equal(after[1].e,101)
+ assert.deepEqual(run(2).map(x=>x.s),[-1])
+ assert.deepEqual(run(0),[])
+ main.x.c=100
+ for(const [f,step,radius] of [['15m',900000,1],['1h',3600000,2],['4h',14400000,3]]){
+  const q=engine.update('BTC',f,1,view(step,radius),data,t)
+  assert.deepEqual(q.map(x=>x.e),[100-radius])
+ }
+ for(const s of [1,-1]){
+  const api=entry24(),v=view(900000),bit=s>0?1:2
+  v.x.event=t+59000;v.x.c=100-s
+  const check=()=>api.update('ETH','15m',bit,v,data,v.x.event)[0]
+  data.clear()
+  assert.equal(check().fill,undefined)
+  const small=bars(60000,1,t+60000)
+  Object.assign(small.at(-1),{o:100-1.1*s,c:100-s,cv:s,h:102,l:98})
+  data.set('ETH1m',{R:small})
+  v.x.event+=1500
+  assert.equal(check().fill,undefined)
+  data.set('ETH5m',{R:bars(300000)})
+  const trigger=bars(180000,1,t+180000)
+  Object.assign(trigger.at(-1),small.at(-1),{t,T:t+179999})
+  data.set('ETH3m',{R:trigger})
+  for(;v.x.event<t+180000;v.x.event+=10000)assert.equal(check().fill,undefined)
+  const q=check()
+  assert.equal(q.trigger,'3m');assert.equal(q.fill,100-s)
+  v.x.c=q.t2
+  assert.match(check().state,/TP2/)
+  v.m.R=bars(900000,1,t+900000);v.x.event=t+900000;v.x.c=100
+  assert.equal(check().s,s);assert(check().e)
+  assert.equal(api.update('ETH','15m',bit,v,data,v.x.event+6100)[0].e,undefined)
+ }
+ console.log('PASS V24 no direction, LONG-only M15/H1/H4, SHORT-only, both, toggle, lower confirmation, TP, invalidation and same-side reset')
+}
