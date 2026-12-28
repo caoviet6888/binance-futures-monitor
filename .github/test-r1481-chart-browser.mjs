@@ -87,6 +87,26 @@ try{
  assert.equal(await page.locator('#vietBot14 [data-control]').count(),1)
  assert.equal(await page.locator('#vietBot14 [data-v4] [data-lane]').count(),4)
  assert.equal(await page.locator('#vietBot14 [data-flow]').count(),1)
+ // Mock only the private B14 endpoint; never contact Telegram in CI.
+ await page.evaluate(async()=>{
+  const root=document.getElementById('vietBot14'),el=s=>root.querySelector(s),key=el('[data-key14]'),status=el('[data-status14]')
+  const original=window.fetch,paths=[]
+  try{
+   window.fetch=async(u,o)=>{
+    if(!String(u).startsWith('/relay14/'))return original(u,o)
+    paths.push(u)
+    if(u==='/relay14/status'&&o.headers['X-B14-Verify']==='1')return Response.json({ok:true,verified:true})
+    if(u==='/relay14/test')return Response.json({ok:true,message_id:52})
+    throw Error('Unexpected test path')
+   }
+   key.value='a'.repeat(64);key.dispatchEvent(new Event('input'))
+   await el('[data-status14btn]').onclick()
+   if(!status.textContent.includes('Chat ID'))throw Error('B14 verify status')
+   await el('[data-test14btn]').onclick()
+   if(!status.textContent.includes('#52')||paths.length!==2)throw Error('B14 test while stopped')
+  }finally{window.fetch=original;key.value='';key.dispatchEvent(new Event('input'))}
+ })
+ console.log('PASS BOT14 verify and manual test while stopped')
  console.log('BOT14 browser PASS V6 + V5 WS + V4 + V3 + V2')
  const dashboard=await page.evaluate(()=>['macd','ema','smartmacd','smartema','boll'].map(id=>window.vietAuxResultsR173.snapshot(id)));
  assert.equal(dashboard.length,5);for(const s of dashboard){assert.equal(s.threshold,['smartmacd','smartema','boll'].includes(s.id)?75:65);assert(Array.isArray(s.sides.long.frames));assert(Array.isArray(s.sides.short.frames));assert(Number.isFinite(s.telegram.waiting));}

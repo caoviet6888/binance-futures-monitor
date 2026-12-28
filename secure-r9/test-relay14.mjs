@@ -39,5 +39,36 @@ try{
  assert.equal((await post(alert,sos)).status,200)
  assert.equal((await (await post(alert,sos)).json()).duplicate,true)
  assert.equal(calls.length,5)
+ // A failed test must not lock a later manual test as an unknown Entry.
+ const test='/relay14/test',token=env.BOT14_TELEGRAM_TOKEN
+ Object.assign(env,{BOT14_TELEGRAM_TOKEN:' '+token+' ',BOT14_RELAY_KEY:' '+key+' ',BOT14_TELEGRAM_CHAT_ID:' -12345 '})
+ let mode='network',requests=[]
+ globalThis.fetch=async(url,init)=>{
+  requests.push({url,init})
+  if(mode==='network')throw new TypeError('synthetic')
+  if(mode==='blocked')return Response.json({ok:false,description:'bot was blocked by the user'},{status:403})
+  if(mode==='rate')return Response.json({ok:false,parameters:{retry_after:2}},{status:429})
+  return Response.json({ok:true,result:{message_id:123}})
+ }
+ assert.equal((await post(test)).status,502)
+ mode='ok'
+ assert.equal((await (await post(test)).json()).message_id,123)
+ assert.equal(requests.length,2)
+ for(const {url,init} of requests){
+  assert.equal(url,'https://api.telegram.org/bot'+token+'/sendMessage')
+  assert.equal(init.redirect,'manual')
+  assert.equal(JSON.parse(init.body).chat_id,'-12345')
+ }
+ const verify=()=>worker.fetch(new Request(origin+status,{method:'POST',headers:{Origin:origin,Cookie:cookie,'X-Relay-Key':key,'X-B14-Verify':'1'}}),env)
+ assert.equal((await (await verify()).json()).verified,true)
+ assert.deepEqual(requests.slice(-2).map(x=>x.url.split('/').at(-1)),['getMe','getChat'])
+ mode='blocked'
+ assert.match((await (await post(test)).json()).error,/Bỏ chặn/)
+ mode='rate'
+ const next={...data,id:data.id.slice(0,-1)+'6'}
+ assert.equal((await (await post(alert,next)).json()).retry_after,2)
+ mode='ok'
+ assert.equal((await (await post(alert,next)).json()).message_id,123)
+ assert.equal((await (await post(alert,next)).json()).duplicate,true)
  console.log('PASS private B14 session, origin, secrets, route isolation, stage dedup, V6, test')
 }finally{globalThis.fetch=original}

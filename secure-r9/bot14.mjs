@@ -228,15 +228,15 @@ export function mount14(make,relay,makeTape){
  <input type="text" aria-label="Danh sách mã" placeholder="BTC, ETH, SOL" hidden>
  <button data-start>Bật quét</button> <button data-stop disabled>Dừng</button><br>
  <label><input type="checkbox"> Telegram riêng B14</label><br>
- <input data-key14 type="password" autocomplete="off" aria-label="Relay Key B14" placeholder="Relay Key B14 · 64 HEX" maxlength="64" style="width:100%;box-sizing:border-box">
- <button data-status14btn>Kiểm tra cấu hình</button> <button data-test14btn>Gửi thử B14</button>
- <small data-status14>Khóa chỉ dùng trong tab. Ẩn bot vẫn quét. Dừng hoặc đóng trang sẽ ngừng quét.</small><br>
+ <input data-key14 type="password" autocomplete="off" aria-label="Relay Key B14" placeholder="Relay Key B14 · 64 HEX" maxlength="128" style="width:100%;box-sizing:border-box">
+ <button data-status14btn>Kiểm tra Telegram B14</button> <button data-test14btn>Gửi thử B14</button>
+ <small data-status14 role="status" style="display:block">Khóa chỉ dùng trong tab. Ẩn bot vẫn quét. Dừng hoặc đóng trang sẽ ngừng quét.</small><br>
  <label><input type="checkbox" data-live> Gửi tín hiệu và hủy LIVE V6</label><br>
  <label><input type="checkbox" data-tg29> Telegram V29 · các khung đã chọn</label>
  <br><label><input type="checkbox" data-sos14> 🚨 SOS · Chạm hoặc xuyên Entry V29</label>
  <small>Chỉ vùng đã khóa · một lần mỗi kịch bản · cần Telegram riêng B14. Có thể bật độc lập với tin V29.</small>
  <small data-soslog14 role="status"></small>
- <small data-log29> Bật Telegram riêng B14 và chọn loại tin</small>
+ <small data-ready14 role="status" style="display:block"></small><small data-log29 role="status"></small>
  <div data-ws hidden></div>
  <div data-old14 hidden><details open><summary>Nhật ký LIVE V6</summary><div data-events style="max-height:280px;overflow:auto"></div></details><details><summary>V5 · Nhật ký đối chứng</summary><div data-shadow></div></details>
 
@@ -262,43 +262,82 @@ export function mount14(make,relay,makeTape){
  hide.onclick=e=>{e.preventDefault();root.open=!root.open;syncDock()}
  $('[data-run14]').onclick=e=>{e.preventDefault();(stop.disabled?start:stop).click()}
  syncDock()
+ const tg29=$('[data-tg29]'),sos14=$('[data-sos14]'),live14=$('[data-live]')
+ let generation14=0
+ function show14(){
+  const types=[live14.checked&&'V6',tg29.checked&&'V29',sos14.checked&&'SOS'].filter(Boolean)
+  $('[data-ready14]').textContent=!tg.checked?'Tự động đang tắt · Tin thử vẫn gửi được.':
+   !types.length?'Chọn V6, V29 hoặc SOS.':stop.disabled?'Đã dừng · Bấm Bật quét để nhận '+types.join(', '):
+   'Đang theo dõi '+types.join(', ')+' · V29/SOS cần chọn khung và hướng. Chỉ gửi khi đủ điều kiện.'
+ }
+ for(const el of [tg,tg29,sos14,live14])el.addEventListener('change',()=>{generation14++;queueMicrotask(show14)})
+ for(const ev of ['begin14','end14'])root.addEventListener(ev,()=>{generation14++;queueMicrotask(show14)})
+ show14()
  async function send14(path,data={}){
   const key=key14.value.trim()
   if(!/^[a-f0-9]{64}$/i.test(key))throw Error('Nhập Relay Key B14 gồm 64 ký tự HEX')
-  const r=await fetch('/relay14/'+path,{method:'POST',credentials:'same-origin',redirect:'error',headers:{'Content-Type':'application/json','X-Relay-Key':key},body:JSON.stringify(data),signal:AbortSignal.timeout(18000)})
-  const out=await r.json()
-  if(!r.ok||!out.ok)throw Error(out.error||'Kiểm tra kết nối B14')
-  return out
+  const headers={'Content-Type':'application/json','X-Relay-Key':key}
+  if(path==='status')headers['X-B14-Verify']='1'
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),18000)
+  try{
+   const r=await fetch('/relay14/'+path,{method:'POST',credentials:'same-origin',redirect:'error',headers,body:JSON.stringify(data),signal:ctl.signal})
+   let out
+   try{out=await r.json()}catch{}
+   if(!r.ok||!out?.ok)throw Object.assign(Error(out?.error||'B14 · HTTP '+r.status),{retry:r.status===429?Number(out?.retry_after)||3:0})
+   return out
+  }catch(e){
+   if(ctl.signal.aborted||e.name==='TypeError')throw Error('B14 · Không nhận được phản hồi máy chủ. Kiểm tra mạng và phiên đăng nhập.')
+   throw e
+  }finally{clearTimeout(timer)}
  }
  for(const path of ['status','test']){
   const btn=$('[data-'+path+'14btn]')
   btn.onclick=async()=>{
-   btn.disabled=true
-   try{const out=await send14(path);status14.textContent=path==='status'?'Cấu hình B14 hợp lệ, chưa gửi thử':out.duplicate?'Đã chặn tin thử trùng':'Telegram đã nhận tin thử B14'}
-   catch(e){status14.textContent=e.message}
-   finally{btn.disabled=false}
+   const original=key14.value
+   for(const b of root.querySelectorAll('[data-status14btn],[data-test14btn]'))b.disabled=true
+   status14.textContent=path==='status'?'Đang kiểm tra bot và cuộc trò chuyện…':'Đang gửi thử…'
+   try{
+    const out=await send14(path)
+    if(key14.value===original)status14.textContent=path==='status'?(out.verified?'Telegram xác nhận token và Chat ID · bấm Gửi thử B14':'Cấu hình hợp lệ · chưa xác minh Telegram'):
+     'Telegram đã nhận tin thử B14'+(out.message_id?' · #'+out.message_id:'')
+   }catch(e){if(key14.value===original)status14.textContent=e.message}
+   finally{for(const b of root.querySelectorAll('[data-status14btn],[data-test14btn]'))b.disabled=false}
   }
  }
- key14.oninput=()=>{tg.checked=false;status14.textContent='Đã tắt gửi khi đổi khóa'}
- tg.onchange=()=>{if(tg.checked&&!/^[a-f0-9]{64}$/i.test(key14.value.trim())){tg.checked=false;status14.textContent='Nhập Relay Key B14 trước khi bật'}}
+ key14.oninput=()=>{generation14++;tg.checked=false;status14.textContent='Đã tắt gửi tự động khi đổi khóa';show14()}
+ tg.onchange=()=>{if(tg.checked&&!/^[a-f0-9]{64}$/i.test(key14.value.trim())){tg.checked=false;status14.textContent='Nhập Relay Key B14 trước khi bật'}else status14.textContent=tg.checked?'Đã bật Telegram riêng B14':'Đã tắt Telegram riêng B14'}
+ async function deliver14(data,enabled,until,log){
+  const generation=generation14
+  for(let attempt=0;attempt<3;attempt++){
+   if(generation!==generation14||!enabled()||Date.now()>until)throw Error('Đã dừng hoặc tin đã hết hạn')
+   try{return await send14('alert',data)}catch(e){
+    if(!e.retry||attempt>=2||Date.now()+e.retry*1000>until)throw e
+    log.textContent='B14 · Telegram giới hạn tốc độ, thử lại sau '+e.retry+' giây'
+    await new Promise(resolve=>setTimeout(resolve,Math.max(1000,e.retry*1000)))
+   }
+  }
+ }
+ const pending29=new Set()
  const sent29=new Set()
  root.sosEnabled14=()=>tg.checked&&$('[data-sos14]').checked
  root.sendSwing29=async({id,text})=>{
   const sos=id.endsWith(':sos')
-  if(!tg.checked||!$(sos?'[data-sos14]':'[data-tg29]').checked||sent29.has(id))return
+  const enabled=()=>tg.checked&&(sos?sos14:tg29).checked&&!stop.disabled
+  if(!enabled()||sent29.has(id)||pending29.has(id))return
   const log=$(sos?'[data-soslog14]':'[data-log29]')
   if(!/^trend14v29:(BTC|ETH|XAU):[0-9]+[mhd]:(LONG|SHORT):[0-9]+:(?:[1-79]|sos)$/.test(id)||!text.startsWith('BOT 14 V29 · '))return
   const slot=(sos?'viet14.private.sos.':'viet14.private.v29.')+id.split(':').slice(1,4).join('.')
   try{const last=localStorage.getItem(slot)?.split(':')
    if(last&&+last[0]===+id.split(':')[4]&&(sos||+last[1]>=+id.at(-1)))return
   }catch{}
-  sent29.add(id)
-  if(sent29.size>500)sent29.delete(sent29.values().next().value)
+  pending29.add(id)
   try{
-   await send14('alert',{id,text})
+   const ack=await deliver14({id,text},enabled,Date.now()+(sos?10000:20000),log)
+   sent29.add(id)
+   if(sent29.size>500)sent29.delete(sent29.values().next().value)
    try{localStorage.setItem(slot,id.split(':').slice(-2).join(':'))}catch{}
-   log.textContent=(sos?' Đã gửi SOS · ':' Đã gửi ')+text.split('\n')[0]+' · '+time(Date.now())
-  }catch(e){log.textContent=' V29 · '+e.message}
+   log.textContent=(ack.duplicate?' Đã gửi trước đó · ':sos?' Đã gửi SOS · ':' Đã gửi ')+text.split('\n')[0]+' · '+time(Date.now())
+  }catch(e){log.textContent=(sos?' SOS · ':' V29 · ')+e.message}finally{pending29.delete(id)}
  }
  function mount(){if(!root.isConnected)document.getElementById('vietBot13')?.after(root)}
  mount();setInterval(mount,3000)
@@ -439,7 +478,7 @@ export function mount14(make,relay,makeTape){
    if(!enabled())return
    const job=(queue.get(s)||Promise.resolve()).then(async()=>{
     if(!enabled()||Date.now()>end||kind==='cancel'&&sent.get(s)!==end)return
-    await send14('alert',{id:'trend14v6:'+s+':15m:'+end+':'+kind,text:'BOT 14 V6 · '+s+' · '+text})
+    await deliver14({id:'trend14v6:'+s+':15m:'+end+':'+kind,text:'BOT 14 V6 · '+s+' · '+text},enabled,Math.min(end,Date.now()+20000),$('[data-tg]'))
     if(kind==='open')sent.set(s,end)
     if(!signal.aborted)$('[data-tg]').textContent='Đã gửi '+text
    }).catch(e=>{if(!signal.aborted)$('[data-tg]').textContent='Chưa xác nhận gửi '+s+' · '+e.message})
