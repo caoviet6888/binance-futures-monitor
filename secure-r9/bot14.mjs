@@ -237,6 +237,10 @@ export function mount14(make,relay,makeTape){
  <small>Chỉ vùng đã khóa · một lần mỗi kịch bản · cần Telegram riêng B14. Có thể bật độc lập với tin V29.</small>
  <small data-soslog14 role="status"></small>
  <small data-ready14 role="status" style="display:block"></small><small data-log29 role="status"></small>
+ <div style="margin:8px 0"><button type="button" data-report14>Gửi trạng thái các khung V29</button>
+ <small data-reportlog14 role="status" style="display:block"></small>
+ <small>Khi bật Telegram V29 và quét, bot gửi một bản tổng hợp sau 15 giây kể từ lần chọn cuối. Tín hiệu riêng chỉ gửi khi V29 khóa kịch bản hoặc chuyển giai đoạn.</small>
+ <details><summary>Trạng thái từng khung V29</summary><small data-frames14 style="white-space:pre-line;display:block"></small></details></div>
  <div data-ws hidden></div>
  <div data-old14 hidden><details open><summary>Nhật ký LIVE V6</summary><div data-events style="max-height:280px;overflow:auto"></div></details><details><summary>V5 · Nhật ký đối chứng</summary><div data-shadow></div></details>
 
@@ -317,27 +321,67 @@ export function mount14(make,relay,makeTape){
    }
   }
  }
+ const frameInfo=$('[data-frames14]'),reportBtn=$('[data-report14]'),reportLog=$('[data-reportlog14]')
+ const receipts=new Map(),attempts=new Map()
+ let rows14=[],lastSet='',changedAt=0,reported=false,reporting=false,updated14=0
+ const active29=()=>tg.checked&&tg29.checked&&!stop.disabled
+ function clearReport14(){reported=false;changedAt=Date.now();attempts.clear();reportLog.textContent=''}
+ for(const el of [tg,tg29,key14])el.addEventListener(el===key14?'input':'change',clearReport14)
+ for(const ev of ['begin14','end14'])root.addEventListener(ev,()=>{clearReport14();rows14=[];frameInfo.textContent='';receipts.clear()})
+ async function report14(){
+  if(reporting)return
+  if(!active29()){reportLog.textContent='Bật quét, Telegram riêng B14 và Telegram V29 trước.';return}
+  if(!rows14.length||Date.now()-updated14>6000){reportLog.textContent='Chọn LONG hoặc SHORT theo khung và chờ cập nhật.';return}
+  reporting=true;reported=true;reportBtn.disabled=true
+  const signature=lastSet,stamp=changedAt
+  const records=rows14.map(r=>[r.coin,r.tf,r.side,r.code])
+  reportLog.textContent='Đang gửi trạng thái…'
+  try{
+   const ack=await send14('frames',{records})
+   if(stamp===changedAt&&signature===lastSet)reportLog.textContent=(ack.duplicate?'Đã báo trước đó':'Telegram đã nhận trạng thái')+' · '+records.length+' lựa chọn · '+time(Date.now())
+  }catch(e){reportLog.textContent='Lỗi gửi trạng thái · '+e.message}
+  finally{reporting=false;reportBtn.disabled=false}
+ }
+ reportBtn.onclick=report14
+ root.frames29=rows=>{
+  const now=Date.now(),signature=rows.map(r=>r.key).join('|')
+  if(lastSet!==signature){lastSet=signature;clearReport14()}
+  updated14=now;rows14=rows
+  const lines=rows.map(r=>r.coin+' '+r.tf+' '+r.side+' · '+r.reason+(receipts.has(r.key)?' · '+receipts.get(r.key):''))
+  const info=rows.length?lines.join('\n'):'Chưa chọn khung và hướng LONG/SHORT.'
+  if(frameInfo.textContent!==info)frameInfo.textContent=info
+  if(!active29()||!rows.length)return
+  if(!reported&&now-changedAt>=15000)void report14()
+  for(const r of rows){
+   if(r.current&&attempts.get(r.key)!==r.current.id)void root.sendSwing29(r.current)
+  }
+ }
  const pending29=new Set()
  const sent29=new Set()
  root.sosEnabled14=()=>tg.checked&&$('[data-sos14]').checked
  root.sendSwing29=async({id,text})=>{
   const sos=id.endsWith(':sos')
   const enabled=()=>tg.checked&&(sos?sos14:tg29).checked&&!stop.disabled
-  if(!enabled()||sent29.has(id)||pending29.has(id))return
+  if(!enabled())return
+  const [,coin,frame,direction]=id.split(':'),key=coin+frame+':'+direction
+  if(!sos)attempts.set(key,id)
+  if(sent29.has(id)||pending29.has(id))return
   const log=$(sos?'[data-soslog14]':'[data-log29]')
-  if(!/^trend14v29:(BTC|ETH|XAU):[0-9]+[mhd]:(LONG|SHORT):[0-9]+:(?:[1-79]|sos)$/.test(id)||!text.startsWith('BOT 14 V29 · '))return
+  if(!/^trend14v29:(BTC|ETH|XAU):[0-9]+[mhd]:(LONG|SHORT):[0-9]+:(?:[1-79]|sos)$/.test(id)||!text.startsWith('BOT 14 V29 · ')){log.textContent='Sai định dạng V29 · '+key;return}
   const slot=(sos?'viet14.private.sos.':'viet14.private.v29.')+id.split(':').slice(1,4).join('.')
   try{const last=localStorage.getItem(slot)?.split(':')
-   if(last&&+last[0]===+id.split(':')[4]&&(sos||+last[1]>=+id.at(-1)))return
+   if(last&&+last[0]===+id.split(':')[4]&&(sos||+last[1]>=+id.at(-1))){if(!sos&&!receipts.has(key))receipts.set(key,'Đã báo trước đó');return}
   }catch{}
   pending29.add(id)
+  if(!sos)receipts.set(key,'Đang gửi')
   try{
    const ack=await deliver14({id,text},enabled,Date.now()+(sos?10000:20000),log)
    sent29.add(id)
+   if(!sos)receipts.set(key,(ack.duplicate?'Đã báo':'Đã gửi')+' '+time(Date.now()))
    if(sent29.size>500)sent29.delete(sent29.values().next().value)
    try{localStorage.setItem(slot,id.split(':').slice(-2).join(':'))}catch{}
    log.textContent=(ack.duplicate?' Đã gửi trước đó · ':sos?' Đã gửi SOS · ':' Đã gửi ')+text.split('\n')[0]+' · '+time(Date.now())
-  }catch(e){log.textContent=(sos?' SOS · ':' V29 · ')+e.message}finally{pending29.delete(id)}
+  }catch(e){if(!sos){receipts.set(key,'Lỗi · '+e.message)}log.textContent=(sos?' SOS · ':' V29 · ')+e.message}finally{pending29.delete(id)}
  }
  function mount(){if(!root.isConnected)document.getElementById('vietBot13')?.after(root)}
  mount();setInterval(mount,3000)

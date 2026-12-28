@@ -278,6 +278,18 @@ async function relay14(req,env,url){
  let data
  if(url.pathname==='/relay14/test')return private14(env,{text:'BOT 14 · Kiểm tra Telegram riêng'})
  else try{data=JSON.parse(await readBody(req))}catch{return json({ok:false,error:'Dữ liệu B14 không hợp lệ'},400)}
+ if(url.pathname==='/relay14/frames'){
+  const rows=data?.records,labels={active:'Đã khóa',live:'Chờ LIVE',watch:'Tham khảo',end:'TP/SL hoặc dừng',wait:'Chờ điều kiện'}
+  const seen=new Set(),lines=[]
+  if(!Array.isArray(rows)||!rows.length||rows.length>60)return json({ok:false,error:'Chọn mã, khung và hướng V29'},400)
+  for(const row of rows){
+   if(!Array.isArray(row)||row.length!==4||!row.every(x=>typeof x==='string'))return json({ok:false,error:'Sai định dạng khung'},400)
+   const [coin,tf,side,state]=row,key=coin+' '+tf+' '+side
+   if(!/^(BTC|ETH|XAU) (M1|M3|M5|M15|H1|H4|H6|H8|H12|D1) (LONG|SHORT)$/.test(key)||seen.has(key)||!Object.hasOwn(labels,state))return json({ok:false,error:'Khung V29 không hợp lệ'},400)
+   seen.add(key);lines.push(key+' · '+labels[state])
+  }
+  return private14(env,{text:'BOT 14 V29 · TRẠNG THÁI THEO DÕI\nHướng đã chọn · Không phải tín hiệu vào lệnh\n'+lines.join('\n')})
+ }
  const sig=identity14(data)
  if(!sig||data.id.startsWith('test14:')&&url.pathname!=='/relay14/test')return json({ok:false,error:'Sai định dạng BOT 14'},400)
  const channel=data.id.startsWith('trend14v29:')?data.id.split(':').slice(1,4).join('-')+(data.id.endsWith(':sos')?'-sos':''):'v6'
@@ -351,7 +363,7 @@ export default {async fetch(req,env){
   if(req.method==='GET'&&(path==='/'||path==='/index.html'))return login();
   return json({ok:false,code:'APP_SESSION_REQUIRED',error:'Yêu cầu đăng nhập lại VIET ROBOT'},401);
  }
- if(['/relay14/status','/relay14/test','/relay14/alert'].includes(path))return relay14(req,env,url)
+ if(['/relay14/status','/relay14/test','/relay14/alert','/relay14/frames'].includes(path))return relay14(req,env,url)
  if(path==='/relay10/status'||path==='/relay10/alert'||path==='/relay10/test'){
   if(!postOK(req,url))return json({ok:false,error:'Forbidden'},403);
   if(await limited(req,env,'bot10-relay'))return json({ok:false,error:'BOT10 relay rate limit'},429);

@@ -1,6 +1,6 @@
 // Read-only consumer of V26 replay, V27 closed confirmations and V28 structure.
 export function swing29(){
- const book=new Map(),plots=new Map(),details=new Map(),fmt=x=>Number.isFinite(x)?String(+x.toFixed(2)):'chờ cản'
+ const currentAlerts=new Map(),book=new Map(),plots=new Map(),details=new Map(),fmt=x=>Number.isFinite(x)?String(+x.toFixed(2)):'chờ cản'
  const tf=f=>f.at(-1).toUpperCase()+f.slice(0,-1)
  function trend(r){
   const b=r.at(-1),d=Math.sign(b.c-b.e20)
@@ -47,7 +47,7 @@ export function swing29(){
    const side=s>0?'LONG':'SHORT',bit=s>0?1:2,rows=[]
    for(const f of frames){
     const k=c+f,key=k+':'+side,v=view.get(k),p=v?.plans28.find(x=>x.s===s),w=v?.plans27.find(x=>x.s===s)
-    details.delete(key);plots.delete(key)
+    details.delete(key);plots.delete(key);currentAlerts.delete(key)
     if(!(picks[k]&bit)){book.delete(key);continue}
     let a=book.get(key)
     const prefix=tf(f)+' '+side
@@ -111,6 +111,9 @@ export function swing29(){
      }else if(Math.abs(distance)<=z.w)emit(3,'Chạm vùng · chờ xác nhận')
      else if(distance>=0&&distance<=.65*z.atr)emit(2,'Tiếp cận · chờ xác nhận')
      else emit(1,'Dự kiến · chờ giá hồi')
+     if(!a.done&&a.stage>0&&a.stage<=4&&now<a.end&&!a.gap&&!w?.cancel){
+      currentAlerts.set(key,{id:['trend14v29',c,f,side,a.start,a.stage].join(':'),text:'BOT 14 V29 · '+c+'USDT · '+prefix+' · MÔ PHỎNG\nKịch bản đang theo dõi · '+a.state+' · LIVE '+fmt(price)+'\n'+context+'\n'+levels+'\n'+new Date(now).toISOString()})
+     }
      a.last=now
     }
     if(a)state=a.state+(!a.done&&a.stage<4?' · '+(block||(!current?.confirm?'Chờ phá cấu trúc':!flow?'Chờ M15/M5 và Δ M3/M1':'Chờ về vùng')):'')
@@ -123,5 +126,5 @@ export function swing29(){
   }
   return out.length?'V29 · '+c+'USDT · '+context+'\n'+out.join('\n\n'):''
  }
- return {observe,update,details,plots,reset:()=>{plots.clear();book.clear();details.clear()}}
+ return {observe,update,details,plots,currentAlerts,reset:()=>{currentAlerts.clear();plots.clear();book.clear();details.clear()}}
 }

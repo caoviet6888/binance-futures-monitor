@@ -305,6 +305,17 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
    const groups=entry.overlap(frames.flatMap(f=>(view.get(symbol+f)?.plans24||[]).map(q=>{q.f=f;return q})))
    if(symbol===c)$('overlap25').textContent=groups?'V25.1 · '+groups:''
   }
+  if(on){
+   const channels=[]
+   for(const coin of coins)for(const f of frames)for(const bit of [1,2]){
+    if(!(picks[coin+f]&bit))continue
+    const side=bit===1?'LONG':'SHORT',key=coin+f+':'+side,current=swing.currentAlerts.get(key)
+    const reason=(swing.details.get(key)||'Chờ dữ liệu LIVE').split('\n')[0].replace(/^V29 · /,'')
+    const code=current?'active':!view.has(coin+f)?'live':reason.includes('THAM KHẢO')?'watch':/HỦY|DỪNG|Hết hạn|Chạm TP|Chạm SL/.test(reason)?'end':'wait'
+    channels.push({coin,tf:label(f),side,key,current,reason,code})
+   }
+   document.getElementById('vietBot14')?.frames29?.(channels)
+  }
   for(const a of coins){
    const keys=frames.map(f=>a+f).filter(k=>picks[k])
    for(const k of keys){

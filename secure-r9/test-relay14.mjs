@@ -1,3 +1,4 @@
+import {readFileSync} from "node:fs"
 import assert from 'node:assert/strict'
 import worker,{SignalGuardR121} from './worker.mjs'
 const calls=[],guards=new Map(),origin='https://dev.example',key='a'.repeat(64)
@@ -70,5 +71,45 @@ try{
  mode='ok'
  assert.equal((await (await post(alert,next)).json()).message_id,123)
  assert.equal((await (await post(alert,next)).json()).duplicate,true)
+ const records=[]
+ for(const coin of ['BTC','ETH','XAU'])for(const tf of ['M1','M3','M5','M15','H1','H4','H6','H8','H12','D1'])for(const side of ['LONG','SHORT'])records.push([coin,tf,side,'wait'])
+ const frames='/relay14/frames'
+ const before=requests.length
+ assert.equal((await post(frames,{records},'bad')).status,403)
+ for(const rows of [[],[records[0],records[0]],[['ETH','H2','SHORT','active']],records.concat(records[0])])assert.equal((await post(frames,{records:rows})).status,400)
+ assert.equal(requests.length,before)
+ assert.equal((await post(frames,{records})).status,200)
+ assert.equal(JSON.parse(requests.at(-1).init.body).text.split('\n').length,62)
+ const src=readFileSync(new URL('./bot14.mjs',import.meta.url),'utf8')
+ const elems=new Map(),el=k=>{if(!elems.has(k))elems.set(k,new EventTarget());return elems.get(k)}
+ const root=el('root'),tg=el('tg'),clock={now:()=>1800000000000}
+ const jobs=[]
+ const relay=(path,opts)=>{
+  const job=post(path,JSON.parse(opts.body),opts.headers['X-Relay-Key'])
+  jobs.push(job);return job
+ }
+ const flush=async()=>{await Promise.all(jobs);await new Promise(r=>setImmediate(r))}
+ new Function('root','tg','$','key14','stop','fetch','Date','time','localStorage',src.slice(src.indexOf('const tg29=$'),src.indexOf('function mount(){if(!root.isConnected')))(root,tg,el,Object.assign(el('key'),{value:key}),{disabled:false},relay,clock,String,{})
+ const selected=records.map(([coin,tf,side,code])=>{
+  const f=tf.slice(1)+tf[0].toLowerCase()
+  return {coin,tf,side,code,key:coin+f+':'+side,reason:'Chờ'}
+ })
+ selected[0].current={id:'trend14v29:BTC:1m:LONG:1800000000000:2',text:'BOT 14 V29 · BTCUSDT · M1 LONG · MÔ PHỎNG\nKịch bản đang theo dõi'}
+ root.frames29(selected)
+ assert.equal(jobs.length,0)
+ tg.checked=el('[data-tg29]').checked=true
+ tg.dispatchEvent(new Event('change'))
+ root.frames29(selected);root.frames29(selected)
+ await flush()
+ assert.equal(jobs.length,1)
+ assert.match(JSON.parse(requests.at(-1).init.body).text,/Kịch bản đang theo dõi/)
+ clock.now=()=>1800000015001
+ root.frames29(selected);root.frames29(selected)
+ await flush()
+ assert.equal(jobs.length,2)
+ assert.match(el('[data-reportlog14]').textContent,/Telegram đã nhận trạng thái · 60/)
+ assert.match(el('[data-frames14]').textContent,/BTC M1 LONG · Chờ · Đã gửi/)
+ assert.match(el('[data-frames14]').textContent,/XAU D1 SHORT/)
+ console.log('PASS V29 60 selections, late enable, automatic report, duplicate suppression, validation')
  console.log('PASS private B14 session, origin, secrets, route isolation, stage dedup, V6, test')
 }finally{globalThis.fetch=original}
