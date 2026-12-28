@@ -109,6 +109,7 @@ function run01(){
 }
 
 export function install01(html){
+ html=groups01(html);
  const begin=html.indexOf('window.main07R1=(()=>{'),end=html.indexOf('window.vrMainRefreshR102?.();',begin);
  if(begin<0||end<begin)throw Error('Missing BOT01');
  const old=html.slice(begin,end);
@@ -161,4 +162,93 @@ export function install01(html){
   .replace('BOT 01 · BOT CHÍNH · ENGINE 07 · CŨ KHÓA · R10.5','BOT 01 · EMA 9/20/50 LIVE')
   .replace("id==='01'?' · AI FIRST'","id==='01'?' · EMA 9/20/50'")
   .replace("'#main07R1Results','BOT 01 · AI FIRST'","'#main07R1Results','BOT 01 · EMA 9/20/50'");
+}
+
+// Same catalog, multi-select buttons and Top 30 roster as 02/03.
+// Keep a separate editable list so typing in 01 cannot retarget other bots.
+function groupSetup01(){
+ let manual01=null;
+ try{manual01=localStorage.getItem('ema01.symbols')}catch{}
+ function list01(){return (manual01??q('vrsymbols').value).trim().replace(/\s+/g,' ')}
+ function mountList01(g){
+  const picker=g.list.parentElement;
+  let input=picker.querySelector('[data-list01]');
+  if(!input){
+   input=document.createElement('input');input.dataset.list01='1';
+   input.placeholder='BTC, ETH, SOL';input.setAttribute('aria-label','Danh sách riêng BOT 01');
+   input.style.cssText='box-sizing:border-box;width:100%;min-height:44px;font-size:16px;margin-top:6px';
+   input.oninput=()=>{
+    manual01=input.value;
+    try{localStorage.setItem('ema01.symbols',manual01)}catch{}
+    if(window.main07R1?.state().running)main07StopR1();
+    paintRun274()
+   };
+   picker.append(input)
+  }
+  input.hidden=!validGroups274('main').includes('list');
+  if(document.activeElement!==input)input.value=manual01??q('vrsymbols').value;
+ }
+ function main07MissingR102(d,groups){
+  const c=main07SelectedR3(d);
+  return [!d.longOn&&!d.shortOn?'LONG hoặc SHORT':null,!c.frames.length?'khung LONG / SHORT':null,!groups.length?'nhóm mã':null,groups.includes('list')&&!list01()?'nhập danh sách mã':null].filter(Boolean)
+ }
+ function main07ConfigR1(){
+  const {frames,dirs,long,short}=main07SelectedR3(main07GetR3()),groups=validGroups274('main').slice();
+  const list=groups.includes('list')?list01():'',custom=customGroups272.filter(g=>groups.includes(customKey272(g.id))).map(g=>({...g,syms:[...g.syms]}));
+  return {frames,dirs,long,short,groups,key:JSON.stringify([long,short,groups,list,custom]),async resolve(){
+   const syms=new Set(),errors=[],groupCounts=[];
+   for(const key of groups){
+    const [scope,sector='']=key.split(':'),label=groupLabel271(key);
+    try{
+     let raw;
+     if(key.startsWith('custom272:')){
+      const rec=custom.find(g=>customKey272(g.id)===key);
+      if(!rec)throw Error('Nhóm chưa lưu');
+      raw=checkCustom271(rec,await deadlineR495(()=>window.vrResolve225('list','',rec.syms.join(' '),300))).syms;
+     }else raw=await deadlineR495(()=>scope==='micro'?resolveMicro280():window.vrResolve225(scope,sector,list,25));
+     if(!Array.isArray(raw))throw Error('Danh mục sai định dạng');
+     groupCounts.push(label+' '+new Set(raw).size);
+     for(const sym of raw)syms.add(sym)
+    }catch(e){errors.push(label+' · '+e.message)}
+   }
+   return {syms:[...syms],errors,groupCounts}
+  }}
+ }
+}
+function groups01(html){
+ function swap(a,b){
+  if(html.split(a).length!==2)throw Error('BOT01 selector anchor '+a.slice(0,60));
+  html=html.replace(a,()=>b)
+ }
+ function span(a,b,replacement=''){
+  const i=html.indexOf(a),j=html.indexOf(b,i+a.length);
+  if(i<0||j<=i)throw Error('BOT01 selector range '+a);
+  swap(html.slice(i,j),replacement)
+ }
+ span('function mainAllowedR497(', 'function mainMicroNormalizeR6(');
+ span('function mainMicroChooseR6(', 'function missing276(',groupSetup01.toString().split('{').slice(1).join('{').slice(0,-1));
+ span('function main07ConfigR1(){const {frames,dirs','let main07KeyR1=');
+ swap('main07MountR3();mainMicroMountR6();mountMainGroupsR104();','main07MountR3();mountList01(g);');
+ span("manage.onclick=()=>{if(id==='main'){if(!validGroups274('main')","groupBox.open=true;microBox280.open=true;","manage.onclick=()=>{");
+ span("if(id==='main'){const d=mainMicroGetR6(),m=g.list.querySelector","if(b){const t=(micro280.locked?");
+ span("+(validGroups274('main').includes('micro')?' · Dưới 10M ",";if(g.status.textContent!==statusMain", "+' · EMA 9/20/50 LIVE')");
+ swap("(id==='main'?'CHỌN NHÓM BOT CHÍNH · ':'Nhóm mã · ')","'Nhóm mã · '");
+ span("if(id==='main'){const wrapper=g.summary.closest('.vr1321config')","for(const b of g.list.children)");
+ span('if(isMain&&groups){','if(cell.querySelector(\'.vr1321config\'))return;',`if(isMain&&groups){
+  const wrapper=cell.querySelector('.vr1321config'),panel=cell.querySelector('[data-main-r3-directions]');
+  if(wrapper&&panel&&panel.parentElement!==wrapper)groups.before(panel);
+ }
+ `);
+ swap('if(!isMain)d.append(groups);',"if(isMain){const panel=cell.querySelector('[data-main-r3-directions]');if(panel)d.append(panel)}d.append(groups);");
+ swap('html body #vr249controls [data-main-locked1323="1"]>.vr1321config{display:none!important}', 'html body #vr249controls [data-main-locked1323="1"]>.vr1321config{display:block!important} #vr249controls [data-list01][hidden]{display:none!important}');
+ swap("for(const [id,fs] of Object.entries(chosenSideFramesR44)){const sum=", "for(const [id,fs] of Object.entries(chosenSideFramesR44)){if(id==='main')continue;const sum=");
+ swap('main07MountR3();mountList01(g);',`main07MountR3();mountList01(g);
+ const cell=botButtons249.get('main').parentElement,summary=cell.querySelector('.vr1321config>summary');
+ if(summary){const description=[...cell.querySelectorAll('[data-main-r3-directions] summary')].map(el=>el.textContent).concat(label).join(' · ');if(summary.textContent!==description)summary.textContent=description}
+ `);
+ swap('symbols:q(\'vrsymbols\').value,alerts:',"symbols:q('vrsymbols').value,ema01Symbols:manual01,alerts:");
+ swap("main07SaveR3(main);q('vrsymbols').value=",`main07SaveR3(main);manual01=typeof v.ema01Symbols==='string'?v.ema01Symbols:null;
+ try{if(manual01===null)localStorage.removeItem('ema01.symbols');else localStorage.setItem('ema01.symbols',manual01)}catch{}
+ q('vrsymbols').value=`);
+ return html
 }

@@ -39,3 +39,19 @@ assert.match(calls[1],/SHORT.*BTCUSDT.*M15\n.*95/);
 await new Promise(setImmediate);tick();bot.stop();move(105);
 assert.equal(calls.length,2);
 console.log('PASS EMA01: simultaneous, sequential, stale, live WS, relay format, dedup and stop');
+
+// Verify the actual group resolver emitted in the page with independent inputs.
+const selection=['btceth','micro','sector:AI','list','custom272:1'];
+const scope01={localStorage:{getItem:()=> 'SOL, BTC'},q:()=>({value:'XRP'}),validGroups274:()=>selection,
+ main07SelectedR3:()=>({frames:['15m'],long:['15m'],short:[],dirs:1}),main07GetR3:()=>({}),
+ customGroups272:[{id:1,syms:['ETHUSDT']}],customKey272:id=>'custom272:'+id,groupLabel271:k=>k,
+ checkCustom271:(rec,syms)=>({syms}),deadlineR495:f=>f(),resolveMicro280:()=>Array.from({length:30},(_,i)=>'MICRO'+i+'USDT'),
+ window:{vrResolve225:async (key,sector,list)=>key==='btceth'?['BTCUSDT','ETHUSDT']:sector==='AI'?['AIUSDT']:list==='SOL, BTC'?['SOLUSDT','BTCUSDT']:['ETHUSDT']}};
+vm.runInNewContext(html.slice(html.indexOf('let manual01=null;'),html.indexOf('function missing276(id)')),scope01);
+const resolved=await scope01.main07ConfigR1().resolve();
+assert.deepEqual([...resolved.errors],[]);
+assert.equal(resolved.syms.length,34);
+for(const sym of ['BTCUSDT','ETHUSDT','MICRO29USDT','AIUSDT','SOLUSDT'])assert(resolved.syms.includes(sym));
+assert(!resolved.syms.includes('XRPUSDT'));
+assert(html.includes("let main07KeyR1=''"));
+console.log('PASS BOT01 shared groups, BTC/ETH, Top 30, sector, custom, manual and dedup');

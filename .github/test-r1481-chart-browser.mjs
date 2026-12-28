@@ -17,6 +17,22 @@ try{
  await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});await page.waitForFunction(()=>typeof window.r148IndependentViewer?.open==='function'&&typeof window.bot07Charts==='function');
  await page.waitForFunction(()=>!!document.getElementById('bot07OpenDock'));
  await page.waitForFunction(()=>typeof window.vietAuxResultsR173?.snapshot==='function'&&document.querySelector('[data-results-r171="boll"]'));
+ await page.waitForFunction(()=>document.querySelector('[data-main-locked1323] .vr1321config [data-main-r3-directions]')&&document.querySelector('[data-main-locked1323] [data-list01]'),null,{timeout:12000});
+ await page.evaluate(()=>{
+  const cell=id=>document.querySelector('#vr249controls [data-bot-r46="'+id+'"]');
+  const keys=id=>Array.from(cell(id).querySelectorAll('.vr274groupGrid [data-key]'),b=>b.dataset.key).join(',');
+  const active=id=>Array.from(cell(id).querySelectorAll('.vr274groupGrid [aria-pressed=true]'),b=>b.dataset.key).join(',');
+  const main=cell('01'),cfg=main.querySelector('.vr1321config'),picker=cfg.querySelector('.vr274groupPicker');
+  if(!keys('01')||keys('01')!==keys('02')||keys('01')!==keys('03'))throw Error('BOT01 group parity');
+  const a=active('02'),b=active('03'),was=cfg.open,expanded=picker.open;
+  cfg.open=true;picker.open=true;
+  const btn=picker.querySelector('[data-key="btceth"]'),prev=btn.getAttribute('aria-pressed');
+  if(!btn.getClientRects().length)throw Error('BOT01 group hidden');
+  btn.click();
+  if(btn.getAttribute('aria-pressed')===prev||a!==active('02')||b!==active('03'))throw Error('BOT01 group isolation');
+  btn.click();picker.open=expanded;cfg.open=was;
+ });
+ console.log('PASS BOT01 visible group picker, parity and isolation');
  await page.waitForSelector('#viet06B .head06b button',{state:'attached'})
  await page.evaluate(()=>{
   const key='viet.1822.06b.v1',button=document.querySelector('#viet06B .head06b button')
