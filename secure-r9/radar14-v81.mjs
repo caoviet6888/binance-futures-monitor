@@ -1,3 +1,4 @@
+import {wave26} from './wave26.mjs'
 import {quality25} from './quality25.mjs'
 import {turn23} from './turn23.mjs'
 import {sequence22} from './sequence22.mjs'
@@ -104,7 +105,7 @@ function model(a){
  }
  return {frames,coins,dir,model,study,hasSuccessor}
 }
-function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geometry,parallel,wave,consensus,replay,structure,pivot,memory,forecastFactory,waves,sequence,turn,entries){
+function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geometry,parallel,wave,consensus,replay,structure,pivot,memory,forecastFactory,waves,sequence,turn,entries,scenarioFactory){
  const {frames,coins,dir,model,study,hasSuccessor}=make(), host=document.createElement('div')
  host.id='vietBot14Radar81'
  host.style.cssText='grid-column:1/-1;width:100%;min-width:0'
@@ -145,6 +146,12 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
  <nav id="coins"></nav><strong>Hướng theo dõi · LIVE</strong>
  <p id="watchNote"></p>
  <div id="overlap25" style="white-space:pre-line;color:#ffdb93"></div><div id="entries24"></div>
+ <details><summary>V26 · Giá LIVE và ba vùng hồi</summary>
+ <p>Giá USDT mới nhất của mã được dùng chung cho các khung. Mỗi khung tính lại vùng khi nến đóng. Mũi tên chỉ khoảng cách từ giá tới tâm vùng. Quá 6 giây không có giá mới sẽ dừng hiển thị LIVE.</p>
+ <p>Ba mức hồi 38,2%, 61,8%, 78,6% của nhịp từ cực trị đến đỉnh hoặc đáy tiếp theo. Nếu thiếu cực trị xác nhận, dùng biên 40 nến đến giá đóng. Nửa độ rộng vùng tối đa 0,15 ATR và 6% nhịp.</p>
+ <p>Trên tối đa 498 nến, so các nhịp cùng chiều biến động 14 nến, mỗi lần cách 6 nến. Chỉ đếm vùng chưa bị vượt lúc lập dự phóng. Theo dõi 6 nến hoặc đến khi thủng gốc sóng. Bật khi nến đóng cách tâm ít nhất 1 ATR theo hướng đã chọn sau khi chạm, kể cả nến chạm.</p>
+ <p>★ là vùng tham khảo có điểm cao nhất khi đủ 30 mẫu, tính bằng tỷ lệ chạm rồi bật trên tổng mẫu cộng 2 điểm phần trăm mỗi dấu hiệu cấu trúc. Nến phụ thuận khi chạm vùng, giá và dòng tiền cùng chiều, khối lượng đạt trung bình 20 nến. Các tỷ lệ lịch sử không phải tỷ lệ thắng. Mô phỏng và nút vẽ V25.1 vẫn độc lập.</p>
+ </details>
  <details><summary>V25.1 · Cách tìm Entry</summary>
  Bật LONG để tìm đáy, SHORT để tìm đỉnh. Bật cả hai sẽ theo dõi hai vùng độc lập. Tắt một hướng sẽ xóa kế hoạch đang theo dõi của hướng đó. Các khung nhỏ chỉ hỗ trợ xác nhận và không tự bật Entry.
  <p>Mỗi khung so sánh biến động 3 và 14 nến cùng dòng tiền 5 nến. Lấy tối đa 40 mẫu gần nhất theo độ tương đồng, tối thiểu 24. Trong 6 nến sau mỗi mẫu, đo độ giảm sâu nhất cho LONG hoặc mức tăng cao nhất cho SHORT theo ATR. Hiển thị khoảng 25–75% và trung vị quy đổi từ giá lúc lập kế hoạch. Đây là thống kê lịch sử, không đảm bảo đảo chiều. Chọn cực trị hoặc biên 20 nến gần trung vị, chờ nếu vùng không giao khoảng dự phóng. Khi thiếu mẫu dùng cấu trúc như V25. Khi thiếu vùng, ước tính theo ATR để quan sát. Vùng rộng ±0,2 ATR. Đợi giá chạm rồi nến hỗ trợ đóng trong vùng, giá và dòng tiền cùng hướng, R/R ròng từ 1,5. M1 dùng nến M1. Đợi tối đa 6 nến của khung đã chọn.</p>
@@ -240,7 +247,7 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
   watcher.show(coin+f,mode)
   if(!window.r148IndependentViewer?.open(coin+'USDT',f))$('info').textContent='V190 chưa sẵn sàng. Thử lại sau.'
  }
- const watcher=watch({entry:entries(),turn:turn(),seq:sequence(),waves:waves(),forecast:forecastFactory(),history19:memory(),finder:pivot(),wy:structure(),review:replay(),judge:consensus(),early:wave(),lab:parallel(),geo:geometry(bank),frames,coins,$,result,label,dir,decide,chosen:()=>coin,running:()=>!!run,select:f=>{tf=f;render()},open:openChart,
+ const watcher=watch({scenario:scenarioFactory(),ticks,entry:entries(),turn:turn(),seq:sequence(),waves:waves(),forecast:forecastFactory(),history19:memory(),finder:pivot(),wy:structure(),review:replay(),judge:consensus(),early:wave(),lab:parallel(),geo:geometry(bank),frames,coins,$,result,label,dir,decide,chosen:()=>coin,running:()=>!!run,select:f=>{tf=f;render()},open:openChart,
   read:(R,d,now,f)=>selectLive(R,d,now,study,refs,match,bank,f)})
  const controller=panel(master,coins,result,$,()=>!!run,(c,R,now)=>selectLive(R,ticks.get(c),now,study,refs,match,bank),watcher.enabled)
  setInterval(()=>{if(run){watcher.update();controller.update(coin)}},1200)
@@ -348,7 +355,7 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
  render()
 }
 export function installRadar81(html){
- const script='('+radar81.toString()+')('+engine81.toString()+','+match9.toString()+','+JSON.stringify(bank9)+','+master14.toString()+','+panel14.toString()+','+select14.toString()+','+JSON.stringify(refs14)+','+watch14.toString()+','+decide14.toString()+','+geometry14.toString()+','+parallel14.toString()+','+wave14.toString()+','+consensus14.toString()+','+replay16.toString()+','+structure17.toString()+','+pivot18.toString()+','+memory19.toString()+','+forecast20.toString()+','+wave21.toString()+','+sequence22.toString()+','+turn23.toString()+','+quality25.toString()+');'
+ const script='('+radar81.toString()+')('+engine81.toString()+','+match9.toString()+','+JSON.stringify(bank9)+','+master14.toString()+','+panel14.toString()+','+select14.toString()+','+JSON.stringify(refs14)+','+watch14.toString()+','+decide14.toString()+','+geometry14.toString()+','+parallel14.toString()+','+wave14.toString()+','+consensus14.toString()+','+replay16.toString()+','+structure17.toString()+','+pivot18.toString()+','+memory19.toString()+','+forecast20.toString()+','+wave21.toString()+','+sequence22.toString()+','+turn23.toString()+','+quality25.toString()+','+wave26.toString()+');'
  new Function(script)
  const start=html.indexOf('function createR148Viewer('),marker='p.geom42={a,dx,top,bottom,lo,hi,right};'
  const at=html.indexOf(marker,start)

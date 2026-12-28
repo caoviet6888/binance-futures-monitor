@@ -615,3 +615,30 @@ import {quality25} from './quality25.mjs'
  }
  console.log('PASS V25.1 six-bar ranges, refresh after gap/overshoot, no chart text')
 }
+
+import {wave26} from './wave26.mjs'
+{
+ const a=wave26(),t=100000
+ const event=(s,E,c)=>({s:s+'USDT',E,k:{c:String(c),x:false}})
+ const feed=[event('BTC',t-100,49151),event('ETH',t,2900),event('BTC',t-300,49133),event('BTC',t,'bad')]
+ assert.equal(a.latest('BTC',feed,t).price,49151)
+ assert.equal(a.latest('ETH',feed,t).price,2900)
+ assert.equal(a.latest('XAU',feed,t),null)
+ assert.equal(a.latest('BTC',feed,t+6001),null)
+ assert.equal(a.latest('BTC',[event('BTC',t+1200,5)],t),null)
+ assert.equal(a.latest('BTC',[{...feed[0],k:{c:123,x:true}}],t),null)
+ const r=Array.from({length:498},(_,i)=>{
+  const c=100+Math.sin((i-497)/4)*5
+  return {t:i*60000,T:(i+1)*60000-1,c,o:c,h:c+1,l:c-1,cv:0,v:10}
+ })
+ for(const s of [1,-1]){
+  const q=a.get('BTC15m',r,s)
+  assert.equal(q.zones.length,3)
+  const frozen=JSON.stringify(q)
+  for(const price of [99,100,101])assert.doesNotMatch(a.describe(q,s,price,[]),/NaN|Infinity|0\/0/)
+  assert.equal(JSON.stringify(a.get('BTC15m',r,s)),frozen)
+  assert.equal(a.distance(100,{e:100,w:.1}),'Trong vùng')
+  for(const z of q.zones)assert.ok(z.bounces<=z.hits&&z.hits<=z.n)
+ }
+ console.log('PASS V26 fresh symbol quotes, stale rejection, stable three-zone projections')
+}
