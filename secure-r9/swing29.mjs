@@ -121,7 +121,7 @@ export function swing29(){
     }
     if(a)state=a.state+(!a.done&&a.stage<4?' · '+(block||(!current?.confirm?'Chờ phá cấu trúc':!flow?'Chờ M15/M5 và Δ M3/M1':'Chờ về vùng')):'')
     const text=prefix+' · '+state+(a?'\n'+levels:'\nVùng '+fmt(z.e-z.w)+' – '+fmt(z.e+z.w)+' · R/R '+ratio(z))
-    if(!a?.done)plots.set(key,{s,zones:[z],best:z,groups:[],t3:a?a.t3:barrier([h4,day],s,z.t2),legend:'V29 · '+prefix+' · Mô phỏng · '+state+'\n'+levels})
+    if(!a?.done)plots.set(key,{s,rank:{ready,main:d===h?d:0,hour:ready?trend(h1):0,stage:a?.stage||0,quality:good(z)},zones:[z],best:z,groups:[],t3:a?a.t3:barrier([h4,day],s,z.t2),legend:'V29 · '+prefix+' · Mô phỏng · '+state+'\n'+levels})
     details.set(key,'V29 · '+state+'\n'+levels+'\n'+evidence)
     rows.push({score:(a&&!a.done?1000*a.stage:0)+rank(z),text})
    }

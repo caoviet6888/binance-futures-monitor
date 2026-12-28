@@ -168,7 +168,7 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
    title28.textContent='Từng vùng và kiểm định V28'
    audit28.append(title28,report28)
    box.append(heading,price,panel28)
-   const plot29=button(box,'Vẽ V30 · '+label(f)+' · '+entry.name(bit===1?1:-1),()=>{
+   const plot29=button(box,'Vẽ V31 · '+label(f)+' · '+entry.name(bit===1?1:-1),()=>{
     if(!(picks[chosen()+f]&bit))return
     select(f);open(f,290+bit)
    })
@@ -293,6 +293,45 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
  function quote26(c,now){
   return running()?scenario.latest(c,[ticks.get(c),...frames.map(f=>quotes.get(c+f))],now):null
  }
+ // Read-only ranking. Never advances V29 or emits a trade event.
+ function rank31(coin,channels){
+  const plans=channels.filter(r=>r.coin===coin&&r.levels&&['active','watch'].includes(r.code))
+  const rows=plans.map(r=>{
+   const [price,low,high,e,sl,t1,t2,t3,rr]=r.levels
+   const same=plans.filter(q=>q.side===r.side&&q.levels[1]<=e&&e<=q.levels[2])
+   const {main,hour,ready,stage,quality}=r.rank
+   const s=r.side==='LONG'?1:-1
+   const kind=!ready?'Chờ đồng bộ':!main?'D1/H4 chưa thống nhất':s!==main?'Ngược xu hướng chính':hour===-main?'Đang hồi ngược xu hướng chính':'Thuận xu hướng chính'
+   const score=(main===s?25:0)+(hour===s?10:0)+Math.min(20,10*(same.length-1))+(rr>=1.5?15:0)+(quality?10:0)+(stage===4?20:stage>0?10:0)
+   const eligible=ready&&main===s&&hour!==-s&&quality&&rr>=1.5&&s*(price-sl)>0&&s*(t1-price)>0
+   return {...r,score,eligible,kind,group:same.map(q=>q.tf).join('+'),stage}
+  }).sort((a,b)=>Number(b.eligible)-Number(a.eligible)||Number(b.stage===4)-Number(a.stage===4)||b.score-a.score||b.levels[8]-a.levels[8])
+  const top=rows.find(r=>r.eligible)
+  const n=x=>x==null?'chờ cản':String(+x.toFixed(2))
+  const strength=side=>{
+   const a=rows.filter(r=>r.side===side)
+   return side+' '+(a.length?Math.max(...a.map(r=>r.score))+'/100':'—')
+  }
+  const trend=rows[0]?.rank
+  const main=!trend?.ready?'Đợi đồng bộ D1 → M1':!trend.main?'D1/H4 chưa đồng hướng':'Xu hướng chính '+(trend.main>0?'tăng':'giảm')+(trend.hour===-trend.main?' · H1 đang hồi':trend.hour?' · H1 cùng chiều':' · H1 trung tính')
+  const head=['V31 · '+coin+' · Ưu tiên theo dõi',main,strength('LONG')+'   |   '+strength('SHORT')]
+  if(top){
+   const [,,,e,sl,t1,t2,t3]=top.levels
+   head.push((top.side==='LONG'?'🟢 ':'🔴 ')+top.tf+' '+top.side+' · '+(top.stage===4?'V29 đã xác nhận':top.stage?'Đã khóa · chờ xác nhận':'Tham khảo · chưa khóa'),
+    'Entry '+n(e)+' · SL '+n(sl),'TP1 '+n(t1)+' · TP2 '+n(t2)+' · TP3 '+n(t3))
+  }else head.push(!rows.length?'Chờ vùng giá LIVE của khung đã chọn':'Chưa có hướng đủ điều kiện ưu tiên')
+  const list=rows.map((r,i)=>(i+1)+'. '+r.tf+' '+r.side+' · '+r.score+'/100 · '+r.kind+'\n'+
+    'Entry '+n(r.levels[3])+' · R/R '+(r.levels[8]<1.5?'⚠ ':'')+n(r.levels[8])+' · '+(r.group.includes('+')?'Giao '+r.group:'Một khung')+
+    (!r.eligible?'\n'+r.reason:''))
+  return {head:head.join('\n'),list:list.join('\n\n'),rows,top}
+ }
+ const panel31=document.createElement('section'),summary31=document.createElement('strong'),details31=document.createElement('details'),title31=document.createElement('summary'),list31=document.createElement('div'),help31=document.createElement('small')
+ panel31.style.cssText='margin:10px 0;background:#0b1c2c;border-color:#397069;white-space:pre-line'
+ summary31.style.color='#a2f1dc'
+ title31.textContent='Xếp hạng và cách tính điểm'
+ help31.textContent='Điểm theo quy tắc, không phải xác suất thắng. Mỗi hướng lấy điểm cao nhất. D1 và H4 cùng chiều với hướng chọn +25, H1 cùng chiều +10. Mỗi khung khác cùng hướng chứa Entry +10, tối đa 20. R/R ròng ≥ 1,5 +15, đạt bộ lọc vùng V29 +10. Khóa vùng +10 hoặc đã xác nhận +20. Ưu tiên vùng đủ điều kiện, sau đó xét xác nhận và điểm. Chỉ mô phỏng.'
+ details31.append(title31,list31,help31);panel31.append(summary31,details31)
+ $('swing29').before(panel31)
  function update(){
   if(!retry)connect()
   const c=chosen(),now=Date.now(),active=enabled(c),on=running()
@@ -301,7 +340,7 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
   $('legacy').hidden=active
   const targets=coins.filter(k=>k!==c)
   const counts=coins.map(k=>k+' '+frames.reduce((n,f)=>n+([0,1,1,2][picks[k+f]||0]),0)).join(' · ')
-  coverage.textContent='V30 · Số hướng đã chọn theo khung · '+counts
+  coverage.textContent='V31 · Số hướng đã chọn theo khung · '+counts
   copyAll.textContent='Thêm khung và hướng của '+c+' cho '+targets.join(' + ')
   copyAll.disabled=!targets.some(k=>frames.some(f=>picks[c+f]&~picks[k+f]))
   $('watchNote').textContent=(active?'Chọn riêng từng mã. Khi sao chép, giữ các hướng đã có.':'Chọn LONG hoặc SHORT cho '+c+' theo khung bên dưới.')+(warn?' · '+warn:'')
@@ -350,9 +389,15 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
     const code=current?'active':!view.has(coin+f)?'live':reason.includes('THAM KHẢO')?'watch':/HỦY|DỪNG|Hết hạn|Chạm TP|Chạm SL/.test(reason)?'end':'wait'
     const plot=swing.plots.get(key),z=plot?.best,price=quote26(coin,now)?.price
     const levels=z&&Number.isFinite(price)?[price,z.e-z.w,z.e+z.w,z.e,z.sl,z.t1,z.t2,plot.t3??null,z.rr]:null
-    channels.push({coin,tf:label(f),side,key,current,reason,code,levels,invalid:swing.invalidated.has(key)})
+    channels.push({coin,rank:plot?.rank,tf:label(f),side,key,current,reason,code,levels,invalid:swing.invalidated.has(key)})
    }
    document.getElementById('vietBot14')?.frames29?.(channels)
+   const ranked=rank31(c,channels)
+   if(summary31.textContent!==ranked.head)summary31.textContent=ranked.head
+   if(list31.textContent!==ranked.list)list31.textContent=ranked.list
+  }else{
+   summary31.textContent='V31 · '+c+' · Bật quét để xếp hạng'
+   list31.textContent=''
   }
   for(const a of coins){
    const keys=frames.map(f=>a+f).filter(k=>picks[k])
@@ -569,14 +614,14 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
    .filter(([,v])=>Number.isFinite(v)).map(([name,v,c])=>({text:name+' '+Number(v.toFixed(2)),c,line:y(v)}))
    .filter(t=>t.line>=top&&t.line<=bottom).sort((a,b)=>a.line-b.line)
   if(!tags.length)return
-  const gap=Math.min(17,(bottom-top)/tags.length)
+  const gap=Math.min(16,(bottom-top)/tags.length)
   let next=top+gap/2
   for(const t of tags){t.at=Math.max(next,t.line);next=t.at+gap}
   next=bottom-gap/2
   for(let i=tags.length-1;i>=0;i--){const t=tags[i];t.at=Math.min(t.at,next);next=t.at-gap}
-  g.setLineDash([]);g.lineWidth=1;g.font='bold '+Math.min(11,gap-2)+'px system-ui'
+  g.setLineDash([]);g.lineWidth=1;g.font='600 '+Math.min(10,gap-2)+'px system-ui'
   g.textAlign='left';g.textBaseline='middle'
-  const width=Math.ceil(Math.max(...tags.map(t=>g.measureText(t.text).width)))+10
+  const width=Math.ceil(Math.max(...tags.map(t=>g.measureText(t.text).width)))+7
   for(const t of tags){
    g.strokeStyle=t.c;g.beginPath();g.moveTo(14+width,t.at);g.lineTo(29+width,t.line);g.stroke()
    g.fillStyle='#081624';g.fillRect(14,t.at-gap/2+0.5,width,gap-1)

@@ -280,15 +280,23 @@ const rememberName14='__Secure-vr14relay=',rememberTTL14=30*86400
 const rememberCookie14=(v,age)=>rememberName14+v+'; Path=/relay14/; Max-Age='+age+'; HttpOnly; Secure; SameSite=Strict'
 async function remembered14(req,env,key){
  const v=(req.headers.get('Cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(rememberName14))?.slice(rememberName14.length)||''
+ return checkTicket31(v,env,key,'remember14')
+}
+async function checkTicket31(v,env,key,purpose){
  if(!/^\d{10}\.[a-f0-9]{32}\.[a-f0-9]{64}$/.test(v))return false
  const [exp,nonce,sig]=v.split('.'),now=Math.floor(Date.now()/1000)
- return +exp>now&&+exp<=now+rememberTTL14+60&&await eq(sig,await mac(env,'remember14|'+key+'|'+exp+'.'+nonce))
+ return +exp>now&&+exp<=now+rememberTTL14+60&&await eq(sig,await mac(env,purpose+'|'+key+'|'+exp+'.'+nonce))
 }
 async function relay14(req,env,url){
  if(!postOK(req,url))return json({ok:false,error:'Forbidden'},403)
  if(url.pathname==='/relay14/forget')return json({ok:true},200,{'Set-Cookie':rememberCookie14('',0)})
  if(url.pathname==='/relay14/memory'){
   const secret=setting14(env,'BOT14_RELAY_KEY').toLowerCase()
+  const backup=req.headers.get('X-B14-Restore')
+  if(secret&&backup&&await checkTicket31(backup,env,secret,'restore31')){
+   const [exp,nonce]=backup.split('.'),v=exp+'.'+nonce
+   return json({ok:true,remembered:true,restored:true},200,{'Set-Cookie':rememberCookie14(v+'.'+await mac(env,'remember14|'+secret+'|'+v),+exp-Math.floor(Date.now()/1000))})
+  }
   return json({ok:true,remembered:!!secret&&await remembered14(req,env,secret)})
  }
  if(url.pathname!=='/relay14/alert'&&await limited(req,env,'bot14-relay'))return json({ok:false,error:'Quá nhiều yêu cầu B14'},429)
@@ -300,7 +308,8 @@ async function relay14(req,env,url){
  if(saved?!await remembered14(req,env,key):!await eq(supplied,key))return json({ok:false,error:saved?'Quyền ghi nhớ đã hết hạn hoặc khóa đã đổi. Nhập lại Relay Key B14.':'Relay Key B14 không đúng'},await limited(req,env,'bot14-invalid')?429:403)
  if(url.pathname==='/relay14/remember'){
   const v=(Math.floor(Date.now()/1000)+rememberTTL14)+'.'+hex(crypto.getRandomValues(new Uint8Array(16)))
-  return json({ok:true},200,{'Set-Cookie':rememberCookie14(v+'.'+await mac(env,'remember14|'+key+'|'+v),rememberTTL14)})
+  const backup=req.headers.get('X-B14-Backup')==='1'?v+'.'+await mac(env,'restore31|'+key+'|'+v):undefined
+  return json({ok:true,backup},200,{'Set-Cookie':rememberCookie14(v+'.'+await mac(env,'remember14|'+key+'|'+v),rememberTTL14)})
  }
  if(url.pathname==='/relay14/status'&&req.headers.get('X-B14-Verify')==='1')return private14(env,null)
  if(url.pathname==='/relay14/status')return json({ok:true,route:'BOT14_PRIVATE'})

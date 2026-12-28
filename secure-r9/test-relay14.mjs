@@ -46,6 +46,23 @@ try{
  cookie=login
  assert.equal((await withTicket(status)).status,403)
  console.log('PASS B14 remember, session, key rotation, forget, no raw key stored')
+ const restoreReq=(path,opts={},cred=login)=>worker.fetch(new Request(origin+path,{method:'POST',headers:{Origin:origin,Cookie:cred,...opts},body:'{}'}),env)
+ const issue=await restoreReq(save,{'X-Relay-Key':key,'X-B14-Backup':'1'})
+ const backup=(await issue.json()).backup
+ assert.ok(backup&&!backup.includes(key))
+ const headers31={'X-B14-Restore':backup}
+ assert.equal((await restoreReq(memory,headers31,'')).status,401)
+ assert.equal((await restoreReq(status,headers31)).status,403)
+ const renewed=(await post('/session/renew',{password:env.APP_PASSWORD})).headers.get('set-cookie').split(';')[0]
+ const recovery=await restoreReq(memory,headers31,renewed)
+ assert.ok((await recovery.json()).restored)
+ const replacement=recovery.headers.get('set-cookie').split(';')[0]
+ assert.equal((await withTicket(status,renewed+'; '+replacement)).status,200)
+ assert.equal((await withTicket(status,renewed+'; __Secure-vr14relay='+backup)).status,403)
+ env.BOT14_RELAY_KEY='c'.repeat(64)
+ assert.equal((await (await restoreReq(memory,headers31)).json()).remembered,false)
+ env.BOT14_RELAY_KEY=key
+ console.log('PASS V31 restore on new session, login gate, isolation, rotation')
  assert.equal((await post(alert,{id:'bot07:test',text:'abc'})).status,400)
  const data={id:'trend14v29:BTC:1h:LONG:1790000000000:4',text:'BOT 14 V29 · BTCUSDT · H1 LONG · MÔ PHỎNG\nEntry 100 · SL 99 · TP1 103'}
  assert.equal((await post(alert,data)).status,200)
@@ -179,6 +196,20 @@ try{
  tg.checked=false;await next30({levels:revised})
  assert.equal(jobs.length,12)
  const watchSource=readFileSync(new URL('./watch14.mjs',import.meta.url),'utf8')
+ const rank31=new Function(watchSource.slice(watchSource.indexOf(' function rank31'),watchSource.indexOf(' const panel31='))+';return rank31')()
+ const row31=(tf,e,side='LONG',main=1,rr=2)=>({coin:'BTC',tf,side,code:'watch',reason:'Mô phỏng',levels:[100,e-3,e+3,e,90,110,120,null,rr],rank:{ready:true,main,hour:1,stage:0,quality:true}})
+ const rows31=[row31('M5',99),row31('H1',100),row31('H4',130,'SHORT'),row31('M15',100,'LONG',1,.64),{...row31('M1',99),coin:'ETH'}]
+ const prior31=JSON.stringify(rows31),a31=rank31('BTC',rows31)
+ assert.equal(a31.rows.length,4);assert.equal(a31.top.side,'LONG')
+ assert.equal(a31.top.group,'M5+H1+M15')
+ assert.equal(a31.top.score,80)
+ assert.equal(JSON.stringify(rows31),prior31)
+ assert.equal(rank31('BTC',[row31('M5',99,'LONG',1,.5)]).top,undefined)
+ assert.equal(rank31('BTC',[row31('M5',99,'LONG',0)]).top,undefined)
+ const bear=row31('H4',105,'SHORT',-1);bear.rank.hour=-1;bear.levels=[100,103,107,105,110,95,90,85,2]
+ assert.equal(rank31('BTC',[bear]).top.side,'SHORT')
+ assert.match(rank31('ETH',[]).head,/Chờ vùng/)
+ console.log('PASS V31 isolated ranking, overlap, mirrored trend, low R/R, neutral and missing')
  const draw30=new Function(watchSource.slice(watchSource.indexOf(' function priceLabels30'),watchSource.indexOf(' window.paintWatch14='))+';return priceLabels30')()
  const labels=[]
  const ctx={setLineDash(){},measureText:t=>({width:t.length*6}),beginPath(){},moveTo(){},lineTo(){},stroke(){},fillRect(){},fillText:(t,x,y)=>labels.push([t,y])}

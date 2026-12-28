@@ -151,6 +151,46 @@ try{
   }finally{window.fetch=original;key.value='';key.dispatchEvent(new Event('input'))}
  })
  console.log('PASS BOT14 verify, manual test, remember and forget while stopped')
+ {
+  const memoryPage=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
+  let remembered=false,restores=0
+  await memoryPage.routeWebSocket('**/*',()=>{})
+  await memoryPage.route('**/*',async r=>{
+   const req=r.request(),url=new URL(req.url()),h=req.headers()
+   if(url.origin!==base)return r.abort()
+   if(!url.pathname.startsWith('/relay14/'))return r.continue()
+   if(url.pathname==='/relay14/remember'){
+    remembered=h['x-relay-key']==='a'.repeat(64)&&h['x-b14-backup']==='1'
+    return r.fulfill({json:{ok:remembered,backup:'synthetic-restore-grant'}})
+   }
+   if(url.pathname==='/relay14/forget')remembered=false
+   const restored=h['x-b14-restore']==='synthetic-restore-grant'
+   if(restored){remembered=true;restores++}
+   return r.fulfill({json:{ok:true,remembered,restored}})
+  })
+  const loadMemory=async()=>{
+   await memoryPage.goto(base,{waitUntil:'domcontentloaded'})
+   await memoryPage.waitForFunction(()=>document.querySelector('[data-checkmemory14]')?.disabled===false)
+  }
+  await loadMemory()
+  await memoryPage.evaluate(async()=>{
+   const k=document.querySelector('[data-key14]');k.value='a'.repeat(64);k.dispatchEvent(new Event('input'))
+   await document.querySelector('[data-remember14]').onclick()
+  })
+  assert.ok(remembered)
+  remembered=false
+  await loadMemory()
+  assert.equal(restores,1)
+  assert.ok(await memoryPage.evaluate(()=>{
+   const tg=document.querySelector('#vietBot14 [type=checkbox]');tg.click()
+   return tg.checked&&!document.querySelector('[data-key14]').value&&document.querySelector('[data-memory14]').textContent.includes('Đã ghi nhớ')
+  }))
+  await memoryPage.evaluate(()=>document.querySelector('[data-forget14]').onclick())
+  await loadMemory()
+  assert.equal(restores,1);assert.equal(remembered,false)
+  await memoryPage.close()
+  console.log('PASS BOT14 V31 mobile reload, IndexedDB recovery after simulated cookie loss, forget and reload')
+ }
  console.log('BOT14 browser PASS V6 + V5 WS + V4 + V3 + V2')
  const dashboard=await page.evaluate(()=>['macd','ema','smartmacd','smartema','boll'].map(id=>window.vietAuxResultsR173.snapshot(id)));
  assert.equal(dashboard.length,5);for(const s of dashboard){assert.equal(s.threshold,['smartmacd','smartema','boll'].includes(s.id)?75:65);assert(Array.isArray(s.sides.long.frames));assert(Array.isArray(s.sides.short.frames));assert(Number.isFinite(s.telegram.waiting));}

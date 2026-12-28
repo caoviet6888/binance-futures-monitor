@@ -221,7 +221,7 @@ export function mount14(make,relay,makeTape){
  #vietBot14 .b14meter{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(40px,1fr) 32px;align-items:center;gap:5px;font-size:13px;margin:5px 0}
  #vietBot14 .b14meter b{text-align:right;cursor:default}
  </style>
- <summary>BOT 14 V30 · Sóng tiếp diễn · V190<span data-badge14></span><br>
+ <summary>BOT 14 V31 · Xếp hạng đa khung · V190<span data-badge14></span><br>
  <button type="button" data-hide14>Hiện bot</button> <button type="button" data-run14>Bật quét</button></summary>
  <small>Nhóm mã LIVE M15 của V6 · V29 chọn riêng bên dưới · Chạy trong tab này · Không đặt lệnh</small><br>
  <select aria-label="Nhóm mã"><option>BTC + ETH</option><option>Top 10 khối lượng</option><option>Top 50 khối lượng</option><option>Tất cả USDT vĩnh cửu</option><option>Tự chọn</option><option>BTC + ETH + XAU</option></select>
@@ -230,8 +230,8 @@ export function mount14(make,relay,makeTape){
  <label><input type="checkbox"> Telegram riêng B14</label><br>
  <input data-key14 type="password" autocomplete="off" aria-label="Relay Key B14" placeholder="Relay Key B14 · 64 HEX" maxlength="128" style="width:100%;box-sizing:border-box">
  <div><button type="button" data-remember14>Ghi nhớ khóa B14</button> <button type="button" data-forget14>Quên khóa B14</button>
- <small data-memory14 role="status" style="display:block">Chỉ ghi nhớ trên trình duyệt riêng của anh trong 30 ngày.</small></div>
- <button data-status14btn>Kiểm tra Telegram B14</button> <button data-test14btn>Gửi thử B14</button>
+ <small data-memory14 role="status" style="display:block">Đang kiểm tra quyền đã lưu…</small></div>
+ <button type="button" data-checkmemory14>Kiểm tra khóa đã lưu</button> <button data-status14btn>Kiểm tra Telegram B14</button> <button data-test14btn>Gửi thử B14</button>
  <small data-status14 role="status" style="display:block">Ẩn bot vẫn quét. Dừng hoặc đóng trang sẽ ngừng quét.</small><br>
  <label><input type="checkbox" data-live> Gửi tín hiệu và hủy LIVE V6</label><br>
  <label><input type="checkbox" data-tg29> Telegram V30 · theo dõi các khung V29</label>
@@ -281,7 +281,7 @@ export function mount14(make,relay,makeTape){
  show14()
  let remembered=false
  const validKey14=()=>/^[a-f0-9]{64}$/i.test(key14.value.trim())||(!key14.value.trim()&&remembered)
- async function send14(path,data={}){
+ async function send14(path,data={},restore=""){
   const key=key14.value.trim()
   const headers={'Content-Type':'application/json'}
   if(path!=='memory'&&path!=='forget'){
@@ -289,6 +289,8 @@ export function mount14(make,relay,makeTape){
    else if(/^[a-f0-9]{64}$/i.test(key))headers['X-Relay-Key']=key
    else throw Error('Nhập Relay Key B14 gồm 64 ký tự HEX')
   }
+  if(path==='remember')headers['X-B14-Backup']='1'
+  if(path==='memory'&&restore)headers['X-B14-Restore']=restore
   if(path==='status')headers['X-B14-Verify']='1'
   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),18000)
   try{
@@ -432,24 +434,79 @@ export function mount14(make,relay,makeTape){
  }
  function mount(){if(!root.isConnected)document.getElementById('vietBot13')?.after(root)}
  const rememberBtn=$('[data-remember14]'),forgetBtn=$('[data-forget14]'),memoryLog=$('[data-memory14]')
- const initialHint=key14.placeholder
+ const initialHint=key14.placeholder,checkMemory=$('[data-checkmemory14]')
+ // IndexedDB holds only an encrypted, expiring restore grant. The raw relay key is never persisted.
+ async function vault31(mode,grant){
+  if(!window.indexedDB||!window.crypto?.subtle)return null
+  const db=await new Promise((resolve,reject)=>{
+   const req=indexedDB.open('viet14.device31',1)
+   req.onupgradeneeded=()=>req.result.createObjectStore('access')
+   req.onerror=req.onblocked=()=>reject(Error('Kho trình duyệt không khả dụng'))
+   req.onsuccess=()=>resolve(req.result)
+  })
+  try{
+   let value
+   if(mode==='save'){
+    const k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+    const iv=crypto.getRandomValues(new Uint8Array(12))
+    value={k,iv,body:await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(grant))}
+   }
+   const item=await new Promise((resolve,reject)=>{
+    const tx=db.transaction('access',mode==='read'?'readonly':'readwrite'),store=tx.objectStore('access')
+    const request=mode==='save'?store.put(value,'b14'):mode==='read'?store.get('b14'):store.delete('b14')
+    tx.oncomplete=()=>resolve(request.result)
+    tx.onabort=tx.onerror=()=>reject(Error('Kho trình duyệt không khả dụng'))
+   })
+   if(mode==='read'&&item)return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:item.iv},item.k,item.body))
+   return mode==='read'?null:true
+  }finally{db.close()}
+ }
+ let memoryBusy=false
  async function memory14(action){
-  rememberBtn.disabled=forgetBtn.disabled=true
+  if(memoryBusy)return
+  memoryBusy=true
+  rememberBtn.disabled=forgetBtn.disabled=checkMemory.disabled=true
   const before=key14.value
+  memoryLog.textContent='Đang kiểm tra quyền B14…'
   if(action==='forget'){remembered=false;key14.value='';key14.dispatchEvent(new Event('input'));key14.placeholder=initialHint}
   try{
-   if(action!=='memory')await send14(action)
-   remembered=!!(await send14('memory')).remembered
-   if(action==='remember'&&!remembered)throw Error('Trình duyệt chưa lưu được quyền dùng khóa. Kiểm tra cookie.')
+   let backed=false
+   if(action==='forget'){
+    const removed=await vault31('delete').catch(()=>false)
+    await send14('forget')
+    if(removed===false)throw Error('Chưa xóa được bản khôi phục trong trình duyệt.')
+   }
+   if(action==='remember'){
+    const saved=await send14('remember')
+    if(saved.backup)backed=await vault31('save',saved.backup).catch(()=>false)
+    if(!backed)await vault31('delete').catch(()=>{})
+   }
+   let result=await send14('memory')
+   if(!result.remembered&&action==='memory'){
+    const grant=await vault31('read').catch(()=>null)
+    if(grant){
+     const ack=await send14('memory',{},grant)
+     if(ack.restored)result=await send14('memory')
+     else if(!ack.remembered)await vault31('delete').catch(()=>{})
+    }
+   }
+   remembered=!!result.remembered
+   key14.placeholder=remembered?'🔒 Đã ghi nhớ B14 · Không cần nhập lại':initialHint
+   if(action==='remember'&&!remembered)throw Error('Chưa lưu được cookie. Hãy dùng cùng một cửa sổ Safari thường.')
    if(action==='forget'&&remembered)throw Error('Chưa xóa được quyền ghi nhớ. Hãy thử lại.')
    if(action==='remember'&&key14.value===before)key14.value=''
-   key14.placeholder=remembered?'Đã ghi nhớ B14 · Nhập khóa mới để thay đổi':initialHint
-   memoryLog.textContent=remembered?'Đã ghi nhớ B14 trên trình duyệt này · tối đa 30 ngày.':action==='forget'?'Đã quên khóa B14 và tắt gửi tự động.':'Chỉ ghi nhớ trên trình duyệt riêng của anh trong 30 ngày.'
-  }catch(e){memoryLog.textContent=(action==='forget'?'Chưa xác nhận xóa khóa. ':'')+e.message}
-  finally{rememberBtn.disabled=forgetBtn.disabled=false}
+   memoryLog.textContent=remembered?'🔒 Đã ghi nhớ B14 · tối đa 30 ngày · Ô khóa để trống khi dùng khóa đã lưu.'+(action==='remember'&&!backed?' Chỉ lưu bằng cookie.':''):action==='forget'?'Đã quên khóa B14 và tắt gửi tự động.':'Chưa có quyền B14 trên trình duyệt này. Nhập khóa và bấm Ghi nhớ một lần.'
+   rememberBtn.textContent=remembered?'Cập nhật khóa B14':'Ghi nhớ khóa B14'
+   if(remembered&&!key14.value)status14.textContent='Có thể bật Telegram riêng B14 hoặc gửi thử.'
+   if(!remembered&&!key14.value&&tg.checked){tg.checked=false;tg.dispatchEvent(new Event('change'))}
+  }catch(e){memoryLog.textContent=(action==='forget'?'Chưa xác nhận xóa khóa. ':'')+e.message+' · Bấm Kiểm tra khóa đã lưu để thử lại.'}
+  finally{memoryBusy=false;rememberBtn.disabled=forgetBtn.disabled=checkMemory.disabled=false}
  }
- rememberBtn.onclick=()=>memory14('remember')
+ rememberBtn.onclick=()=>memory14(remembered&&!key14.value.trim()?'memory':'remember')
  forgetBtn.onclick=()=>memory14('forget')
+ checkMemory.onclick=()=>memory14('memory')
+ window.addEventListener('pageshow',ev=>{if(ev.persisted)void memory14('memory')})
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!key14.value)void memory14('memory')})
  void memory14('memory')
  mount();setInterval(mount,3000)
  group.onchange=()=>custom.hidden=group.selectedIndex!==4
