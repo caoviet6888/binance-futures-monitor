@@ -312,7 +312,9 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
     const side=bit===1?'LONG':'SHORT',key=coin+f+':'+side,current=swing.currentAlerts.get(key)
     const reason=(swing.details.get(key)||'Chờ dữ liệu LIVE').split('\n')[0].replace(/^V29 · /,'')
     const code=current?'active':!view.has(coin+f)?'live':reason.includes('THAM KHẢO')?'watch':/HỦY|DỪNG|Hết hạn|Chạm TP|Chạm SL/.test(reason)?'end':'wait'
-    channels.push({coin,tf:label(f),side,key,current,reason,code})
+    const plot=swing.plots.get(key),z=plot?.best,price=quote26(coin,now)?.price
+    const levels=z&&Number.isFinite(price)?[price,z.e-z.w,z.e+z.w,z.e,z.sl,z.t1,z.t2,plot.t3??null,z.rr]:null
+    channels.push({coin,tf:label(f),side,key,current,reason,code,levels})
    }
    document.getElementById('vietBot14')?.frames29?.(channels)
   }

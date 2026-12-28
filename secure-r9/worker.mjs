@@ -302,12 +302,27 @@ async function relay14(req,env,url){
   const seen=new Set(),lines=[]
   if(!Array.isArray(rows)||!rows.length||rows.length>60)return json({ok:false,error:'Chọn mã, khung và hướng V29'},400)
   for(const row of rows){
-   if(!Array.isArray(row)||row.length!==4||!row.every(x=>typeof x==='string'))return json({ok:false,error:'Sai định dạng khung'},400)
+   if(!Array.isArray(row)||![4,6].includes(row.length)||!row.slice(0,4).every(x=>typeof x==='string'))return json({ok:false,error:'Sai định dạng khung'},400)
    const [coin,tf,side,state]=row,key=coin+' '+tf+' '+side
    if(!/^(BTC|ETH|XAU) (M1|M3|M5|M15|H1|H4|H6|H8|H12|D1) (LONG|SHORT)$/.test(key)||seen.has(key)||!Object.hasOwn(labels,state))return json({ok:false,error:'Khung V29 không hợp lệ'},400)
-   seen.add(key);lines.push(key+' · '+labels[state])
+   seen.add(key)
+   if(row.length===4){lines.push(key+' · '+labels[state]);continue}
+   const [, , , ,reason,levels]=row
+   if(typeof reason!=='string'||reason.length>180)return json({ok:false,error:'Sai trạng thái V29'},400)
+   const allowed=['Chờ dữ liệu LIVE','Chờ hồi','R/R dưới 1,5','D1/H4 chưa cùng hướng','H1 còn ngược hướng','Chờ đồng bộ D1 → M1','Mẫu hình xung đột','Chờ mẫu cùng hướng','Sóng chưa rõ','Chưa đạt mục tiêu hoặc R/R','Thiếu mẫu lịch sử hoặc phản ứng','Chờ phá cấu trúc','Chờ M15/M5 và Δ M3/M1','Chờ về vùng','Chờ vùng hồi hợp lệ','Phá gốc sóng','Chỉ có Biên 20','Đã qua TP1 sau chạm','Dự kiến','Tiếp cận','Chạm vùng','chờ xác nhận','chờ giá hồi','XÁC NHẬN','chạm Entry','chờ Entry','Đã chạm Entry','Chạm TP1','Chạm TP2','Chạm TP3','Chạm SL','HỦY','DỪNG','Hết hạn theo dõi']
+   const info=reason.split(' · ').filter(x=>allowed.includes(x)).slice(0,3)
+   let text=key+' · '+labels[state]+(info.length?'\n'+info.join(' · '):'')
+   if(levels!==null){
+    if(!Array.isArray(levels)||levels.length!==9||!levels.every((x,i)=>i===7&&x===null||Number.isFinite(x)&&Math.abs(x)<1e10))return json({ok:false,error:'Sai mức giá V29'},400)
+    const [price,low,high,entry,sl,t1,t2,t3,rr]=levels.map(x=>x===null?'chờ cản':+x.toFixed(2))
+    text+='\nLIVE '+price+' · Vùng '+low+' – '+high+'\nEntry '+(state==='active'?'':'dự kiến ')+entry+' · SL '+sl+'\nTP1 '+t1+' · TP2 '+t2+' · TP3 '+t3+'\nR/R ròng TP2 '+levels[8].toFixed(2)
+   }
+   lines.push(text)
   }
-  return private14(env,{text:'BOT 14 V29 · TRẠNG THÁI THEO DÕI\nHướng đã chọn · Không phải tín hiệu vào lệnh\n'+lines.join('\n')})
+  const detailed=rows.some(r=>r.length===6)
+  const text=detailed?'BOT 14 V29 · KỊCH BẢN THEO KHUNG\nMô phỏng · Các mức tham khảo có thể thay đổi\n\n'+lines.join('\n\n'):'BOT 14 V29 · TRẠNG THÁI THEO DÕI\nHướng đã chọn · Không phải tín hiệu vào lệnh\n'+lines.join('\n')
+  if(text.length>4000)return json({ok:false,error:'Bản tin V29 quá dài'},400)
+  return private14(env,{text})
  }
  const sig=identity14(data)
  if(!sig||data.id.startsWith('test14:')&&url.pathname!=='/relay14/test')return json({ok:false,error:'Sai định dạng BOT 14'},400)

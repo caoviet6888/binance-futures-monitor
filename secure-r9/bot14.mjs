@@ -239,9 +239,9 @@ export function mount14(make,relay,makeTape){
  <small>Chỉ vùng đã khóa · một lần mỗi kịch bản · cần Telegram riêng B14. Có thể bật độc lập với tin V29.</small>
  <small data-soslog14 role="status"></small>
  <small data-ready14 role="status" style="display:block"></small><small data-log29 role="status"></small>
- <div style="margin:8px 0"><button type="button" data-report14>Gửi trạng thái các khung V29</button>
+ <div style="margin:8px 0"><button type="button" data-report14>Gửi chi tiết các khung V29</button>
  <small data-reportlog14 role="status" style="display:block"></small>
- <small>Khi bật Telegram V29 và quét, bot gửi một bản tổng hợp sau 15 giây kể từ lần chọn cuối. Tín hiệu riêng chỉ gửi khi V29 khóa kịch bản hoặc chuyển giai đoạn.</small>
+ <small>Khi bật Telegram V29 và quét, bot gửi chi tiết sau 15 giây kể từ lần chọn cuối và bổ sung khung còn thiếu khi có vùng giá. Tín hiệu riêng chỉ gửi khi V29 khóa kịch bản hoặc chuyển giai đoạn.</small>
  <details><summary>Trạng thái từng khung V29</summary><small data-frames14 style="white-space:pre-line;display:block"></small></details></div>
  <div data-ws hidden></div>
  <div data-old14 hidden><details open><summary>Nhật ký LIVE V6</summary><div data-events style="max-height:280px;overflow:auto"></div></details><details><summary>V5 · Nhật ký đối chứng</summary><div data-shadow></div></details>
@@ -333,24 +333,39 @@ export function mount14(make,relay,makeTape){
  const receipts=new Map(),attempts=new Map()
  let rows14=[],lastSet='',changedAt=0,reported=false,reporting=false,updated14=0
  const active29=()=>tg.checked&&tg29.checked&&!stop.disabled
- function clearReport14(){reported=false;changedAt=Date.now();attempts.clear();reportLog.textContent=''}
+ const missingLevels=new Set()
+ function clearReport14(){missingLevels.clear();reported=false;changedAt=Date.now();attempts.clear();reportLog.textContent=''}
  for(const el of [tg,tg29,key14])el.addEventListener(el===key14?'input':'change',clearReport14)
  for(const ev of ['begin14','end14'])root.addEventListener(ev,()=>{clearReport14();rows14=[];frameInfo.textContent='';receipts.clear()})
- async function report14(){
+ async function report14(extra=false){
   if(reporting)return
   if(!active29()){reportLog.textContent='Bật quét, Telegram riêng B14 và Telegram V29 trước.';return}
   if(!rows14.length||Date.now()-updated14>6000){reportLog.textContent='Chọn LONG hoặc SHORT theo khung và chờ cập nhật.';return}
   reporting=true;reported=true;reportBtn.disabled=true
   const signature=lastSet,stamp=changedAt
-  const records=rows14.map(r=>[r.coin,r.tf,r.side,r.code])
-  reportLog.textContent='Đang gửi trạng thái…'
+  const selected=rows14.filter(r=>!extra||missingLevels.has(r.key)&&r.levels)
+  const size=10
+  let sent=0
   try{
-   const ack=await send14('frames',{records})
-   if(stamp===changedAt&&signature===lastSet)reportLog.textContent=(ack.duplicate?'Đã báo trước đó':'Telegram đã nhận trạng thái')+' · '+records.length+' lựa chọn · '+time(Date.now())
-  }catch(e){reportLog.textContent='Lỗi gửi trạng thái · '+e.message}
+   for(let i=0;i<selected.length;i+=size){
+    if(i)await new Promise(resolve=>setTimeout(resolve,1250))
+    if(!active29()||stamp!==changedAt||signature!==lastSet)return
+    const batch=selected.slice(i,i+size)
+    const records=batch.map(r=>[r.coin,r.tf,r.side,r.code,r.reason,r.levels??null])
+    reportLog.textContent='Đang gửi chi tiết… '+sent+'/'+selected.length
+    await send14('frames',{records})
+    if(stamp!==changedAt||signature!==lastSet)return
+    for(const r of batch){
+     if(!r.levels&&['live','wait'].includes(r.code))missingLevels.add(r.key)
+     else missingLevels.delete(r.key)
+    }
+    sent+=batch.length
+   }
+   reportLog.textContent='Telegram đã nhận chi tiết · '+sent+' lựa chọn · '+time(Date.now())
+  }catch(e){if(stamp===changedAt){missingLevels.clear();reportLog.textContent='Đã gửi '+sent+'/'+selected.length+' · '+e.message}}
   finally{reporting=false;reportBtn.disabled=false}
  }
- reportBtn.onclick=report14
+ reportBtn.onclick=()=>report14()
  root.frames29=rows=>{
   const now=Date.now(),signature=rows.map(r=>r.key).join('|')
   if(lastSet!==signature){lastSet=signature;clearReport14()}
@@ -360,6 +375,7 @@ export function mount14(make,relay,makeTape){
   if(frameInfo.textContent!==info)frameInfo.textContent=info
   if(!active29()||!rows.length)return
   if(!reported&&now-changedAt>=15000)void report14()
+  else if(reported&&!reporting&&rows.some(r=>r.levels&&missingLevels.has(r.key)))void report14(true)
   for(const r of rows){
    if(r.current&&attempts.get(r.key)!==r.current.id)void root.sendSwing29(r.current)
   }

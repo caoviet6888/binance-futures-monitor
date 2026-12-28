@@ -115,6 +115,9 @@ try{
   return {coin,tf,side,code,key:coin+f+':'+side,reason:'Chờ'}
  })
  selected[0].current={id:'trend14v29:BTC:1m:LONG:1800000000000:2',text:'BOT 14 V29 · BTCUSDT · M1 LONG · MÔ PHỎNG\nKịch bản đang theo dõi'}
+ const values=[48139.8,48077.13,48145.18,48111.16,47997.75,48417.1,48486.8,48723,1.86]
+ const m15=selected.find(r=>r.coin==='BTC'&&r.tf==='M15'&&r.side==='LONG')
+ Object.assign(m15,{code:'watch',levels:values,reason:'THAM KHẢO · D1/H4 chưa cùng hướng'})
  root.frames29(selected)
  assert.equal(jobs.length,0)
  tg.checked=el('[data-tg29]').checked=true
@@ -126,8 +129,20 @@ try{
  clock.now=()=>1800000015001
  root.frames29(selected);root.frames29(selected)
  await flush()
- assert.equal(jobs.length,2)
- assert.match(el('[data-reportlog14]').textContent,/Telegram đã nhận trạng thái · 60/)
+ for(let i=0;i<85&&jobs.length<7;i++)await new Promise(r=>setTimeout(r,100))
+ await flush()
+ assert.equal(jobs.length,7)
+ const reports=requests.slice(-6).map(x=>JSON.parse(x.init.body).text)
+ assert.equal(reports.join(' ').match(/(?:BTC|ETH|XAU) [MHD]\d+ (?:LONG|SHORT)/g).length,60)
+ for(const fragment of ['BTC M15 LONG · Tham khảo','D1/H4 chưa cùng hướng','LIVE 48139.8','Vùng 48077.13 – 48145.18','Entry dự kiến 48111.16 · SL 47997.75','TP1 48417.1 · TP2 48486.8 · TP3 48723','R/R ròng TP2 1.86'])assert.ok(reports[0].includes(fragment),fragment)
+ assert.match(el('[data-reportlog14]').textContent,/Telegram đã nhận chi tiết · 60/)
+ Object.assign(selected[1],{code:'watch',levels:values,reason:'THAM KHẢO · Chờ hồi'})
+ root.frames29(selected);await flush();root.frames29(selected)
+ assert.equal(jobs.length,8)
+ const extra=JSON.parse(requests.at(-1).init.body).text
+ assert.ok(extra.includes('BTC M1 SHORT')&&!extra.includes('BTC M15 LONG'))
+ assert.equal((await post(frames,{records:[['BTC','M1','SHORT','watch','Chờ hồi',['bad']]]})).status,400)
+ console.log('PASS detailed BTC M15, six batches, missing levels follow-up, malformed payload')
  assert.match(el('[data-frames14]').textContent,/BTC M1 LONG · Chờ · Đã gửi/)
  assert.match(el('[data-frames14]').textContent,/XAU D1 SHORT/)
  console.log('PASS V29 60 selections, late enable, automatic report, duplicate suppression, validation')
