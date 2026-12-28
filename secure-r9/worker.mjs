@@ -215,8 +215,9 @@ function missing14(env){
 }
 function identity14(data){
  if(typeof data?.text!=='string'||data.text.length>2000||typeof data.id!=='string')return null
- const m=/^trend14v29:(BTC|ETH|XAU):(1m|3m|5m|15m|1h|4h|6h|8h|12h|1d):(LONG|SHORT):[0-9]{13}:[1-79]$/.exec(data.id)
+ const m=/^trend14v29:(BTC|ETH|XAU):(1m|3m|5m|15m|1h|4h|6h|8h|12h|1d):(LONG|SHORT):[0-9]{13}:(?:[1-79]|sos)$/.exec(data.id)
  const v6=/^trend14v6:([A-Z0-9_]{1,32})USDT:15m:[0-9]{13}:(open|cancel)$/.exec(data.id)
+ if(m&&data.id.endsWith(':sos')!==/\n🚨 SOS · (CHẠM|XUYÊN) ENTRY · LIVE /.test(data.text))return null
  if(m&&data.text.startsWith('BOT 14 V29 · '+m[1]+'USDT · '+m[2].at(-1).toUpperCase()+m[2].slice(0,-1)+' '+m[3]+' · MÔ PHỎNG\n')||
     v6&&data.text.startsWith('BOT 14 V6 · '+v6[1]+'USDT · ')||
     /^test14:[0-9]{8,12}$/.test(data.id)&&data.text==='BOT 14 · Kiểm tra Telegram riêng')return {key:data.id,kind:'plan'}
@@ -242,7 +243,7 @@ async function relay14(req,env,url){
  else try{data=JSON.parse(await readBody(req))}catch{return json({ok:false,error:'Dữ liệu B14 không hợp lệ'},400)}
  const sig=identity14(data)
  if(!sig||data.id.startsWith('test14:')&&url.pathname!=='/relay14/test')return json({ok:false,error:'Sai định dạng BOT 14'},400)
- const channel=data.id.startsWith('trend14v29:')?data.id.split(':').slice(1,4).join('-'):'v6'
+ const channel=data.id.startsWith('trend14v29:')?data.id.split(':').slice(1,4).join('-')+(data.id.endsWith(':sos')?'-sos':''):'v6'
  if(url.pathname==='/relay14/alert'&&await limited(req,env,'bot14-'+channel))return json({ok:false,error:'Quá nhiều tín hiệu B14'},429)
  const name=hex(await crypto.subtle.digest('SHA-256',enc.encode('private14|'+sig.key)))
  return env.SIGNAL_GUARD.get(env.SIGNAL_GUARD.idFromName(name)).fetch(new Request('https://signal-guard.internal/alert',{method:'POST',headers:{'X-Relay-Key':key,'X-Route-07':'14','Content-Type':'application/json'},body:JSON.stringify(data)}))

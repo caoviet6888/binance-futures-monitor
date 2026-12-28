@@ -746,6 +746,21 @@ for(const s of [1,-1]){
  assert.match(tick(6),/Chờ hồi/)
  assert.equal(events.length,0)
  assert.equal(sw.plots.size,1)
+ const alarms=[]
+ const live=(d,age=0)=>sw.observe(coin,frames,picks,{price:100+s*d,time:time-age},time,e=>alarms.push(e))
+ const original=JSON.stringify(z)
+ live(0);assert.equal(alarms.length,0)
+ for(const d of [0,-.25]){
+  sw.reset();tick(1);live(1);time+=200
+  live(d,7000);assert.equal(alarms.length,0)
+  live(d);time+=500;live(1);time+=500;live(-.5)
+  assert.equal(alarms.length,1);assert.ok(alarms[0].id.endsWith(':sos'))
+  assert.ok(alarms[0].text.includes(d?'XUYÊN ENTRY':'CHẠM ENTRY'))
+  assert.equal(JSON.stringify(z),original)
+  alarms.length=0
+ }
+ sw.reset();tick(1);live(1);time+=500;live(-3);assert.equal(alarms.length,0)
+ sw.reset();events.length=0
  v.x.conflict=true;tick(1.7);assert.equal(events.length,0)
  v.x.conflict=false;tick(1.7);tick(1);tick(0);tick(0)
  assert.deepEqual(events.map(e=>e.id.at(-1)),['1','2','3'])

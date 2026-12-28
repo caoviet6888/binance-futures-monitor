@@ -87,7 +87,7 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
     try{
      const d=JSON.parse(e.data).data,key=d.s.slice(0,-4)+d.k.i
      if(ws!==socket||!picks[key]||!d.s.endsWith('USDT')||!Number.isFinite(d.E)||d.E>Date.now()+1000||d.E<=(quotes.get(key)?.E||0))return
-     alive=Date.now();quotes.set(key,d)
+     alive=Date.now();quotes.set(key,d);observe14(d.s.slice(0,-4),alive)
     }catch{}
    }
   }catch{reconnect()}
@@ -254,6 +254,11 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
   older.prepend(body20);card.append(older)
   cards.set(f,{body23,info23,plot23,body21,body20,export19,head19,body19,more19,title18,body18,summary17,tilt,audit,charts,example,teach,note,info,card,title,desc,panel,body,waveBox})
  }
+ function observe14(c,now){
+  if(!running())return
+  const root14=document.getElementById('vietBot14')
+  if(root14?.sosEnabled14?.())swing.observe(c,frames,picks,quote26(c,now),now,event=>root14.sendSwing29(event))
+ }
  function quote26(c,now){
   return running()?scenario.latest(c,[ticks.get(c),...frames.map(f=>quotes.get(c+f))],now):null
  }
@@ -294,6 +299,7 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
   for(const symbol of coins){
    const matches=join28.combine(frames.flatMap(f=>view.get(symbol+f)?.plans28||[]))
    const summary29=on?swing.update(symbol,frames,picks,view,result,quote26(symbol,now),now,event=>document.getElementById('vietBot14')?.sendSwing29?.(event)):''
+   if(on)observe14(symbol,now)
    if(symbol===c)$('swing29').textContent=summary29
    if(symbol===c)$('groups28').textContent=on&&active&&live26?(matches.length?'Vùng giao V28 · trước lọc R/R\n'+join28.summary(matches):'Chưa có vùng giao cùng hướng'):''
    const groups=entry.overlap(frames.flatMap(f=>(view.get(symbol+f)?.plans24||[]).map(q=>{q.f=f;return q})))

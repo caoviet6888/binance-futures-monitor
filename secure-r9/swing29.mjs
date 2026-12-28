@@ -14,6 +14,23 @@ export function swing29(){
   }
   return best
  }
+ // SOS observes locked plans only. It never moves levels or advances the trading state.
+ function observe(c,frames,picks,q,now,send){
+  if(!q||!Number.isFinite(q.time)||now-q.time>6000||q.time>now+1000||!Number.isFinite(q.price)||q.price<=0)return
+  for(const f of frames)for(const s of [1,-1]){
+   if(!(picks[c+f]&(s>0?1:2)))continue
+   const side=s>0?'LONG':'SHORT',a=book.get(c+f+':'+side)
+   if(!a||a.done||a.gap||a.stage>4||a.sosSent||now>=a.end||now-a.last>12000||q.time<=(a.sosTime??-1))continue
+   const z=a.z,d=s*(q.price-z.e),prev=a.sosDistance
+   const crossed=d<0&&prev>0&&q.time-a.sosTime<=6000
+   a.sosTime=q.time;a.sosDistance=d
+   if(d!==0&&!crossed||s*(q.price-z.sl)<=0||s*(q.price-a.origin)<=0)continue
+   a.sosSent=true
+   const msg=(crossed?'XUYÊN ENTRY':'CHẠM ENTRY')+' · LIVE '+fmt(q.price)
+   const state=a.stage===4?'V29 đã xác nhận':'V29 chưa xác nhận'
+   send({id:['trend14v29',c,f,side,a.start,'sos'].join(':'),text:'BOT 14 V29 · '+c+'USDT · '+tf(f)+' '+side+' · MÔ PHỎNG\n🚨 SOS · '+msg+'\n'+state+'\nEntry '+fmt(z.e)+' · SL '+fmt(z.sl)+'\nTP1 '+fmt(z.t1)+' · TP2 '+fmt(z.t2)+' · TP3 '+fmt(a.t3)+'\n'+new Date(q.time).toISOString()})
+  }
+ }
  function update(c,frames,picks,view,result,quote,now,send){
   const get=f=>result.get(c+f)?.R||[],price=quote?.price
   const fresh=r=>{
@@ -106,5 +123,5 @@ export function swing29(){
   }
   return out.length?'V29 · '+c+'USDT · '+context+'\n'+out.join('\n\n'):''
  }
- return {update,details,plots,reset:()=>{plots.clear();book.clear();details.clear()}}
+ return {observe,update,details,plots,reset:()=>{plots.clear();book.clear();details.clear()}}
 }

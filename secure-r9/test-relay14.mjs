@@ -33,6 +33,11 @@ try{
  assert.equal((await post(alert,{...data,id:data.id.slice(0,-1)+'5'})).status,200)
  assert.equal((await post(alert,{id:'trend14v6:ETHUSDT:15m:1790000000000:open',text:'BOT 14 V6 · ETHUSDT · LIVE'})).status,200)
  assert.equal((await post('/relay14/test')).status,200)
- assert.equal(calls.length,4)
+ const sos={...data,id:data.id.slice(0,-1)+'sos'}
+ assert.equal((await post(alert,sos)).status,400)
+ sos.text=data.text.replace('Entry 100','🚨 SOS · XUYÊN ENTRY · LIVE 99.8\nEntry 100')
+ assert.equal((await post(alert,sos)).status,200)
+ assert.equal((await (await post(alert,sos)).json()).duplicate,true)
+ assert.equal(calls.length,5)
  console.log('PASS private B14 session, origin, secrets, route isolation, stage dedup, V6, test')
 }finally{globalThis.fetch=original}

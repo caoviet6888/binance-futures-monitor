@@ -59,6 +59,7 @@ try{
  await page.evaluate(()=>document.querySelector('#vietBot14 [data-hide14]').click())
  assert.equal(await page.evaluate(()=>document.getElementById('vietBot14').open),true)
  assert.equal(await page.locator('#vietBot14 [data-tg29]').isChecked(),false)
+ assert.equal(await page.locator('#vietBot14 [data-sos14]').isChecked(),false)
  assert.equal(await page.locator('#vietBot14 [data-test14btn]').count(),1)
  console.log('BOT14 hide while running and private controls PASS')
  assert.equal(await page.locator('#vietBot14 [data-ws] tbody tr').count(),9)

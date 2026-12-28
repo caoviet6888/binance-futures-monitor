@@ -233,6 +233,9 @@ export function mount14(make,relay,makeTape){
  <small data-status14>Khóa chỉ dùng trong tab. Ẩn bot vẫn quét. Dừng hoặc đóng trang sẽ ngừng quét.</small><br>
  <label><input type="checkbox" data-live> Gửi tín hiệu và hủy LIVE V6</label><br>
  <label><input type="checkbox" data-tg29> Telegram V29 · các khung đã chọn</label>
+ <br><label><input type="checkbox" data-sos14> 🚨 SOS · Chạm hoặc xuyên Entry V29</label>
+ <small>Chỉ vùng đã khóa · một lần mỗi kịch bản · cần Telegram riêng B14. Có thể bật độc lập với tin V29.</small>
+ <small data-soslog14 role="status"></small>
  <small data-log29> Bật Telegram riêng B14 và chọn loại tin</small>
  <div data-ws hidden></div>
  <div data-old14 hidden><details open><summary>Nhật ký LIVE V6</summary><div data-events style="max-height:280px;overflow:auto"></div></details><details><summary>V5 · Nhật ký đối chứng</summary><div data-shadow></div></details>
@@ -279,20 +282,22 @@ export function mount14(make,relay,makeTape){
  key14.oninput=()=>{tg.checked=false;status14.textContent='Đã tắt gửi khi đổi khóa'}
  tg.onchange=()=>{if(tg.checked&&!/^[a-f0-9]{64}$/i.test(key14.value.trim())){tg.checked=false;status14.textContent='Nhập Relay Key B14 trước khi bật'}}
  const sent29=new Set()
+ root.sosEnabled14=()=>tg.checked&&$('[data-sos14]').checked
  root.sendSwing29=async({id,text})=>{
-  if(!tg.checked||!$('[data-tg29]').checked||sent29.has(id))return
-  const log=$('[data-log29]')
-  if(!/^trend14v29:(BTC|ETH|XAU):[0-9]+[mhd]:(LONG|SHORT):[0-9]+:[1-9]$/.test(id)||!text.startsWith('BOT 14 V29 · '))return
-  const slot='viet14.private.v29.'+id.split(':').slice(1,4).join('.')
+  const sos=id.endsWith(':sos')
+  if(!tg.checked||!$(sos?'[data-sos14]':'[data-tg29]').checked||sent29.has(id))return
+  const log=$(sos?'[data-soslog14]':'[data-log29]')
+  if(!/^trend14v29:(BTC|ETH|XAU):[0-9]+[mhd]:(LONG|SHORT):[0-9]+:(?:[1-79]|sos)$/.test(id)||!text.startsWith('BOT 14 V29 · '))return
+  const slot=(sos?'viet14.private.sos.':'viet14.private.v29.')+id.split(':').slice(1,4).join('.')
   try{const last=localStorage.getItem(slot)?.split(':')
-   if(last&&+last[0]===+id.split(':')[4]&&+last[1]>=+id.at(-1))return
+   if(last&&+last[0]===+id.split(':')[4]&&(sos||+last[1]>=+id.at(-1)))return
   }catch{}
   sent29.add(id)
   if(sent29.size>500)sent29.delete(sent29.values().next().value)
   try{
    await send14('alert',{id,text})
    try{localStorage.setItem(slot,id.split(':').slice(-2).join(':'))}catch{}
-   log.textContent=' Đã gửi '+text.split('\n')[0]+' · '+time(Date.now())
+   log.textContent=(sos?' Đã gửi SOS · ':' Đã gửi ')+text.split('\n')[0]+' · '+time(Date.now())
   }catch(e){log.textContent=' V29 · '+e.message}
  }
  function mount(){if(!root.isConnected)document.getElementById('vietBot13')?.after(root)}
