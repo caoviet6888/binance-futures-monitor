@@ -14,7 +14,7 @@ export function decide14(mask,m,x){
  if(!(risk>0&&x.c>risk*2))return wait('Kiểm tra ATR')
  return {s,hit,reason:'RSI và MACD cùng hướng',entry:x.c,sl:x.c-s*risk,tp:x.c+s*2*risk}
 }
-export function watch14({flow27,scenario,ticks,entry,turn,seq,waves:w21,forecast,history19,finder,wy,review,judge,early,lab,geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
+export function watch14({join28,flow27,scenario,ticks,entry,turn,seq,waves:w21,forecast,history19,finder,wy,review,judge,early,lab,geo,frames,coins,$,result,label,dir,read,decide,chosen,running,select,open}){
  const tiles24=new Map()
  const store='viet14.watch11',picks={},quotes=new Map(),view=new Map(),rows=[],cards=new Map()
  let socket,retry,alive=0,overlay='',warn='',signature=''
@@ -116,7 +116,7 @@ export function watch14({flow27,scenario,ticks,entry,turn,seq,waves:w21,forecast
    const key=chosen()+f,v=(picks[key]||0)^bit
    if(v)picks[key]=v;else delete picks[key]
    entry.prune(key,v)
-   if(key===overlay&&(mode===240+bit||mode===270+bit)&&!(v&bit))overlay=''
+   if(key===overlay&&(mode===240+bit||mode===270+bit||mode===280+bit)&&!(v&bit))overlay=''
    try{localStorage.setItem(store,JSON.stringify(picks))}catch{warn='Chỉ lưu trong tab'}
    select(f);connect();update()
   }))
@@ -133,12 +133,23 @@ export function watch14({flow27,scenario,ticks,entry,turn,seq,waves:w21,forecast
    title27.textContent='Kiểm định V27 · 3 vùng'
    summary25.textContent='V25.1 · Entry, SL và TP'
    audit27.append(title27,report27)
-   box.append(heading,price,status)
-   const plot27=button(box,'Vẽ V27 · '+label(f)+' · '+entry.name(bit===1?1:-1),()=>{
+   const panel28=document.createElement('div'),audit28=document.createElement('details'),title28=document.createElement('summary'),report28=document.createElement('div')
+   title28.textContent='Từng vùng và kiểm định V28'
+   audit28.append(title28,report28)
+   box.append(heading,price,panel28)
+   const plot28=button(box,'Vẽ V28 · '+label(f)+' · '+entry.name(bit===1?1:-1),()=>{
+    if(!(picks[chosen()+f]&bit))return
+    select(f);open(f,280+bit)
+   })
+   const old27=document.createElement('details'),summary27=document.createElement('summary')
+   summary27.textContent='V27 · Ba vùng và dòng tiền'
+   box.append(audit28,old27)
+   old27.append(summary27,status)
+   const plot27=button(old27,'Vẽ V27 · '+label(f)+' · '+entry.name(bit===1?1:-1),()=>{
     if(!(picks[chosen()+f]&bit))return
     select(f);open(f,270+bit)
    })
-   box.append(audit27,info26,old25)
+   old27.append(audit27);box.append(info26,old25)
    old25.append(summary25,body,stats)
    const plot=button(old25,'Vẽ V25.1 · '+label(f)+' · '+entry.name(bit===1?1:-1),()=>{
     if(!(picks[chosen()+f]&bit))return
@@ -148,7 +159,7 @@ export function watch14({flow27,scenario,ticks,entry,turn,seq,waves:w21,forecast
    title25.textContent='Kiểm định và lịch sử'
    detail.append(title25,report);old25.append(detail)
    $('entries24').append(box)
-   tiles24.set(f+':'+bit,{box,heading,body,stats,plot,detail,report,price,status,audit27,plot27,report27,info26,title26,details26})
+   tiles24.set(f+':'+bit,{box,heading,body,stats,plot,detail,report,price,panel28,audit28,report28,plot28,status,audit27,plot27,report27,info26,title26,details26})
   }
   const card=document.createElement('article'),title=document.createElement('b'),desc=document.createElement('div')
   const detail=document.createElement('details'),sum=document.createElement('summary'),note=document.createElement('div'),teach=document.createElement('details'),ts=document.createElement('summary'),info=document.createElement('div')
@@ -248,7 +259,7 @@ export function watch14({flow27,scenario,ticks,entry,turn,seq,waves:w21,forecast
   const live26=quote26(c,now)
   const priceText=live26?'LIVE '+entry.fmt(live26.price)+' USDT · '+new Date(live26.time).toLocaleTimeString('vi-VN'):on?'Chờ giá mới':'Đã dừng'
   $('legacy').hidden=active
-  $('watchNote').textContent=(active?'V27 · Chỉ tìm hướng đã bật · Mô phỏng':'V27 · Chọn LONG hoặc SHORT theo khung bên dưới')+(warn?' · '+warn:'')
+  $('watchNote').textContent=(active?'V28 · Chỉ tìm hướng đã bật · Mô phỏng':'V28 · Chọn LONG hoặc SHORT theo khung bên dưới')+(warn?' · '+warn:'')
   for(const a of coins)for(const f of frames){
    const key=a+f,mask=picks[key]
    flow27.prune(key,on?mask:0)
@@ -272,10 +283,13 @@ export function watch14({flow27,scenario,ticks,entry,turn,seq,waves:w21,forecast
    }
    const quote27=quote26(a,now)
    const plans27=entry.sides(mask).map(s=>flow27.update(key,f,s,m.R,result.get(a+flow27.child[f])?.R,quote27,now)).filter(Boolean)
-   view.set(key,{plans27,plans24,mem:history19.jobs.get(key),x,out,m,d,mask,signal,live,locked:v13.current,wave})
+   const plans28=quote27?entry.sides(mask).map(s=>join28.row(f,s,m.R,plans27.find(p=>p.s===s),quote27.price,result.get(a+flow27.child[f])?.R,now)).filter(Boolean):[]
+   view.set(key,{plans28,plans27,plans24,mem:history19.jobs.get(key),x,out,m,d,mask,signal,live,locked:v13.current,wave})
   }
   if(on)history19.pump(Object.keys(picks))
   for(const symbol of coins){
+   const matches=join28.combine(frames.flatMap(f=>view.get(symbol+f)?.plans28||[]))
+   if(symbol===c)$('groups28').textContent=on&&active&&live26?(matches.length?'Vùng giao V28 · trước lọc R/R\n'+join28.summary(matches):'Chưa có vùng giao cùng hướng'):''
    const groups=entry.overlap(frames.flatMap(f=>(view.get(symbol+f)?.plans24||[]).map(q=>{q.f=f;return q})))
    if(symbol===c)$('overlap25').textContent=groups?'V25.1 · '+groups:''
   }
@@ -372,7 +386,17 @@ export function watch14({flow27,scenario,ticks,entry,turn,seq,waves:w21,forecast
     const q=view.get(key)?.plans24?.find(x=>x.s===s)
     t.heading.textContent=c+' · '+label(f)+' · '+entry.name(s)
     const plan27=view.get(key)?.plans27?.find(p=>p.s===s)
+    const p28=view.get(key)?.plans28?.find(p=>p.s===s)
     t.price.textContent=priceText
+    t.panel28.textContent=p28?join28.describe(p28)+(p28.best?'\n'+scenario.distance(p28.price,p28.best):''):!on?'':plan27?.cancel?'HỦY · phá gốc sóng':'Đợi nến và giá đồng bộ'
+    t.plot28.disabled=!p28?.best
+    if(t.audit28.open){
+     const inputs=frames.filter(g=>picks[c+g]&bit).map(g=>{
+      const r=history19.jobs.get(c+g)?.rows
+      return {f:g,r:r?.length?r:result.get(c+g)?.R||[]}
+     })
+     t.report28.textContent=(p28?p28.zones.map(z=>z.name+' '+entry.fmt(z.e)+' · '+z.reason+'\n'+join28.targets(z)+(z.before?'\nTrước chạm · '+z.before:'')).join('\n')+'\n':'')+join28.report(c,inputs,f,s)
+    }
     t.status.textContent=plan27?flow27.describe(plan27)+(plan27.best?'\n★ '+scenario.distance(live26.price,plan27.best):''):!on?'':!x?'Chờ đồng bộ nến':'Chờ nhịp đủ biên độ'
     t.plot27.disabled=!plan27||plan27.cancel
     if(t.audit27.open){
@@ -478,10 +502,10 @@ export function watch14({flow27,scenario,ticks,entry,turn,seq,waves:w21,forecast
  }
  window.paintWatch14=(g,p,y)=>{
   const key=p.active43?.slice(0,-4)+p.tf.value,item=view.get(key)
-  const v27=mode===271||mode===272,bit27=v27?mode-270:mode-240
-  const current=v27||mode===241||mode===242
+  const v28=mode===281||mode===282,v27=mode===271||mode===272,bit27=v28?mode-280:v27?mode-270:mode-240
+  const current=v28||v27||mode===241||mode===242
   const visible=current&&key===overlay&&item&&running()&&Date.now()-item.x.event<=6000&&Date.now()<=item.d.k.T&&(picks[key]&bit27)
-  const plan=visible?(v27?item.plans27:item.plans24)?.find(q=>q.s===(bit27===1?1:-1)):null
+  const plan=visible?(v28?item.plans28:v27?item.plans27:item.plans24)?.find(q=>q.s===(bit27===1?1:-1)):null
   if(plan&&!p.legend25?.isConnected){
    const bar=document.createElement('div')
    bar.style.cssText='flex:none;white-space:pre-line;font:600 11px/1.35 system-ui;padding:2px 6px;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box'
@@ -491,7 +515,7 @@ export function watch14({flow27,scenario,ticks,entry,turn,seq,waves:w21,forecast
    p.legend25.hidden=!plan
    if(plan){
     const quote=quote26(p.active43.slice(0,-4),Date.now())
-    const text=(quote?'LIVE '+entry.fmt(quote.price)+' · ':'')+(v27?flow27:entry).legend(plan,p.tf.value)
+    const text=(quote?'LIVE '+entry.fmt(quote.price)+' · ':'')+(v28?join28:v27?flow27:entry).legend(plan,p.tf.value)
     if(text!==p.legend25.textContent)p.legend25.textContent=text
     p.legend25.style.color=plan.s>0?'#6dffcd':'#ff94ab'
    }
@@ -505,6 +529,7 @@ export function watch14({flow27,scenario,ticks,entry,turn,seq,waves:w21,forecast
   try{
    g.beginPath();g.rect(12,top,right-12,bottom-top);g.clip()
    g.strokeStyle=out.s>0?'#56f6cd':out.s<0?'#ff8198':'#ffd375';g.lineWidth=2;g.setLineDash([])
+   if(v28){join28.draw(g,plan,y,top,bottom,right);return}
    if(v27){flow27.draw(g,plan,y,top,bottom,right);return}
    if(mode===241||mode===242){
     const bit=mode-240

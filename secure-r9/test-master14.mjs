@@ -686,3 +686,42 @@ import {flow27} from './flow27.mjs'
  }
  console.log('PASS V27 mirrored flow, sweep, delayed breakout, pruning, drawing and 10k synthetic replay')
 }
+
+import {confluence28} from './confluence28.mjs'
+{
+ const api=confluence28(wave26())
+ const zone=(f,s,name,e,w)=>({f,s,name,e,w})
+ const sample=[zone('5m',1,'Sâu',48835.02,6),zone('1h',1,'Chuẩn',48835.93,30),zone('1h',-1,'Chuẩn',49865.12,32),zone('4h',-1,'Chuẩn',49885.95,45)]
+ const joined=api.merge(sample)
+ assert.equal(joined.length,2)
+ assert.match(api.summary(joined),/M5 Sâu \+ H1 Chuẩn/)
+ assert.match(api.summary(joined),/H1 Chuẩn \+ H4 Chuẩn/)
+ assert.equal(api.merge([sample[0],{...sample[1],s:-1}]).length,0)
+ assert.equal(api.merge([sample[0],{...sample[1],passed:true}]).length,0)
+ assert.equal(api.merge([sample[0],{...sample[1],f:'5m'}]).length,0)
+ const chain=[0,1,2].map((i)=>zone(i+'m',1,'x',100+i*1.5,1))
+ assert.deepEqual(api.merge(chain).map(g=>g.count),[2,2])
+ const bars=Array.from({length:10000},(_,i)=>{
+  const c=100+Math.sin(i/5)*5
+  return {t:i*60000,T:(i+1)*60000-1,c,o:c,h:c+1,l:c-1,v:20,cv:-4}
+ })
+ const now=bars.at(-1).T+1
+ for(const s of [1,-1]){
+  const p=api.row('1m',s,bars,null,100,bars,now)
+  api.combine([p])
+  assert.equal(p.best.reason,'Vùng thay thế')
+  assert.ok(s*(p.best.e-p.best.sl)>0&&s*(p.best.t2-p.best.t1)>0)
+  assert.equal(p.flow.against,s===1)
+  assert.equal(api.row('1m',s,bars,{cancel:true},100,bars,now),null)
+  assert.equal(api.row('1m',s,bars,null,100,bars,now+61000),null)
+  assert.match(api.report('BTC',[{f:'1m',r:bars}],'1m',s),/10000\/10.000/)
+  let fills=0
+  api.draw({fillRect(){fills++},setLineDash(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}},p,x=>200-x,0,200,300)
+  assert.equal(fills,1)
+ }
+ const short=bars.slice(0,400)
+ const future=bars.slice(400).map(b=>({...b,c:200,h:201,l:199}))
+ const run=r=>api.replay([{f:'1m',r:short},{f:'3m',r}],'1m',1)
+ assert.deepEqual(run(short),run(short.concat(future)))
+ console.log('PASS V28 intersections, snapshot isolation, pressure, fallback, chart, 10k synthetic replay')
+}
