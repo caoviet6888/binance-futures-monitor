@@ -12,10 +12,19 @@ export function sample01(rows,span,now,prior){
  }
  const price=+rows[end][4];
  if(!(Number.isFinite(price)&&price>0))return null;
- const prev=prior?.t===t?prior.side:a>c&&b>c?1:a<c&&b<c?-1:0;
+ // Seed each EMA from the last closed bar. Intrabar observations never
+ // carry across candles. A line already on the target side must recross.
+ const a0=a,b0=b,same=prior?.t===t;
+ const below9=same?prior.below9:a<=c,below20=same?prior.below20:b<=c;
+ const above9=same?prior.above9:a>=c,above20=same?prior.above20:b>=c;
  a+=(price-a)*2/10;b+=(price-b)*2/21;c+=(price-c)*2/51;
  const side=a>c&&b>c?1:a<c&&b<c?-1:0;
- return {t,side,price,a,b,c,hit:side!==prev?side:0,at:now};
+ const aligned=side===1?a>a0&&b>b0:side===-1&&a<a0&&b<b0;
+ const crossed=side===1?below9&&below20:side===-1&&above9&&above20;
+ const hit=aligned&&crossed&&(!same||prior.side!==side)?side:0;
+ return {t,side,price,a,b,c,hit,at:now,aligned,
+  below9:below9||a<c,below20:below20||b<c,
+  above9:above9||a>c,above20:above20||b>c};
 }
 
 function run01(){
@@ -69,6 +78,7 @@ function run01(){
   const pair=st.sym+':'+tf,x=sample01(rows,ms(tf),now,observed.get(pair));
   if(!x)return false;
   observed.set(pair,x);st.values.set(tf,x);
+  for(const [k,v] of pending)if(v.pair===pair&&(v.bar!==x.t||v.direction!==x.side||!x.aligned))pending.delete(k);
   if(st.values.size===cfg.frames.length)done.add(st.sym);
   if(!x.hit||!(x.hit>0?cfg.long:cfg.short).includes(tf))return true;
   const key='ema01:'+pair+':'+x.hit+':'+x.t;
@@ -77,7 +87,7 @@ function run01(){
   const label=tf.slice(-1).toUpperCase()+tf.slice(0,-1);
   const text=(x.hit>0?'🟢 BOT 01 · LONG':'🔴 BOT 01 · SHORT')+' · '+st.sym+' · '+label+'\nEMA9 & EMA20 '+(x.hit>0?'↑':'↓')+' EMA50 · Giá LIVE '+x.price;
   history.unshift(new Date(now).toLocaleTimeString()+' · '+text);history.length=Math.min(history.length,20);
-  if(enabled()){pending.set(key,{sym:st.sym,text,until:Math.min(x.t+ms(tf)-1,now+20000)});void drain()}
+  if(enabled()){pending.set(key,{pair,bar:x.t,direction:x.hit,sym:st.sym,text,until:Math.min(x.t+ms(tf)-1,now+20000)});void drain()}
   return true;
  }
  function refill(){
@@ -121,7 +131,7 @@ export function install01(html){
  const part=(a,b)=>slice(old,a,b);
  let panel=part('function panel()', 'function state()')
   .replace('BOT CHÍNH · R163 · RADAR + QUALITY','BOT CHÍNH · EMA 9/20/50 LIVE')
-  .replace('WS dùng chung · Flow Binance Futures (1/4 nguồn, không giả lập nguồn khác)','Binance Futures · Báo khi cả EMA9 và EMA20 vừa cùng phía EMA50')
+  .replace('WS dùng chung · Flow Binance Futures (1/4 nguồn, không giả lập nguồn khác)','Binance Futures · EMA9 và EMA20 phải cắt EMA50 trong cùng một nến LIVE và cùng dốc lên hoặc cùng dốc xuống')
   .replace('BOT 01–06 · ENTRY / TP / SL','Telegram BOT 01–06')
   .replace('<span>SOS BOT CHÍNH</span>','<span hidden>SOS BOT CHÍNH</span>')
   .replaceAll('type="button" data-main-sos','hidden type="button" data-main-sos')

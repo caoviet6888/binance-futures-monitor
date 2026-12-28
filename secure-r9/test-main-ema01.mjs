@@ -12,7 +12,17 @@ for(const sign of [1,-1]){
  const first=read(4);
  assert.equal(first.hit,0);assert.ok(sign*(first.a-first.c)>0&&sign*(first.b-first.c)<0);
  assert.equal(read(12,first).hit,sign);
- assert.equal(sample01(bars([...series,100+4*sign,100+12*sign]),span,now).hit,sign);
+ const next=bars([...series,100+4*sign,100+12*sign]);
+ const split=sample01(next,span,now);
+ assert.equal(split.side,sign);assert.equal(split.hit,0);
+ assert.equal(sample01(next,span,now,{...first,t:t-span}).hit,0);
+ assert.equal(read(12).hit,sign);
+ assert.equal(read(12,read(12)).hit,0);
+ // A retracement back through both lines must also satisfy the slope test.
+ const retrace=read(-1,read(12));
+ assert.equal(retrace.side,-sign);assert.equal(retrace.hit,-sign);
+ const weak=read(1,read(12));
+ assert.equal(weak.side,-sign);assert.equal(weak.hit,0);
  assert.equal(sample01(bars([...series,100+12*sign,100+12*sign]),span,now).hit,0);
 }
 assert.equal(sample01(bars(flat),span,now+span),null);
@@ -38,7 +48,7 @@ await new Promise(setImmediate);move(95);move(104);
 assert.match(calls[1],/SHORT.*BTCUSDT.*M15\n.*95/);
 await new Promise(setImmediate);tick();bot.stop();move(105);
 assert.equal(calls.length,2);
-console.log('PASS EMA01: simultaneous, sequential, stale, live WS, relay format, dedup and stop');
+console.log('PASS EMA01: same-bar simultaneous and sequential, reject split bars and wrong slope, stale, live WS, relay format, dedup and stop');
 
 // Verify the actual group resolver emitted in the page with independent inputs.
 const selection=['btceth','micro','sector:AI','list','custom272:1'];
