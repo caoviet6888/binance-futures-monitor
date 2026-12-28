@@ -343,7 +343,7 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
   if(token.busy||token!==run)return
   token.busy=true;clearTimeout(timer);render()
   let ok=0
-  const failed=[]
+  const failed=[],pending=[]
   for(const f of [...frames.slice(2,6),...frames.slice(0,2),...frames.slice(6)])for(const c of coins){
    if(run!==token)return
    const step=parseInt(f)*({m:60000,h:3600000,d:86400000}[f.at(-1)])
@@ -355,17 +355,19 @@ function radar81(make,match,bank,master,panel,selectLive,refs,watch,decide,geome
     m.lesson??=match(m.R,bank,m.hits=[]);if(f==="5m")m.prior??=master().seed(m.R,match,bank);cache.set(c+f,m);result.set(c+f,m);ok++
    }catch(e){
     if(run!==token)return
-    failed.push(c+' '+label(f)+' '+String(e.message).slice(0,48))
+    if(e.message==='Chờ Binance xác nhận nến mới')pending.push(c+' '+label(f))
+    else failed.push(c+' '+label(f)+' '+String(e.message).slice(0,48))
     result.set(c+f,{error:String(e.message)})
     if(/^HTTP (418|429)$/.test(e.message)){live.querySelector('[data-stop]').click();render();$('msg').textContent='Đã dừng do Binance giới hạn truy cập · '+e.message;return}
    }
    render();await new Promise(r=>setTimeout(r,100))
   }
   if(run!==token)return
-  $('msg').textContent=time(start)+' · '+ok+'/30 khung có dữ liệu · '+(30-ok)+' lỗi · Đồng bộ theo phút'+(failed.length?' · Tự thử lại trong 15 giây · '+failed.join(' / '):'')
+  const wait=pending.length&&!failed.length&&Date.now()%60000<12000?3:15
+  $('msg').textContent=time(start)+' · '+ok+'/30 khung có dữ liệu · '+failed.length+' lỗi · Đồng bộ theo phút'+(pending.length?' · Chờ nến mới '+pending.join(', '):'')+(ok<30?' · Thử lại sau '+wait+' giây':'')+(failed.length?' · '+failed.join(' / '):'')
   $('csv').disabled=!ok
   token.busy=false
-  timer=setTimeout(()=>scan(token),Math.max(1100,Math.min(ok<30?15000:61000,Math.floor(start/60000)*60000+61500-Date.now())))
+  timer=setTimeout(()=>scan(token),Math.max(1100,Math.min(ok<30?wait*1000:61000,Math.floor(start/60000)*60000+61500-Date.now())))
  }
  document.addEventListener('visibilitychange',()=>{if(run&&!document.hidden)scan(run)})
  $('index').textContent=refs.groups.flatMap(g=>g[1]).length+' ảnh phân nhóm thủ công · '+refs.paths.length+' đường giá bổ sung. '+refs.groups.map(([n,ids])=>n+' ('+ids.join(', ')+')').join(' · ')+' / '+bank.map((g,i)=>['Đường giá','Chỉ báo','Nến'][i]+' ('+g.length+') · '+[...new Set(g.map(x=>x[0]))].join(', ')).join(' / ')+'. So khớp hình dạng, không dự báo xác suất. Chỉ tham khảo, không gửi lệnh hay Telegram.'

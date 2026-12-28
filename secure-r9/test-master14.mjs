@@ -743,6 +743,9 @@ for(const s of [1,-1]){
  const view=new Map([['BTC1h',v]]),events=[]
  let time=now
  const tick=d=>sw.update(coin,frames,picks,view,result,{price:100+s*d},time+=1000,e=>events.push(e))
+ assert.match(tick(6),/Chờ hồi/)
+ assert.equal(events.length,0)
+ assert.equal(sw.plots.size,1)
  v.x.conflict=true;tick(1.7);assert.equal(events.length,0)
  v.x.conflict=false;tick(1.7);tick(1);tick(0);tick(0)
  assert.deepEqual(events.map(e=>e.id.at(-1)),['1','2','3'])
@@ -752,7 +755,7 @@ for(const s of [1,-1]){
  sw.reset();events.length=0;tick(.1);tick(2);assert.match(events.at(-1).text,/HỦY/)
  sw.reset();events.length=0;tick(0);tick(-2);assert.match(events.at(-1).text,/Chạm SL/)
  sw.reset();events.length=0;tick(1);time+=15000;tick(0);assert.match(events.at(-1).text,/gián đoạn/)
- sw.reset();events.length=0;z.rr=1.2;tick(0);assert.equal(events.length,0)
+ sw.reset();events.length=0;z.rr=.19;const weak=tick(0);assert.match(weak,/R\/R dưới 1,5/);assert.ok(!weak.includes('Entry'));assert.equal(events.length,0)
  picks.BTC1h=0;assert.equal(tick(0),'')
 }
 console.log('PASS V29 mirrored continuation, conditions, locked levels, alerts, missing data, opt-out')
