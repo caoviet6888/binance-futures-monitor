@@ -1,0 +1,58 @@
+name: Verify and publish PC V1
+on:
+  push:
+    branches: [r157-pc-v1]
+    paths:
+      - 'secure-r9/**'
+      - '.github/workflows/deploy-pc-v1.yml'
+      - '.github/test-r1481-chart-browser.mjs'
+      - '.github/test-r1484-bot10-browser.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: viet-robot-r157-pc
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/r157-pc-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify isolated target and regression suite
+        run: |
+          node -e 'const c=JSON.parse(require("fs").readFileSync("secure-r9/wrangler.jsonc","utf8"));if(c.name!=="viet-robot-r157-dev")throw Error("Wrong deployment target");if(c.ratelimits[0].namespace_id!=="901857")throw Error("Wrong rate limit namespace")'
+          node --check secure-r9/tradfi52-r1.mjs
+          node --check secure-r9/worker.mjs
+          node secure-r9/test-tradfi52-r1.mjs
+          node secure-r9/test.mjs
+          node secure-r9/build.mjs
+          node secure-r9/test-bot07-entry-sos.mjs
+          node secure-r9/test-pilot-telegram-fix.mjs
+          node secure-r9/test-pilot-fast-r11.mjs
+          node secure-r9/test-telegram-4911.mjs
+          node secure-r9/test-auto-trade-r1.mjs
+          node secure-r9/test-bot10-r148.mjs
+          node --input-type=module -e 'import {queueSelfTestR1491} from "./secure-r9/bot10-public/telegram-queue-r1491.mjs"; await queueSelfTestR1491()'
+          node --input-type=module -e 'import {orderFlowSelfTest} from "./secure-r9/bot10-public/footprint-r1483.mjs"; orderFlowSelfTest()'
+          node secure-r9/test-independent-chart-r1481.mjs
+          node --input-type=module -e 'import {consensusSelfTestR149} from "./secure-r9/independent-consensus-r149.mjs"; consensusSelfTestR149()'
+          node secure-r9/test-footprint-r1492.mjs
+          node secure-r9/test-live-footprint-r150.mjs
+          node --input-type=module -e 'import {plannerSelfTestR151} from "./secure-r9/planner-r151.mjs"; plannerSelfTestR151()'
+          node --input-type=module -e 'import {qualitySelfTestR1501} from "./secure-r9/quality-r1501.mjs"; qualitySelfTestR1501()'
+      - name: Verify V190 browser interactions before publishing
+        run: |
+          npm install --prefix /tmp/vr-pc-smoke --no-audit --no-fund playwright@1.51.1
+          export PC_CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
+          if [ -z "$PC_CHROME" ]; then /tmp/vr-pc-smoke/node_modules/.bin/playwright install chromium; fi
+          timeout 90s node secure-r9/test-desktop.mjs
+          timeout 120s node .github/test-r1481-chart-browser.mjs
+          timeout 100s node .github/test-r1484-bot10-browser.mjs
+          timeout 100s node .github/test-bot07-entry-sos-browser.mjs
