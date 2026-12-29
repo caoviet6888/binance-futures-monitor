@@ -1,0 +1,44 @@
+#pcDesk,#pcDivider{display:none!important}
+@media(min-width:1100px){
+ html{--pc-top:100px;--pc-left:540px;scroll-padding-top:108px}
+ html body{box-sizing:border-box!important;width:100%!important;max-width:none!important;margin:0!important;padding:var(--pc-top) 0 0!important;background:#0b111a!important}
+ html body #pcDesk{display:block!important;position:fixed!important;inset:0 0 auto;height:94px;box-sizing:border-box;z-index:2147481910;border-bottom:1px solid #2a3d50;background:#101c29;color:#e3edf6;font:500 14px/1.3 system-ui,sans-serif;box-shadow:0 5px 14px #0003}
+ #pcDesk .pcLine,#pcDesk nav,#pcDesk form,#pcDesk strong,#pcDesk .pcQuick{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;white-space:nowrap;margin:0}
+ #pcDesk .pcLine{padding:0 16px;height:54px}
+ #pcDesk strong{letter-spacing:1px;margin-right:18px;font:750 16px system-ui;color:#eff7ff}
+ #pcDesk svg{color:#50dcb4;margin-right:4px}
+ #pcDesk strong small{font:700 11px system-ui;letter-spacing:.5px;border-radius:5px;background:#164538;color:#90f3d8;padding:4px 6px}
+ #pcDesk .pcSpace{flex:1}
+ html body #pcDesk :is(input,select,button){box-sizing:border-box!important;line-height:1!important;font:600 13px system-ui!important;background:#1a2a3a!important;color:#dfebf6!important;height:33px!important;min-height:0!important;width:auto!important;padding:0 12px!important;margin:0!important;border:1px solid #344c60!important;border-radius:6px!important;cursor:pointer}
+ html body #pcDesk input{width:136px!important;background:#0c1520!important;cursor:text;letter-spacing:.4px}
+ html body #pcDesk .pcAccent{background:#58dfbc!important;color:#072c24!important;border-color:#58dfbc!important}
+ html body #pcDesk button:hover{border-color:#5ddaba!important;filter:brightness(1.18)}
+ #pcDesk :focus-visible,#pcDivider:focus-visible{outline:2px solid #62dbff;outline-offset:1px}
+ #pcDesk nav{background:#111a26;box-sizing:border-box;border-top:1px solid #253545;padding:0 16px;height:40px;color:#a7bace;gap:5px}
+ #pcDesk nav span{font-size:12px;margin:0 7px}
+ html body #pcDesk nav button,html body #pcDesk .pcQuick button{background:transparent!important;color:#c3d5e5!important;border-color:transparent!important;height:28px!important;padding:0 9px!important}
+ html body #pcDesk nav button:is(:hover,[aria-current=true]),html body #pcDesk .pcQuick button:hover{background:#1e443e!important;color:#74f5cd!important}
+ #pcDesk nav .pcState{margin-left:auto;overflow:hidden;text-overflow:ellipsis;color:#a7e1dc}
+ #pcDesk output:not([hidden]){position:absolute;top:105px;left:20px;background:#2a3848;padding:12px 16px;border-radius:7px;color:#ffdc8b}
+ html body main#radarStandalone20{box-sizing:border-box!important;min-width:0!important;max-width:none!important;width:100%!important;margin:0!important;padding:0 10px 12px!important}
+ html.pcChart body main#radarStandalone20{width:calc(var(--pc-left) - 3px)!important;overflow-x:clip!important}
+ html.pcChart body #r148IndependentChart[open]{inset:var(--pc-top) 6px 6px calc(var(--pc-left) + 5px)!important;width:auto!important;height:auto!important;box-sizing:border-box!important;border-radius:9px!important;border:1px solid #35495a!important;z-index:2147481900!important}
+ html.pcChart.pcFull body #r148IndependentChart[open]{left:6px!important}
+ html.pcChart:not(.pcFull) body #pcDivider{display:block!important;position:fixed;top:var(--pc-top);bottom:4px;left:calc(var(--pc-left) - 5px);width:10px;cursor:col-resize;z-index:2147481901;touch-action:none}
+ #pcDivider:after{content:'';position:absolute;top:42%;left:3px;width:4px;height:56px;background:#4c6379;border-radius:4px}
+ #pcDivider:hover:after,#pcDivider:active:after{background:#5ae0bd}
+ html body #r148IndependentChart .mc36top{gap:5px!important;padding:7px!important}
+ html body #r148IndependentChart .mc36top button,html body #r148IndependentChart .mc36bar button{font-size:12px!important;padding:5px 8px!important}
+ html body #vr249controls .vr249grid{display:grid!important;gap:12px!important}
+ html:not(.pcChart) body main#radarStandalone20 #vr249controls .vr249grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ html:not(.pcChart) body #vr249controls .vr249grid>:not([data-bot-r46]){grid-column:1/-1!important}
+ html.pcChart body main#radarStandalone20 #vr249controls .vr249grid,html.pcChart body #radarStandalone20 #vr200grid{grid-template-columns:minmax(0,1fr)!important}
+ html body #radarStandalone20 #vr249controls .vr267botCell{grid-template-columns:minmax(0,1fr) minmax(110px,.55fr)!important;box-sizing:border-box!important;min-width:0!important;max-width:100%!important;overflow-x:auto!important;padding:12px!important;border-radius:10px!important;background:#162433!important;border:1px solid #344b60!important}
+ html body #radarStandalone20 #vr249controls .vr267botCell>*:not(button){min-width:0;grid-column:1/-1!important}
+ html body #radarStandalone20 #vr249controls .vr267botCell button{white-space:normal;overflow-wrap:anywhere}
+ html body #radarStandalone20 #vr249controls .vr267botCell:focus-within{border-color:#4ca594!important}
+ html body #radarStandalone20 #vr1{min-width:0!important;margin:0!important;padding:6px!important;box-sizing:border-box!important;max-width:100%!important}
+ html body #radarStandalone20 h1::after{content:none!important}
+ html body #radarStandalone20 .vietReleaseBadgeR1561{font-size:11px!important}
+ html.vrPasswordModalR6 body :is(#pcDesk,#pcDivider,#r148IndependentChart){visibility:hidden!important;pointer-events:none!important}
+}

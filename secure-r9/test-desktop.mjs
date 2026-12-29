@@ -17,6 +17,29 @@ try{
  await page.goto(base,{waitUntil:'domcontentloaded'})
  await page.waitForSelector('#vietBot14',{state:'attached'})
  await page.waitForTimeout(2000)
- console.log('LAYOUT',await page.evaluate(()=>JSON.stringify(Array.from(document.querySelectorAll('body>*,#vr249controls>*')).filter(e=>e.offsetHeight).map(e=>[e.tagName,e.id,e.className,e.offsetWidth,e.offsetHeight,e.innerText.slice(0,24)]))))
- console.log('TARGETS',await page.evaluate(()=>JSON.stringify([...document.querySelectorAll('[data-bot-r46],#vietBot14,#vr249controls,#master07entry,#bot07Outside18,#vietBot13,[data-results-r171]')].map(e=>[e.id,e.dataset.botR46,e.parentNode.id,e.offsetWidth,e.offsetHeight,e.getBoundingClientRect().y]))))
+ const measure=()=>page.evaluate(()=>{
+  const pos=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height,e.scrollWidth-e.clientWidth].map(Math.round)}
+  const q=s=>document.querySelector(s)
+  return {size:innerWidth,scroll:document.documentElement.scrollWidth,header:pos(q('#pcDesk')),main:pos(q('main')),chart:pos(q('#r148IndependentChart')),canvas:pos(window.r148IndependentViewer.panes()[0].canvas),bots:[...document.querySelectorAll('[data-bot-r46]')].map(pos),info:[...q('#vr1').children].filter(x=>x.offsetHeight).slice(0,12).map(x=>[x.id,...pos(x)])}
+ })
+ await page.waitForFunction(()=>window.r148IndependentViewer?.panes()[0]?.geom42?.a?.length)
+ for(const width of [1440,1280,1920]){
+  await page.setViewportSize({width,height:width===1280?720:960});await page.waitForTimeout(500)
+  console.log('PC chart',JSON.stringify(await measure()))
+ }
+ await page.click('#pcDesk [data-go="14"]')
+ await page.waitForTimeout(300)
+ console.log('PC 14',await page.locator('#vietBot14').boundingBox())
+ await page.click('#pcDesk [data-expand]')
+ await page.waitForTimeout(200)
+ console.log('PC full',JSON.stringify(await measure()))
+ await page.click('#pcDesk [data-grid]')
+ await page.waitForTimeout(300)
+ console.log('PC grid',await page.evaluate(()=>JSON.stringify([...document.querySelectorAll('[data-bot-r46]')].map(e=>[e.offsetLeft,e.offsetWidth,e.scrollWidth]))))
+ await page.click('#pcDesk .pcQuick button:nth-child(2)')
+ await page.waitForFunction(()=>window.r148IndependentViewer.panes()[0]?.active43==='ETHUSDT')
+ await page.click('#pcDesk [data-lockpc]')
+ await page.waitForSelector('#vrGlobalLockDialogR6[open]')
+ assert.equal(await page.locator('#pcDesk').isVisible(),false)
+ console.log('PASS PC lock, quick switch, bot navigation',errors.slice(0,3))
 }finally{await browser.close();server.close()}
