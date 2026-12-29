@@ -102,7 +102,9 @@ export function signalIdentity(data){
   const m=/^ema01:([A-Z0-9]{2,24}USDT):(1m|3m|5m|15m|30m|1h|2h|4h|6h|8h|12h|1d):(-?1):([0-9]{13})$/.exec(data.id);
   if(!m)return {error:'Sai mã giao cắt BOT 01'};
   const [,sym,tf,side]=m,long=side==='1';
-  const prefix=(long?'🟢 BOT 01 · LONG':'🔴 BOT 01 · SHORT')+' · '+sym+' · '+tf.slice(-1).toUpperCase()+tf.slice(0,-1)+'\nEMA9 & EMA20 '+(long?'↑':'↓')+' EMA50 · Giá LIVE ';
+  const legacy=(long?'🟢 BOT 01 · LONG':'🔴 BOT 01 · SHORT')+' · '+sym+' · '+tf.slice(-1).toUpperCase()+tf.slice(0,-1)+'\nEMA9 & EMA20 '+(long?'↑':'↓')+' EMA50 · Giá LIVE ';
+  const modern=legacy.replace('EMA9 & EMA20','EMA9 × SMA20').replace('EMA50 · Giá LIVE','SMA50 · MACD RSI VOL STC · Giá LIVE');
+  const prefix=String(data.text).startsWith(modern)?modern:legacy;
   const price=Number(String(data.text).slice(prefix.length));
   if(!String(data.text).startsWith(prefix)||!Number.isFinite(price)||price<=0)return {error:'Sai tin EMA BOT 01'};
   return {kind:'entry',key:data.id};

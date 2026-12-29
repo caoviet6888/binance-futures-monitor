@@ -1,30 +1,81 @@
-// One LIVE close per candle. Never accumulate intrabar ticks as extra candles.
+// Schaff Trend Cycle: two stochastic passes on MACD(23,50), cycle 10, smoothing 0.5.
+export function stc01(close){
+ let fast=close[0],slow=fast;
+ const macd=close.map(x=>{fast+=(x-fast)*2/24;slow+=(x-slow)*2/51;return fast-slow});
+ function pass(input){
+  let raw=0,last;
+  return input.map((v,i)=>{
+   if(i<9||input[i-9]==null)return null;
+   let lo=v,hi=v;
+   for(let j=i-9;j<i;j++){lo=Math.min(lo,input[j]);hi=Math.max(hi,input[j])}
+   if(hi>lo)raw=100*(v-lo)/(hi-lo);
+   last=last==null?raw:(last+raw)/2;
+   return last
+  })
+ }
+ const values=pass(pass(macd));
+ let color=0,turned=false;
+ const colors=values.map((v,i)=>{
+  if(i>0&&values[i-1]!=null&&v!==values[i-1]){
+   const next=Math.sign(v-values[i-1]);
+   if(color&&color!==next)turned=true;
+   color=next
+  }
+  return color
+ });
+ return {values,colors,turned}
+}
+
+// Reconstruct the last setup from closed candles, then process one live observation.
 export function sample01(rows,span,now,prior){
- if(!Array.isArray(rows)||rows.length<51)return null;
+ if(!Array.isArray(rows)||rows.length<80)return null;
  const end=rows.length-1,t=+rows[end][0];
  if(!(t<=now&&now<t+span&&+rows[end][6]===t+span-1))return null;
- let a,b,c;
- for(let i=0;i<end;i++){
-  const p=+rows[i][4];
-  if(!(Number.isFinite(p)&&p>0&&+rows[i][0]===t-(end-i)*span))return null;
-  if(!i)a=b=c=p;
-  else {a+=(p-a)*2/10;b+=(p-b)*2/21;c+=(p-c)*2/51}
+ const close=rows.map(r=>+r[4]),price=close[end];
+ let a=close[0],fast=a,slow=a,dea=0,dif=0,gain=0,loss=0,rsi=50,prevRsi;
+ let b,c,prev9,prev20,prev50,arm=0,cycle=0,touch=0,vol=0;
+ let sum20=0,sum50=0,prevDif;
+ for(let i=0;i<=end;i++){
+  const p=close[i],bar=+rows[i][0];
+  if(!(Number.isFinite(p)&&p>0&&bar===t-(end-i)*span))return null;
+  if(i>=end-20&&i<end){
+   if(rows[i][5]==null||!(+rows[i][5]>=0))return null;
+   vol+=+rows[i][5]
+  }
+  const delta=i?p-close[i-1]:0;
+  gain+=(Math.max(delta,0)-gain)/(i<=14?Math.max(i,1):14);
+  loss+=(Math.max(-delta,0)-loss)/(i<=14?Math.max(i,1):14);
+  prevRsi=rsi;rsi=gain+loss?100*gain/(gain+loss):50;
+  prevDif=dif;fast+=(p-fast)*2/13;slow+=(p-slow)*2/27;dif=fast-slow;dea+=(dif-dea)*.2;
+  prev9=a;prev20=b;prev50=c;
+  a+=(p-a)*.2;
+  sum20+=p-(i>=20?close[i-20]:0);sum50+=p-(i>=50?close[i-50]:0);
+  if(i<49)continue;
+  b=sum20/20;c=sum50/50;
+  if(i===49)continue;
+  // Preserve a live crossover or a consumed touch when its candle later closes.
+  if(bar===prior?.t){
+   prev9=prior.a;prev20=prior.b;prev50=prior.c;arm=prior.arm;cycle=prior.cycle
+  }
+  const cross=a>b&&prev9<=prev20?1:a<b&&prev9>=prev20?-1:0;
+  if(cross&&cross!==arm){
+   cycle=bar;
+   arm=cross*(a-prev9)>0&&cross*(prev9-prev50)<=0&&cross*(b-c)<=0?cross:0
+  }
+  if(arm&&arm*(a-b)<0)arm=0;
+  if(arm&&arm*(a-c)>=0){
+   if(i===end&&arm*(a-prev9)>0&&arm*(prev9-prev50)<=0)touch=arm;
+   arm=0
+  }
  }
- const price=+rows[end][4];
- if(!(Number.isFinite(price)&&price>0))return null;
- // Seed each EMA from the last closed bar. Intrabar observations never
- // carry across candles. A line already on the target side must recross.
- const a0=a,b0=b,same=prior?.t===t;
- const below9=same?prior.below9:a<=c,below20=same?prior.below20:b<=c;
- const above9=same?prior.above9:a>=c,above20=same?prior.above20:b>=c;
- a+=(price-a)*2/10;b+=(price-b)*2/21;c+=(price-c)*2/51;
- const side=a>c&&b>c?1:a<c&&b<c?-1:0;
- const aligned=side===1?a>a0&&b>b0:side===-1&&a<a0&&b<b0;
- const crossed=side===1?below9&&below20:side===-1&&above9&&above20;
- const hit=aligned&&crossed&&(!same||prior.side!==side)?side:0;
- return {t,side,price,a,b,c,hit,at:now,aligned,
-  below9:below9||a<c,below20:below20||b<c,
-  above9:above9||a>c,above20:above20||b>c};
+ const volume=+rows[end][5];
+ if(!Number.isFinite(volume+vol)||volume<0||rows[end][5]==null)return null;
+ const st=stc01(close),color=st.colors.at(-1),rvol=vol>0?volume/(vol/20):0;
+ const side=a>b&&a>=c?1:a<b&&a<=c?-1:0;
+ const aligned=side!==0&&side*(dif-dea)>0&&side*(dif-prevDif)>0&&side*(rsi-50)>0&&side*(rsi-prevRsi)>0&&
+  color===side&&st.turned&&rvol>=1;
+ const hit=touch===side&&aligned?touch:0;
+ return {t,price,a,b,c,side,arm,cycle,touch,aligned,hit,at:now,rsi,dif,dea,rvol,stc:st.values.at(-1),color}
 }
 
 function run01(){
@@ -52,7 +103,7 @@ function run01(){
   write('data-tgstats','Chờ gửi '+pending.size+' · '+tgLastR3);
   if(window.vrUiScrollingR110?.()||Date.now()-lastMainResultPaintR110<1500)return;
   lastMainResultPaintR110=Date.now();
-  const lines=slots.map(st=>st.sym+' · '+(st.error||[...st.values].map(([tf,x])=>tf+' '+(Date.now()-x.at>15000?'chờ giá':x.side===1?'↑':x.side===-1?'↓':'↔')).join(' · ')||'Đang tải'));
+  const lines=slots.map(st=>st.sym+' · '+(st.error||[...st.values].map(([tf,x])=>tf+' '+(Date.now()-x.at>15000?'chờ giá':x.hit?'Đã phát hiện':x.arm?(x.arm===1?'↑':'↓')+' chờ SMA50':'chờ cắt SMA20')).join(' · ')||'Đang tải'));
   get('data-results').style.whiteSpace='pre-wrap';
   write('data-results',history.join('\n')+'\n'+lines.join('\n'));
  }
@@ -81,11 +132,12 @@ function run01(){
   for(const [k,v] of pending)if(v.pair===pair&&(v.bar!==x.t||v.direction!==x.side||!x.aligned))pending.delete(k);
   if(st.values.size===cfg.frames.length)done.add(st.sym);
   if(!x.hit||!(x.hit>0?cfg.long:cfg.short).includes(tf))return true;
-  const key='ema01:'+pair+':'+x.hit+':'+x.t;
+  const key='ema01:'+pair+':'+x.hit+':'+x.cycle;
   if(seen.has(key))return true;
-  seen.set(key,x.t+ms(tf));
+  for(const k of seen.keys())if(k.startsWith('ema01:'+pair+':')&&!k.endsWith(':'+x.cycle))seen.delete(k);
+  seen.set(key,x.t+300*ms(tf));
   const label=tf.slice(-1).toUpperCase()+tf.slice(0,-1);
-  const text=(x.hit>0?'🟢 BOT 01 · LONG':'🔴 BOT 01 · SHORT')+' · '+st.sym+' · '+label+'\nEMA9 & EMA20 '+(x.hit>0?'↑':'↓')+' EMA50 · Giá LIVE '+x.price;
+  const text=(x.hit>0?'🟢 BOT 01 · LONG':'🔴 BOT 01 · SHORT')+' · '+st.sym+' · '+label+'\nEMA9 × SMA20 '+(x.hit>0?'↑':'↓')+' SMA50 · MACD RSI VOL STC · Giá LIVE '+x.price;
   history.unshift(new Date(now).toLocaleTimeString()+' · '+text);history.length=Math.min(history.length,20);
   if(enabled()){pending.set(key,{pair,bar:x.t,direction:x.hit,sym:st.sym,text,until:Math.min(x.t+ms(tf)-1,now+20000)});void drain()}
   return true;
@@ -118,8 +170,28 @@ function run01(){
  return {start,stop,state,frames:BOT07_FRAMES13,paintRecoveryR495:paint};
 }
 
+function chartSTC01(html){
+ // Both V190 chart paths use the same indicator and pane layout.
+ const patch=(anchor,replacement)=>{
+  if(!html.includes(anchor))throw Error('STC chart anchor '+anchor);
+  html=html.replaceAll(anchor,()=>replacement)
+ };
+ patch('RSI:15,STOCHRSI:15','RSI:15,STC:15,STOCHRSI:15');
+ patch("RSI:[14,'#d6b65e'],STOCHRSI:","RSI:[14,'#d6b65e'],STC:[10,'#26d7a1'],STOCHRSI:");
+ patch("num.disabled=n==='VWAPUTC'","if(n==='STC'){num.title='STC 23/50/10';color.disabled=true}num.disabled=n==='STC'||n==='VWAPUTC'");
+ patch("MA20:'MA20',BB:'BB',VWAP:'VWAP',EMA50:","MA20:'MA20',STC:'STC',BB:'BB',VWAP:'VWAP',EMA50:");
+ patch("'RSI','STOCHRSI','ADX'","'RSI','STC','STOCHRSI','ADX'");
+ patch("RSI:[30,50,70],STOCHRSI:","RSI:[30,50,70],STC:[25,75],STOCHRSI:");
+ patch('return {RSI:[rsi],STOCHRSI:',"const stc=p.flags.STC?("+stc01.toString()+")(c):null;return {STC:stc?[Object.assign(stc.values,{colors:stc.colors})]:[],RSI:[rsi],STOCHRSI:");
+ patch('function advanced92(data){','function advanced92(data,p){');
+ patch('const adv=advanced92(p.data),','const adv=advanced92(p.data,p),');
+ patch("if(k==='SUPERTREND')g.strokeStyle=", "if(k==='STC'){const dir=adv.STC[0].colors[start+i];g.strokeStyle=dir>0?'#26d7a1':dir<0?'#ff586b':'#a6b0bb';g.lineWidth=1.6}if(k==='SUPERTREND')g.strokeStyle=");
+ patch("g.fillText(k+' '+arrays.map", "if(k==='STC'){const dir=adv.STC[0].colors[start+idx];g.fillStyle=dir>0?'#26d7a1':dir<0?'#ff586b':'#a6b0bb'}g.fillText((k==='STC'?'STC 23/50/10':k)+' '+arrays.map");
+ return html
+}
+
 export function install01(html){
- html=groups01(html);
+ html=chartSTC01(groups01(html));
  const begin=html.indexOf('window.main07R1=(()=>{'),end=html.indexOf('window.vrMainRefreshR102?.();',begin);
  if(begin<0||end<begin)throw Error('Missing BOT01');
  const old=html.slice(begin,end);
@@ -131,12 +203,12 @@ export function install01(html){
  const part=(a,b)=>slice(old,a,b);
  let panel=part('function panel()', 'function state()')
   .replace('BOT CHÍNH · R163 · RADAR + QUALITY','BOT CHÍNH · EMA 9/20/50 LIVE')
-  .replace('WS dùng chung · Flow Binance Futures (1/4 nguồn, không giả lập nguồn khác)','Binance Futures · EMA9 và EMA20 phải cắt EMA50 trong cùng một nến LIVE và cùng dốc lên hoặc cùng dốc xuống')
+  .replace('WS dùng chung · Flow Binance Futures (1/4 nguồn, không giả lập nguồn khác)','Binance Futures · EMA9 cắt SMA20 rồi chạm SMA50 · MACD 12/26/9 · RSI 14 qua ngưỡng 50 và cùng dốc · Vol LIVE ≥ TB20 · STC 23/50/10 cùng màu')
   .replace('BOT 01–06 · ENTRY / TP / SL','Telegram BOT 01–06')
   .replace('<span>SOS BOT CHÍNH</span>','<span hidden>SOS BOT CHÍNH</span>')
   .replaceAll('type="button" data-main-sos','hidden type="button" data-main-sos')
   .replace('<label><input type="checkbox" data-plan-r4>','<label hidden><input type="checkbox" data-plan-r4>')
-  .replace(/'BOT CHÍNH ENGINE 07 R6 .*?'\);tgLastR3/,"'BOT 01 · EMA 9/20/50 · Tin kiểm tra Telegram');tgLastR3")
+  .replace(/'BOT CHÍNH ENGINE 07 R6 .*?'\);tgLastR3/,"'BOT 01 · V2 · EMA9 × SMA20 → SMA50 + STC · Tin kiểm tra Telegram');tgLastR3")
   .replace("const update45=(kind,el,key)=>{","const update45=(kind,el,key)=>{if(kind==='trade'&&!el.checked)pending.clear();");
  const stream=part('function stream(role,id)','function syncStreams(id)');
  const ws=slice(stream,'function stream(role,id)','const wanted=')+
@@ -163,15 +235,16 @@ export function install01(html){
   .replace('setInterval(()=>tick(id),500)','setInterval(()=>tick(id),250)');
  const code=run01.toString()
   .replace('// ORIGINAL_CONTROLS',()=>panel)
-  .replace('// ORIGINAL_DATA',()=>[sample01.toString(),part('function restAllowed(now)','function makeFlow(st)'),ws,job].join('\n'))
+  .replace('// ORIGINAL_DATA',()=>[stc01.toString(),sample01.toString(),part('function restAllowed(now)','function makeFlow(st)'),ws,job].join('\n'))
   .replace('// ORIGINAL_START',()=>start);
  if(/calculate\(|readTrend\(|mainCopy|aiPriority|radarWSR162|vietDecisionR141/.test(code))throw Error('Legacy BOT01 engine still connected');
  new Function('return ('+code+')');
  return (html.slice(0,begin)+'window.main07R1=('+code+')();\n'+html.slice(end))
-  .replace('▶ KHỞI CHẠY ENGINE 07','▶ CHẠY EMA 9/20/50')
-  .replace('BOT 01 · BOT CHÍNH · ENGINE 07 · CŨ KHÓA · R10.5','BOT 01 · EMA 9/20/50 LIVE')
-  .replace("id==='01'?' · AI FIRST'","id==='01'?' · EMA 9/20/50'")
-  .replace("'#main07R1Results','BOT 01 · AI FIRST'","'#main07R1Results','BOT 01 · EMA 9/20/50'");
+  .replaceAll('EMA 9/20/50','V2 · EMA9 × SMA20 → SMA50 + STC')
+  .replace('▶ KHỞI CHẠY ENGINE 07','▶ CHẠY BOT 01 V2')
+  .replace('BOT 01 · BOT CHÍNH · ENGINE 07 · CŨ KHÓA · R10.5','BOT 01 · V2 · EMA9 × SMA20 → SMA50 + STC LIVE')
+  .replace("id==='01'?' · AI FIRST'","id==='01'?' · V2 · STC'")
+  .replace("'#main07R1Results','BOT 01 · AI FIRST'","'#main07R1Results','BOT 01 · V2 · EMA9 × SMA20 → SMA50 + STC'");
 }
 
 // Same catalog, multi-select buttons and Top 30 roster as 02/03.

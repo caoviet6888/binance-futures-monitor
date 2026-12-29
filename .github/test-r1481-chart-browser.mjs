@@ -257,6 +257,22 @@ try{
  await page.locator('#vr200symbol').fill('SOLUSDT');await page.locator('#r148ChartOpen').click();
  const viewer=page.locator('#r148IndependentChart[open]');await viewer.waitFor({state:'visible'});await viewer.locator('canvas').first().waitFor({state:'visible'});
  await page.waitForFunction(()=>window.r148IndependentViewer.panes()[0]?.geom42?.a?.length>0);
+ await page.evaluate(()=>{
+  const p=window.r148IndependentViewer.panes()[0]
+  const button=p.canvas.closest('.mc36pane').querySelector('[data-flag110="STC"]')
+  if(!button)throw Error('V190 STC switch missing')
+  const ctx=p.canvas.getContext('2d'),orig=ctx.fillText
+  let painted=false
+  ctx.fillText=function(label,...args){if(String(label).startsWith('STC 23/50/10'))painted=true;return orig.call(this,label,...args)}
+  try{
+   if(p.flags.STC)button.click()
+   button.click()
+   if(!p.flags.STC||!painted)throw Error('STC panel missing on canvas')
+   button.click()
+   if(p.flags.STC)throw Error('STC did not turn off')
+  }finally{ctx.fillText=orig}
+ })
+ console.log('PASS V190 mobile STC on, canvas render and off')
  assert((await viewer.locator('canvas').first().boundingBox()).height>100);
  await viewer.locator('.mc36bar select').first().selectOption('5m');
  await page.waitForFunction(()=>window.r148IndependentViewer.panes()[0]?.tf.value==='5m'&&window.r148IndependentViewer.panes()[0]?.geom42?.a?.length>0);

@@ -1,4 +1,4 @@
-import {sample01} from './main-ema01.mjs';
+import {sample01,stc01} from './main-ema01.mjs';
 import {signalIdentity} from './worker.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -6,34 +6,46 @@ import vm from 'node:vm';
 const span=900000,now=1800000001000,t=now-1000;
 const bars=ps=>ps.map((p,i)=>{const o=t+(i+1-ps.length)*span;return [o,p,p,p,p,1,o+span-1]});
 const flat=Array(300).fill(100);
+const series=Array.from({length:300},(_,i)=>i<250?100+3*Math.sin(i/6):i<285?110-(i-250)*.5:92.5);
+const sequence=(sign,n)=>series.concat(Array.from({length:n},(_,i)=>93+i*1.5)).map(v=>100+sign*(v-100));
 for(const sign of [1,-1]){
- const series=flat.map((_,i)=>100+sign*(i<285?1:0));
- const read=(p,prior)=>sample01(bars([...series,100+sign*p]),span,now,prior);
- const first=read(4);
- assert.equal(first.hit,0);assert.ok(sign*(first.a-first.c)>0&&sign*(first.b-first.c)<0);
- assert.equal(read(12,first).hit,sign);
- const next=bars([...series,100+4*sign,100+12*sign]);
- const split=sample01(next,span,now);
- assert.equal(split.side,sign);assert.equal(split.hit,0);
- assert.equal(sample01(next,span,now,{...first,t:t-span}).hit,0);
- assert.equal(read(12).hit,sign);
- assert.equal(read(12,read(12)).hit,0);
- // A retracement back through both lines must also satisfy the slope test.
- const retrace=read(-1,read(12));
- assert.equal(retrace.side,-sign);assert.equal(retrace.hit,-sign);
- const weak=read(1,read(12));
- assert.equal(weak.side,-sign);assert.equal(weak.hit,0);
- assert.equal(sample01(bars([...series,100+12*sign,100+12*sign]),span,now).hit,0);
+ const read=(n,vol=1,prior)=>{
+  const r=bars(sequence(sign,n));r.at(-1)[5]=vol;
+  return sample01(r,span,now,prior)
+ };
+ assert.equal(read(2).arm,sign);
+ assert.equal(read(2).hit,0);
+ const before=read(6),first=read(7);
+ assert.equal(before.arm,sign);assert.equal(before.color,sign);
+ assert.equal(first.hit,sign);assert.equal(first.color,sign);
+ assert.ok((first.dif-first.dea)*sign>0&&(first.rsi-50)*sign>0);
+ const closes=sequence(sign,7);
+ for(const n of [20,50])assert.ok(Math.abs(first[n===20?'b':'c']-closes.slice(-n).reduce((x,y)=>x+y)/n)<1e-9);
+ assert.equal(read(7,.99).hit,0);assert.equal(read(7,0).hit,0);
+ assert.equal(read(7,2,first).hit,0);
+ assert.equal(read(8).hit,0);
+ const reverse=sample01(bars(sequence(sign,6).concat(100-sign*30)),span,now);
+ assert.notEqual(reverse.arm,sign);assert.notEqual(reverse.hit,sign);
+ assert.equal(read(7,NaN),null);
+ assert.equal(first.stc,stc01(closes).values.at(-1));
 }
 assert.equal(sample01(bars(flat),span,now+span),null);
+assert.equal(sample01(bars(flat),span,now).hit,0);
 const html=fs.readFileSync('secure-r9/dist/index.html','utf8');
+assert.ok(html.includes("STC:'STC'")&&html.includes('STC:[25,75]'));
+const pos=html.lastIndexOf('function advanced92(');
+const fn=html.slice(pos,html.indexOf('function ',html.indexOf('return {STC:',pos)));
+const advanced=new Function('window',fn.slice(0,fn.lastIndexOf('}')+1)+';return advanced92')({opt67:()=>[14]});
+const closes01=sequence(1,7);
+assert.deepEqual([...advanced(bars(closes01),{flags:{STC:true}}).STC[0]],stc01(closes01).values);
 const start=html.indexOf('window.main07R1='),source=html.slice(start,html.indexOf('window.vrMainRefreshR102?.();',start));
 const els=new Map(),element=k=>{if(!els.has(k))els.set(k,{style:{},isConnected:true,querySelector:element,setAttribute(){},after(){}});return els.get(k)};
+for(const sign of [1,-1]){
 const calls=[];let socket,tick;
 const env={Date:class extends Date{static now(){return now}},BOT07_FRAMES13:['15m'],localStorage:{getItem:()=>null,setItem(){}},
  document:{getElementById:element,createElement:element},setTimeout,clearTimeout,setInterval:f=>{tick=f},clearInterval(){},AbortController,
  WebSocket:class{constructor(){socket=this;this.readyState=1}send(){}close(){}},
- fetch:async()=>({ok:true,json:async()=>bars(flat)}),
+ fetch:async()=>({ok:true,json:async()=>bars(sequence(sign,6).concat(100+sign*.5))}),
  bot07Relay18:{enabled:()=>true,send:async(id,text)=>{assert.equal(signalIdentity({id,text})?.key,id);calls.push(text);return 'SENT'}}};
 env.window=env;vm.runInNewContext(source,env);
 const bot=env.main07R1;
@@ -42,13 +54,14 @@ await new Promise(setImmediate);tick();
 assert.equal(bot.state().covered,1);
 element('[data-main-trade-on45]').onclick();
 const move=c=>socket.onmessage({data:JSON.stringify({s:'BTCUSDT',e:'kline',E:now,k:{t,i:'15m',o:100,h:105,l:95,c,v:1,T:t+span-1,q:1,n:1,V:1,Q:1,x:false}})});
-assert.equal(calls.length,0);move(105);move(104);
-assert.match(calls[0],/LONG.*BTCUSDT.*M15\n.*105/);
-await new Promise(setImmediate);move(95);move(104);
-assert.match(calls[1],/SHORT.*BTCUSDT.*M15\n.*95/);
-await new Promise(setImmediate);tick();bot.stop();move(105);
-assert.equal(calls.length,2);
-console.log('PASS EMA01: same-bar simultaneous and sequential, reject split bars and wrong slope, stale, live WS, relay format, dedup and stop');
+assert.equal(calls.length,0);move(100+2*sign);move(100+3*sign);
+await new Promise(setImmediate);tick();
+assert.equal(calls.length,1);
+assert.ok(calls[0].includes(sign===1?'LONG':'SHORT'));
+assert.match(calls[0],/BTCUSDT · M15\nEMA9 × SMA20 .* SMA50 · MACD RSI VOL STC/);
+bot.stop();move(105);assert.equal(calls.length,1);
+}
+console.log('PASS BOT01 V2 mirrored multi-bar touch, reversal, volume, MACD RSI STC, V190, WS and Telegram dedup');
 
 // Verify the actual group resolver emitted in the page with independent inputs.
 const selection=['btceth','micro','sector:AI','list','custom272:1'];
