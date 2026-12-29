@@ -159,6 +159,7 @@ try{
  for(let i=0;i<85&&jobs.length<7;i++)await new Promise(r=>setTimeout(r,100))
  await flush()
  assert.equal(jobs.length,7)
+ assert.match(el('[data-last36]').textContent,/Đã gửi gần nhất · V34/)
  const reports=requests.slice(-6).map(x=>JSON.parse(x.init.body).text)
  assert.equal(reports.join(' ').match(/(?:BTC|ETH|XAU) [MHD]\d+ (?:LONG|SHORT)/g).length,60)
  for(const fragment of ['🟢 BTC M15 LONG · Tham khảo','🔴 BTC M15 SHORT','D1/H4 chưa cùng hướng','LIVE 48139.8','Vùng 48077.13 – 48145.18','Entry dự kiến 48111.16 · SL 47997.75','TP1 48417.1 · TP2 48486.8 · TP3 48723','R/R ròng TP2 1.86'])assert.ok(reports[0].includes(fragment),fragment)
@@ -166,6 +167,8 @@ try{
  Object.assign(selected[1],{code:'watch',levels:[48139.8,48077.13,48145.18,48111.16,48417.1,47997.75,47900,47800,1.86],reason:'THAM KHẢO · Chờ hồi'})
  root.frames29(selected);await flush();root.frames29(selected)
  assert.equal(jobs.length,8)
+ assert.match(el('[data-frames14]').textContent,/BTC M1 LONG · Chờ · Đã gửi/)
+ assert.match(el('[data-frames14]').textContent,/Đã gửi · giữ Entry 48111.16/)
  const extra=JSON.parse(requests.at(-1).init.body).text
  assert.ok(extra.includes('BTC M1 SHORT')&&!extra.includes('BTC M15 LONG'))
  assert.equal((await post(frames,{records:[['BTC','M1','SHORT','watch','Chờ hồi',['bad']]]})).status,400)
@@ -205,6 +208,7 @@ try{
  const filter=el('[data-rr34]')
  filter.checked=true
  await tick34(3600.49)
+ assert.match(el('[data-frames14]').textContent,/Lọc R.R 0.74 dưới 1,5/)
  assert.equal(jobs.length,11)
  filter.checked=false
  assert.match(await tick34(3600.49),/V34 · KỊCH BẢN/)
@@ -370,8 +374,9 @@ try{
  assert.deepEqual(labels.map(l=>l[0]),['TP3 103','TP2 102','TP1 101','Entry 100','SL 99'])
  assert.ok(labels.every(([,y],i)=>y>=20&&y<=130&&(!i||y-labels[i-1][1]>=16)))
  console.log('PASS V34 wave lock, XAU replay, R/R filter, LIVE gap, SL, TP1, cancellation, renewal, opt-out, chart label layout')
- assert.match(el('[data-frames14]').textContent,/BTC M1 LONG · Chờ · Đã gửi/)
+ assert.match(el('[data-frames14]').textContent,/Tắt Telegram riêng B14/)
  assert.match(el('[data-frames14]').textContent,/XAU D1 SHORT/)
+ console.log('PASS V36 frame reasons, master off, successful delivery time, RR and duplicate filters')
  console.log('PASS V29 60 selections, late enable, automatic report, duplicate suppression, validation')
  console.log('PASS private B14 session, origin, secrets, route isolation, stage dedup, V6, test')
 }finally{globalThis.fetch=original}

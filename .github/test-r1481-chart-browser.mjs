@@ -196,9 +196,30 @@ try{
    const tg=document.querySelector('#vietBot14 [type=checkbox]');tg.click()
    return tg.checked&&!document.querySelector('[data-key14]').value&&document.querySelector('[data-memory14]').textContent.includes('Đã ghi nhớ')
   }))
+  const flags36=['tg29','sos14','priority33','sos33','rr34','live']
+  await memoryPage.evaluate(async flags=>{
+   for(const flag of flags)document.querySelector('#vietBot14 [data-'+flag+']').click()
+   await document.querySelector('#vietBot14 [data-test14btn]').onclick()
+  },flags36)
+  await loadMemory()
+  assert.ok(await memoryPage.evaluate(flags=>{
+   const el=s=>document.querySelector('#vietBot14 '+s)
+   return el('[type=checkbox]').checked&&flags.every(f=>el('[data-'+f+']').checked)&&
+    el('[data-stop]').disabled&&el('[data-state36]').textContent.includes('Chờ bật quét')&&
+    el('[data-last36]').textContent.includes('Thử')&&!localStorage.getItem('viet14.telegram36').includes('a'.repeat(64))
+  },flags36))
+  await memoryPage.evaluate(()=>document.querySelector('#vietBot14 [type=checkbox]').click())
+  await loadMemory()
+  assert.equal(await memoryPage.locator('#vietBot14 [type=checkbox]').isChecked(),false)
+  await memoryPage.evaluate(()=>document.querySelector('#vietBot14 [type=checkbox]').click())
   await memoryPage.evaluate(()=>document.querySelector('[data-forget14]').onclick())
   await loadMemory()
   assert.equal(restores,1);assert.equal(remembered,false)
+  assert.equal(await memoryPage.locator('#vietBot14 [type=checkbox]').isChecked(),false)
+  await memoryPage.evaluate(()=>localStorage.setItem('viet14.telegram36',JSON.stringify({master:true,frames:true})))
+  await loadMemory()
+  assert.equal(await memoryPage.locator('#vietBot14 [type=checkbox]').isChecked(),false)
+  console.log('PASS V36 mobile Telegram preferences, manual opt-out, stopped state, last test, forgotten and missing key')
   await memoryPage.close()
   console.log('PASS BOT14 V31 mobile reload, IndexedDB recovery after simulated cookie loss, forget and reload')
  }

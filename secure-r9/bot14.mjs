@@ -221,13 +221,15 @@ export function mount14(make,relay,makeTape){
  #vietBot14 .b14meter{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(40px,1fr) 32px;align-items:center;gap:5px;font-size:13px;margin:5px 0}
  #vietBot14 .b14meter b{text-align:right;cursor:default}
  </style>
- <summary>BOT 14 V33 · Kiểm chứng đa khung · V190<span data-badge14></span><br>
+ <summary>BOT 14 V36 · Đa khung · V190<span data-badge14></span><br><span data-state36 style="font-size:13px"></span>
+ <small data-last36 style="display:block;font-weight:normal"></small><br>
  <button type="button" data-hide14>Hiện bot</button> <button type="button" data-run14>Bật quét</button></summary>
  <small>Nhóm mã LIVE M15 của V6 · V29 chọn riêng bên dưới · Chạy trong tab này · Không đặt lệnh</small><br>
  <select aria-label="Nhóm mã"><option>BTC + ETH</option><option>Top 10 khối lượng</option><option>Top 50 khối lượng</option><option>Tất cả USDT vĩnh cửu</option><option>Tự chọn</option><option>BTC + ETH + XAU</option></select>
  <input type="text" aria-label="Danh sách mã" placeholder="BTC, ETH, SOL" hidden>
  <button data-start>Bật quét</button> <button data-stop disabled>Dừng</button><br>
  <label><input type="checkbox"> Telegram riêng B14</label><br>
+ <small>Ghi nhớ lựa chọn trên trình duyệt này. Sau khi tải lại, cần khóa đã lưu hợp lệ và bấm Bật quét.</small><br>
  <input data-key14 type="password" autocomplete="off" aria-label="Relay Key B14" placeholder="Relay Key B14 · 64 HEX" maxlength="128" style="width:100%;box-sizing:border-box">
  <div><button type="button" data-remember14>Ghi nhớ khóa B14</button> <button type="button" data-forget14>Quên khóa B14</button>
  <small data-memory14 role="status" style="display:block">Đang kiểm tra quyền đã lưu…</small></div>
@@ -247,7 +249,7 @@ export function mount14(make,relay,makeTape){
  <div style="margin:8px 0"><button type="button" data-report14>Gửi chi tiết các khung V34</button>
  <small data-reportlog14 role="status" style="display:block"></small>
  <small>Sau 15 giây, V34 gửi tổng hợp. Mỗi sóng giữ nguyên Entry, SL và TP đã gửi. Bộ lọc chỉ áp dụng cho dự kiến mới, không chặn hủy hoặc SOS. Tin tham khảo chưa xác nhận. V29 giữ nguyên điều kiện khóa và xác nhận.</small>
- <details><summary>Trạng thái từng khung V29</summary><small data-frames14 style="white-space:pre-line;display:block"></small></details></div>
+ <details><summary>V36 · Trạng thái gửi từng khung V34</summary><small data-frames14 style="white-space:pre-line;display:block"></small></details></div>
  <div data-ws hidden></div>
  <div data-old14 hidden><details open><summary>Nhật ký LIVE V6</summary><div data-events style="max-height:280px;overflow:auto"></div></details><details><summary>V5 · Nhật ký đối chứng</summary><div data-shadow></div></details>
 
@@ -288,9 +290,26 @@ export function mount14(make,relay,makeTape){
    log.textContent=(ack.duplicate?'Đã báo trước đó':'Đã gửi')+' · V33 '+data.id.split(':').slice(1,4).join(' ')+' · '+time(Date.now())
   }catch(e){log.textContent='V33 · '+e.message}
  }
- let generation14=0
+ const pref36='viet14.telegram36',last36='viet14.last36'
+ let generation14=0,wanted36=false,storageIssue36=false
+ const state36=$('[data-state36]'),lastLine36=$('[data-last36]')
+ function read36(key){
+  try{return JSON.parse(localStorage.getItem(key))}catch{return null}
+ }
+ function write36(key,data){
+  try{localStorage.setItem(key,JSON.stringify(data))}catch{storageIssue36=true}
+ }
+ function showLast36(info){
+  lastLine36.textContent=info&&Number.isFinite(info.at)&&info.at>0&&info.at<8640000000000000&&['V34','V29','V33','V6','SOS','Thử'].includes(info.kind)?
+   'Đã gửi gần nhất · '+info.kind+' · '+new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(info.at):
+   'Chưa ghi nhận tin gửi thành công trên trình duyệt này'
+ }
+ showLast36(read36(last36))
  function show14(){
   const types=[live14.checked&&'V6',tg29.checked&&'V34',sos14.checked&&'SOS',priority33.checked&&'Ưu tiên V33',sos33.checked&&'SOS V33'].filter(Boolean)
+  const enabled=tg.checked&&types.length&&!stop.disabled
+  state36.textContent='Telegram '+(!tg.checked?(wanted36?'· Chờ kiểm tra khóa':'TẮT'):!types.length?'BẬT · Chưa chọn loại tin':stop.disabled?'BẬT · Chờ bật quét':'BẬT · '+types.join(', '))+(storageIssue36?' · Không lưu được trên thiết bị':'')
+  if(state36.style)state36.style.color=enabled?'#76f1ce':'#ffd184'
   $('[data-ready14]').textContent=!tg.checked?'Tự động đang tắt · Tin thử vẫn gửi được.':
    !types.length?'Chọn loại tin V6, V34, V33 hoặc SOS.':stop.disabled?'Đã dừng · Bấm Bật quét để nhận '+types.join(', '):
    'Đang theo dõi '+types.join(', ')+' · V34/V33/SOS cần chọn khung và hướng.'
@@ -318,6 +337,11 @@ export function mount14(make,relay,makeTape){
    let out
    try{out=await r.json()}catch{}
    if(!r.ok||!out?.ok)throw Object.assign(Error(out?.error||'B14 · HTTP '+r.status),{retry:r.status===429?Number(out?.retry_after)||3:0})
+   if(!out.duplicate&&['test','alert','frames'].includes(path)){
+    const kind=path==='test'?'Thử':path==='frames'?'V34':data.id?.endsWith(':sos')?'SOS':data.id?.startsWith('priority33:')?'V33':data.id?.startsWith('trend14v6:')?'V6':'V29'
+    const info={kind,at:Date.now()}
+    write36(last36,info);showLast36(info)
+   }
    return out
   }catch(e){
    if(ctl.signal.aborted||e.name==='TypeError')throw Error('B14 · Không nhận được phản hồi máy chủ. Kiểm tra mạng và phiên đăng nhập.')
@@ -338,8 +362,10 @@ export function mount14(make,relay,makeTape){
    finally{for(const b of root.querySelectorAll('[data-status14btn],[data-test14btn]'))b.disabled=false}
   }
  }
- key14.oninput=()=>{generation14++;tg.checked=false;status14.textContent='Đã tắt gửi tự động khi đổi khóa';show14()}
- tg.onchange=()=>{if(tg.checked&&!validKey14()){tg.checked=false;status14.textContent='Nhập Relay Key B14 trước khi bật'}else status14.textContent=tg.checked?'Đã bật Telegram riêng B14':'Đã tắt Telegram riêng B14'}
+ key14.oninput=()=>{generation14++;tg.checked=false;wanted36=false;savePrefs36();status14.textContent='Đã tắt gửi tự động khi đổi khóa';show14()}
+ tg.onchange=()=>{if(tg.checked&&!validKey14()){tg.checked=false;status14.textContent='Nhập Relay Key B14 trước khi bật'}else status14.textContent=tg.checked?'Đã bật Telegram riêng B14':'Đã tắt Telegram riêng B14'
+  wanted36=tg.checked;savePrefs36();show14()
+ }
  async function deliver14(data,enabled,until,log){
   const generation=generation14
   for(let attempt=0;attempt<3;attempt++){
@@ -360,8 +386,21 @@ export function mount14(make,relay,makeTape){
  let retryAt30=0
  const rr34=$('[data-rr34]')
  const cache34='viet14.preview34'
- try{rr34.checked=sessionStorage.getItem('viet14.rr34')==='1'}catch{}
- rr34.addEventListener('change',()=>{try{sessionStorage.setItem('viet14.rr34',rr34.checked?'1':'0')}catch{}})
+ const choices36={live:live14,frames:tg29,sos:sos14,priority:priority33,prioritySOS:sos33,rr:rr34}
+ function savePrefs36(){
+  const prefs={master:wanted36}
+  for(const [name,box] of Object.entries(choices36))prefs[name]=!!box.checked
+  write36(pref36,prefs)
+ }
+ const prefs36=read36(pref36)
+ wanted36=prefs36?.master===true
+ tg.checked=false
+ for(const [name,box] of Object.entries(choices36)){
+  if(prefs36)box.checked=prefs36[name]===true
+  else if(name==='rr')try{box.checked=sessionStorage.getItem('viet14.rr34')==='1'}catch{}
+  box.addEventListener('change',()=>{savePrefs36();show14()})
+ }
+ show14()
  root.preview35=(key,now)=>{
   const p=previews30.get(key)
   if(!active29()||!p||p.closed||p.reason||!(now<p.expires))return null
@@ -423,7 +462,7 @@ export function mount14(make,relay,makeTape){
  }
  function clearReport14(){uncertain30.clear();retryAt30=0;reported=false;changedAt=Date.now();attempts.clear();reportLog.textContent=''}
  for(const el of [tg,tg29,key14])el.addEventListener(el===key14?'input':'change',clearReport14)
- for(const ev of ['begin14','end14'])root.addEventListener(ev,()=>{clearReport14();rows14=[];frameInfo.textContent='';receipts.clear()})
+ for(const ev of ['begin14','end14'])root.addEventListener(ev,()=>{clearReport14();rows14=[];frameInfo.textContent=ev==='end14'?'Đã dừng quét':'Đang tải các khung…';receipts.clear()})
  async function report14(extra=false,manual=false){
   if(reporting)return
   if(!active29()){reportLog.textContent='Bật quét, Telegram riêng B14 và Telegram V34 trước.';return}
@@ -434,7 +473,7 @@ export function mount14(make,relay,makeTape){
   const size=10
   let sent=0,inFlight=[]
   try{
-   if(!selected.length){reportLog.textContent='V34 · Không có mục mới đủ điều kiện.';return}
+   if(!selected.length){reportLog.textContent='V34 · Không có mục mới đủ điều kiện. Mở Trạng thái gửi từng khung để xem lý do.';return}
    for(let i=0;i<selected.length;i+=size){
     if(i)await new Promise(resolve=>setTimeout(resolve,1250))
     if(!active29()||stamp!==changedAt||signature!==lastSet)return
@@ -471,11 +510,29 @@ export function mount14(make,relay,makeTape){
   finally{reporting=false;reportBtn.disabled=false}
  }
  reportBtn.onclick=()=>report14(false,true)
+ function explain36(r,now){
+  if(!tg.checked)return 'Tắt Telegram riêng B14'
+  if(stop.disabled)return 'Đã dừng quét'
+  if(!tg29.checked)return 'Tắt bản tin V34'
+  if(r.current)return receipts.get(r.key)||'Đang kiểm tra tín hiệu V29'
+  const p=previews30.get(r.key)
+  if(retryAt30>now)return 'Tạm chờ sau lỗi gửi · xem nhật ký'
+  if(uncertain30.has(r.key))return 'Chưa rõ kết quả gửi · kiểm tra Telegram'
+  if(p?.reason&&!p.closed)return 'Chờ báo hủy · '+p.reason
+  if(r.code==='end')return 'Kịch bản đã kết thúc'
+  if(p&&r.wave<=p.wave)return p.closed?'Đã kết thúc · chờ sóng mới':'Đã gửi · giữ Entry '+Number(p.levels[3].toFixed(2))
+  if(r.invalid||r.broken)return 'Vùng không còn hợp lệ'
+  if(!r.levels||r.code!=='watch')return 'Chờ kịch bản có Entry'
+  if(!Number.isFinite(r.wave))return 'Chờ dữ liệu sóng'
+  if(rr34.checked&&!(r.levels[8]>=1.5))return 'Lọc R/R '+r.levels[8].toFixed(2)+' dưới 1,5'
+  if(!reported&&now-changedAt<15000)return 'Chờ tổng hợp '+Math.ceil((15000-now+changedAt)/1000)+' giây'
+  return reporting?'Đang xử lý bản tin':'Chờ gửi'
+ }
  root.frames29=rows=>{
   const now=Date.now(),signature=rows.map(r=>r.key).join('|')
   if(lastSet!==signature){lastSet=signature;clearReport14()}
   updated14=now;rows14=rows
-  const lines=rows.map(r=>r.coin+' '+r.tf+' '+r.side+' · '+r.reason+(receipts.has(r.key)?' · '+receipts.get(r.key):''))
+  const lines=rows.map(r=>r.coin+' '+r.tf+' '+r.side+' · '+r.reason+' · '+explain36(r,now))
   const info=rows.length?lines.join('\n'):'Chưa chọn khung và hướng LONG/SHORT.'
   if(frameInfo.textContent!==info)frameInfo.textContent=info
   if(!active29()||!rows.length)return
@@ -586,7 +643,13 @@ export function mount14(make,relay,makeTape){
    if(action==='remember'&&key14.value===before)key14.value=''
    memoryLog.textContent=remembered?'🔒 Đã ghi nhớ B14 · tối đa 30 ngày · Ô khóa để trống khi dùng khóa đã lưu.'+(action==='remember'&&!backed?' Chỉ lưu bằng cookie.':''):action==='forget'?'Đã quên khóa B14 và tắt gửi tự động.':'Chưa có quyền B14 trên trình duyệt này. Nhập khóa và bấm Ghi nhớ một lần.'
    rememberBtn.textContent=remembered?'Cập nhật khóa B14':'Ghi nhớ khóa B14'
-   if(remembered&&!key14.value)status14.textContent='Có thể bật Telegram riêng B14 hoặc gửi thử.'
+   if(remembered&&!key14.value){
+    if(wanted36&&!tg.checked){
+     tg.checked=true;tg.dispatchEvent(new Event('change'))
+    }
+    status14.textContent=tg.checked?'Telegram riêng B14 đã bật':'Có thể bật Telegram riêng B14 hoặc gửi thử.'
+   }
+   if(!remembered&&!key14.value&&wanted36){wanted36=false;savePrefs36();show14()}
    if(!remembered&&!key14.value&&tg.checked){tg.checked=false;tg.dispatchEvent(new Event('change'))}
   }catch(e){memoryLog.textContent=(action==='forget'?'Chưa xác nhận xóa khóa. ':'')+e.message+' · Bấm Kiểm tra khóa đã lưu để thử lại.'}
   finally{memoryBusy=false;rememberBtn.disabled=forgetBtn.disabled=checkMemory.disabled=false}
