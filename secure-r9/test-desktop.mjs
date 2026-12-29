@@ -32,6 +32,21 @@ try{
  }
  await page.waitForSelector('.pcPick:visible')
  assert.ok((await measure()).chart[2]>1380)
+ const moves=await page.evaluate(async()=>{
+  const panel=document.getElementById('vr1')
+  let n=0
+  const obs=new MutationObserver(rows=>{for(const r of rows)if([...r.removedNodes].includes(panel))n++})
+  obs.observe(document.body,{subtree:true,childList:true})
+  await new Promise(resolve=>setTimeout(resolve,650))
+  obs.disconnect()
+  return n
+ })
+ assert.equal(moves,0,'Bot panel was moved while controls were active')
+ await page.click('[data-go="01"]')
+ await page.locator('[data-bot-r46="01"] .vr274run').click({delay:160})
+ await page.waitForSelector('[data-bot-r46="01"] .vr1321config[open]')
+ await page.locator('[data-bot-r46="01"] .vr1321config>summary').click()
+ console.log('PASS PC stable bot controls across frames')
  const runs=await page.evaluate(()=>[...document.querySelectorAll('.vr267botCell .vr274run')].map(run=>{
    const cell=run.closest('.vr267botCell'),pick=cell.querySelector('.pcPick')
    const layout=cell.querySelector('.vr1321config').getBoundingClientRect().top>=run.getBoundingClientRect().bottom-1
@@ -64,4 +79,3 @@ try{
  assert.equal(await page.locator('#pcDesk').isVisible(),false)
  console.log('PASS PC lock, quick switch, bot navigation',errors.slice(0,3))
 }finally{await browser.close();server.close()}
-
