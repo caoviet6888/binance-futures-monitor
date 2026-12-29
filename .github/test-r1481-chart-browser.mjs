@@ -108,7 +108,8 @@ try{
    audit33.open=false
    console.log('PASS V33 journal and filters')
    const summary32=q('#ranking32 strong').textContent
-   if(!summary32.includes('V32 · BTC')||!summary32.includes('M5/M15')||!summary32.includes('H1/H4')||!summary32.includes('D1'))throw Error('Missing V32 horizons')
+   if(!summary32.includes('V35 · BTC')||!summary32.includes('M5/M15')||!summary32.includes('H1/H4')||!summary32.includes('D1'))throw Error('Missing V35 horizons')
+   if(!Array.from(ui.querySelectorAll('button')).some(b=>b.textContent.includes('Vẽ V35 · H1 · LONG')))throw Error('Missing V35 H1 LONG chart control')
    const toggle=q('#toggleFrames29'),panel=q('#watchRows')
    toggle.click()
    if(!panel.hidden||panel.getClientRects().length||toggle.getAttribute('aria-expanded')!=='false'||el('[data-stop]').disabled)throw Error('B14 hide frames')
