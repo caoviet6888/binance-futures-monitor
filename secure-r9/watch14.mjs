@@ -168,7 +168,7 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
    title28.textContent='Từng vùng và kiểm định V28'
    audit28.append(title28,report28)
    box.append(heading,price,panel28)
-   const plot29=button(box,'Vẽ V32 · '+label(f)+' · '+entry.name(bit===1?1:-1),()=>{
+   const plot29=button(box,'Vẽ V35 · '+label(f)+' · '+entry.name(bit===1?1:-1),()=>{
     if(!(picks[chosen()+f]&bit))return
     select(f);open(f,290+bit)
    })
@@ -338,7 +338,13 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
      const score=d?5*votes+Math.min(20,10*(count-1))+(risk?20:0)+(local===s?15:0)+(r.rank.stage===4?15:r.rank.stage?5:0):0
      const eligible=!!d&&risk&&local===s&&votes>=4&&s*d.trend>=0
      const why=!d?'Chờ nến đóng mới':rr<1.5?'R/R dưới 1,5':!risk?'Vùng chưa đạt bộ lọc giá V29':local==null?'Chờ đủ dữ liệu nhóm':local!==s?'Chưa cùng hướng trong nhóm':!eligible?'Chờ động lượng cùng hướng':votes+'/6 tiêu chí cùng hướng'
-     return {...r,score,eligible,why}
+     const unmet=[!d&&'thiếu nến đóng',rr<1.5&&'R/R dưới 1,5',!r.rank.quality&&'chưa đạt lọc giá V29',
+      s*(price-sl)<=0&&'giá đã tới hoặc vượt SL',s*(t1-price)<=0&&'giá đã tới hoặc vượt TP1',
+      local==null?'thiếu dữ liệu nhóm':local!==s?'nhóm chưa đồng thuận':'',
+      d&&votes<4&&'dưới 4/6 tiêu chí',d&&s*d.trend<0&&'EMA20 ngược hướng'].filter(Boolean)
+     const diagnostic='Xu hướng '+(d?votes+'/6':'—')+' · '+(r.rank.check||'Theo dõi')+
+      (unmet.length?'\nChờ ưu tiên · '+unmet.join(' · '):'')+(r.rank.explanation?'\nChờ Entry · '+r.rank.explanation:'')
+     return {...r,score,eligible,why,diagnostic}
     }).sort(compare)
     const frames=names.filter(tf=>members.some(r=>r.tf===tf)).join('+')
     groups.push({lo,hi,frames,rows,best:rows[0]})
@@ -350,14 +356,16 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
   const top=tie?null:leader
   const strength=side=>{const a=groups.flatMap(g=>g.rows).filter(r=>r.side===side&&data[r.tf]);return side+' '+(a.length?Math.max(...a.map(r=>r.score))+'/100':'—')}
   const prices=r=>'Entry '+n(r.levels[3])+' · SL '+n(r.levels[4])+'\nTP1 '+n(r.levels[5])+' · TP2 '+n(r.levels[6])+' · TP3 '+n(r.levels[7])
-  const head=['V32 · '+coin+' · Mô phỏng', 'M5/M15 '+arrow(short)+' · H1/H4 '+arrow(medium),'D1 '+arrow(day)+' · '+context,strength('LONG')+'   |   '+strength('SHORT')]
+  const head=['V35 · '+coin+' · Mô phỏng', 'M5/M15 '+arrow(short)+' · H1/H4 '+arrow(medium),'D1 '+arrow(day)+' · '+context,strength('LONG')+'   |   '+strength('SHORT')]
   if(top){
    head.push((top.side==='LONG'?'🟢 ':'🔴 ')+'Ưu tiên theo dõi '+top.tf+' '+top.side+' · '+top.score+'/100',
     top.why+' · R/R '+n(top.levels[8]),'Mức giá theo '+top.tf+' · '+prices(top),
     top.rank.stage===4?'V29 đã xác nhận':(top.rank.stage?'Đã khóa · ':'Tham khảo · ')+top.reason.replace(/^THAM KHẢO · /,''))
   }else head.push(tie?'Hai hướng ngang điểm · chờ phân định':groups.length?'Chưa có hướng đạt bộ lọc theo dõi':'Chờ vùng giá LIVE của khung đã chọn')
+  const focus=top||groups[0]?.best
+  if(focus)head.push(focus.tf+' '+focus.side+' · '+focus.diagnostic)
   if(top?.rank.stage!==4)head.push('Xác nhận V29 cần D1/H4 cùng hướng, H1 không ngược, phản ứng tại vùng, phá cấu trúc và dòng tiền xác nhận.')
-  const list=groups.map(({lo,hi,frames,rows,best},i)=>(i+1)+'. '+frames+' '+best.side+' · '+best.score+'/100\n'+(rows.length>1?'Vùng giao ':'Vùng ')+n(lo)+' – '+n(hi)+'\n'+rows.map(r=>r.tf+' · '+prices(r)+'\nR/R '+n(r.levels[8])+' · '+r.why).join('\n')).join('\n\n')
+  const list=groups.map(({lo,hi,frames,rows,best},i)=>(i+1)+'. '+frames+' '+best.side+' · '+best.score+'/100\n'+(rows.length>1?'Vùng giao ':'Vùng ')+n(lo)+' – '+n(hi)+'\n'+rows.map(r=>r.tf+' · '+prices(r)+'\nR/R '+n(r.levels[8])+' · '+r.why+'\n'+r.diagnostic).join('\n')).join('\n\n')
   const audit=names.filter(tf=>['M5','M15','H1','H4','D1'].includes(tf)||plans.some(r=>r.tf===tf)).map(tf=>data[tf]?.desc||tf+' · Chờ dữ liệu').join('\n')
   return {head:head.join('\n'),list:list+'\n\nNến đã đóng\n'+audit+'\n',groups,top,short,medium,day,context}
  }
@@ -366,7 +374,7 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
  panel31.style.cssText='margin:10px 0;background:#0b1c2c;border-color:#397069;white-space:pre-line'
  summary31.style.color='#a2f1dc'
  title31.textContent='Xếp hạng và cách tính điểm'
- help31.textContent='Điểm theo quy tắc, không phải xác suất thắng. Mỗi tiêu chí +5 gồm giá và dốc EMA20, biến động CVD 5 nến, Delta, Delta kèm RVOL ≥ 1, MACD histogram và RSI so với 50. Từ 4/6 xác định hướng khung. Cặp khung cần đồng thuận. Cộng 10 mỗi khung giao thêm có dữ liệu (tối đa 20), 20 cho vùng đạt bộ lọc và R/R ≥ 1,5, 15 nếu thuận nhóm, 5 khi khóa hoặc 15 khi xác nhận. Mỗi nhóm giữ mức giá gốc từng khung. Ưu tiên kịch bản qua lọc, đã xác nhận rồi xét điểm. D1 không chặn xếp hạng ngắn hạn. Điều kiện gửi V29 giữ nguyên.'
+ help31.textContent='Xu hướng đếm 6 tiêu chí của từng khung. Entry đếm 6 điều kiện gồm khóa vùng, nến khung nhỏ mới, đồng thuận xu hướng và mẫu, phá cấu trúc, dòng tiền và giá trong vùng. Khi V29 xác nhận, giữ 6/6 cho kịch bản đó. Điểm theo quy tắc, không phải xác suất thắng. Mỗi tiêu chí +5 gồm giá và dốc EMA20, biến động CVD 5 nến, Delta, Delta kèm RVOL ≥ 1, MACD histogram và RSI so với 50. Từ 4/6 xác định hướng khung. Cặp khung cần đồng thuận. Cộng 10 mỗi khung giao thêm có dữ liệu (tối đa 20), 20 cho vùng đạt bộ lọc và R/R ≥ 1,5, 15 nếu thuận nhóm, 5 khi khóa hoặc 15 khi xác nhận. Mỗi nhóm giữ mức giá gốc từng khung. Ưu tiên kịch bản qua lọc, đã xác nhận rồi xét điểm. D1 không chặn xếp hạng ngắn hạn. Điều kiện gửi V29 giữ nguyên.'
  details31.append(title31,list31,help31);panel31.append(summary31,details31)
  $('swing29').before(panel31)
  function audit33(storage,notify){
@@ -469,6 +477,7 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
   }
   return {update,observe,stop,persist,summarize,get history(){return history},get warning(){return warning}}
  }
+ const checks35=new Map()
  const host33=()=>document.getElementById('vietBot14')
  const journal33=audit33({getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},x=>host33()?.send33?.(x))
  const box33=document.createElement('details'),title33=document.createElement('summary'),stats33=document.createElement('div')
@@ -570,17 +579,19 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
     channels.push({coin,price,wave:plan?.start,expires:plan?.end,broken:!!plan?.cancel,rank:plot?.rank,tf:label(f),side,key,current,reason,code,levels,invalid:swing.invalidated.has(key)})
    }
    document.getElementById('vietBot14')?.frames29?.(channels)
+   checks35.clear()
    const ranks=new Map()
    for(const symbol of coins){
     const rank=rank32(symbol,channels,result,now)
     ranks.set(symbol,rank)
+    for(const group of rank.groups)for(const r of group.rows)checks35.set(r.key,r.diagnostic)
     journal33.update(symbol,rank,channels,quote26(symbol,now),now,host33()?.enabled33?.())
    }
    const ranked=ranks.get(c)
    if(summary31.textContent!==ranked.head)summary31.textContent=ranked.head
    if(list31.textContent!==ranked.list)list31.textContent=ranked.list
   }else{
-   summary31.textContent='V32 · '+c+' · Bật quét để xếp hạng'
+   summary31.textContent='V35 · '+c+' · Bật quét để xếp hạng'
    list31.textContent=''
   }
   paint33()
@@ -680,7 +691,12 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
     const p28=view.get(key)?.plans28?.find(p=>p.s===s)
     t.price.textContent=priceText
     t.panel28.textContent=(swing.details.get(key+':'+(s>0?'LONG':'SHORT'))||'')+'\n'+(p28?'V28 · '+join28.describe(p28)+(p28.best?'\n'+scenario.distance(p28.price,p28.best):''):!on?'':plan27?.cancel?'HỦY · phá gốc sóng':'Đợi nến và giá đồng bộ')
-    t.plot29.disabled=!swing.plots.has(key+':'+(s>0?'LONG':'SHORT'))
+    const channel=key+':'+(s>0?'LONG':'SHORT')
+    const sent=host33()?.preview35?.(channel,now)
+    const check=checks35.get(channel)
+    if(on&&check)t.panel28.textContent+='\nV35 · LIVE · '+check
+    if(on&&sent)t.panel28.textContent+='\nTelegram V34 · Entry '+entry.fmt(sent[3])+' · SL '+entry.fmt(sent[4])+' · TP1 '+entry.fmt(sent[5])+' · TP2 '+entry.fmt(sent[6])+' · TP3 '+(sent[7]==null?'—':entry.fmt(sent[7]))
+    t.plot29.disabled=!sent&&!swing.plots.has(channel)
     t.plot28.disabled=!p28?.best
     if(t.audit28.open){
      const inputs=frames.filter(g=>picks[c+g]&bit).map(g=>{
@@ -792,6 +808,20 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
      out.hit?'Đánh giá mới · '+dir(signal.s)+' · '+signal.reason:''].filter(Boolean).join('\n')
   })
  }
+ function chart35(live,sent,s,f,peers){
+  if(!live&&!sent)return null
+  let plan=live?.rank?.check?{...live,legend:live.legend+'\nV35 · '+live.rank.check}:live
+  if(sent){
+   const [,lo,hi,e,sl,t1,t2,t3,rr]=sent
+   const best={e,w:(hi-lo)/2,sl,t1,t2,s,f}
+   const fmt=x=>x==null?'—':String(+x.toFixed(2))
+   plan={s,best,zones:[best],t3,legend:'V35 · '+label(f)+(s===1?' LONG':' SHORT')+' · Telegram V34 · Theo dõi · Mô phỏng\nEntry '+fmt(e)+' · SL '+fmt(sl)+' · R/R '+fmt(rr)+'\nTP1 '+fmt(t1)+' · TP2 '+fmt(t2)+' · TP3 '+fmt(t3)}
+  }
+  const z={...plan.best,f,s,passed:false}
+  const groups=join28.merge([z,...peers]).filter(a=>a.members.includes(z))
+  const lines=groups.map(a=>'🟨 Giao trước lọc R/R '+[...new Set(a.members.map(b=>label(b.f)))].join('+')+' · '+entry.fmt(a.lo)+' – '+entry.fmt(a.hi))
+  return {...plan,groups,legend:[plan.legend,...lines].join('\n')}
+ }
  function priceLabels30(g,plan,y,top,bottom,right){
   if(!plan?.best||right<130||bottom-top<28)return
   const z=plan.best,color=plan.s>0?'#60efd0':'#ff91ae'
@@ -818,7 +848,9 @@ export function watch14({swing,join28,flow27,scenario,ticks,entry,turn,seq,waves
   const v29=mode===291||mode===292,v28=mode===281||mode===282,v27=mode===271||mode===272,bit27=v29?mode-290:v28?mode-280:v27?mode-270:mode-240
   const current=v29||v28||v27||mode===241||mode===242
   const visible=current&&key===overlay&&item&&running()&&Date.now()-item.x.event<=6000&&Date.now()<=item.d.k.T&&(picks[key]&bit27)
-  const plan=visible&&v29?swing.plots.get(key+':'+(bit27===1?'LONG':'SHORT')):visible?(v28?item.plans28:v27?item.plans27:item.plans24)?.find(q=>q.s===(bit27===1?1:-1)):null
+  const channel=key+':'+(bit27===1?'LONG':'SHORT')
+  const plan=visible&&v29?chart35(swing.plots.get(channel),host33()?.preview35?.(channel,Date.now()),bit27===1?1:-1,p.tf.value,
+   frames.filter(f=>f!==p.tf.value&&(picks[p.active43.slice(0,-4)+f]&bit27)).flatMap(f=>view.get(p.active43.slice(0,-4)+f)?.plans28?.find(q=>q.s===(bit27===1?1:-1))?.zones||[])):visible?(v28?item.plans28:v27?item.plans27:item.plans24)?.find(q=>q.s===(bit27===1?1:-1)):null
   if(plan&&!p.legend25?.isConnected){
    const bar=document.createElement('div')
    bar.style.cssText='flex:none;white-space:pre-line;font:600 11px/1.35 system-ui;padding:2px 6px;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box'

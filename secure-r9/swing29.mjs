@@ -121,7 +121,22 @@ export function swing29(){
     }
     if(a)state=a.state+(!a.done&&a.stage<4?' · '+(block||(!current?.confirm?'Chờ phá cấu trúc':!flow?'Chờ M15/M5 và Δ M3/M1':'Chờ về vùng')):'')
     const text=prefix+' · '+state+(a?'\n'+levels:'\nVùng '+fmt(z.e-z.w)+' – '+fmt(z.e+z.w)+' · R/R '+ratio(z))
-    if(!a?.done)plots.set(key,{s,rank:{ready,main:d===h?d:0,hour:ready?trend(h1):0,stage:a?.stage||0,quality:good(z)},zones:[z],best:z,groups:[],t3:a?a.t3:barrier([h4,day],s,z.t2),legend:'V29 · '+prefix+' · Mô phỏng · '+state+'\n'+levels})
+    const confirmed=a?.stage>=4
+    const recent=!!(w?.fresh&&current?.confirm&&get(w.sub).length&&now-current.confirm<=get(w.sub).at(-1).T-get(w.sub).at(-1).t+1)
+    const missing=confirmed?[]:[
+     !a&&'chưa khóa vùng',!w?.fresh&&'thiếu nến khung nhỏ',block,
+     !recent&&'chưa xác nhận phá cấu trúc gần đây',!flow&&'chưa đủ nến M15/M5 và dòng tiền M3/M1',
+     Math.abs(distance)>z.w&&'giá ngoài vùng'
+    ].filter(Boolean)
+    const status=confirmed?'Đã xác nhận':a?'Chờ xác nhận':'Theo dõi'
+    const check=status+' · Entry '+(6-missing.length)+'/6'
+    const lockReasons=!a?[
+     !near.length&&'chờ hồi',!good(z)&&'chưa đạt bộ lọc giá V29',!w?.confirmed&&'sóng chưa xác nhận',
+     w&&s*(w.tip-w.origin)<2*w.atr&&'biên sóng dưới 2 ATR',
+     !(z.n>=10&&z.hits>=3&&z.bounces>0)&&'chưa đủ 10 mẫu, 3 lần chạm và 1 lần bật'
+    ].filter(Boolean):[]
+    const explanation=[...missing,...lockReasons].join(' · ')
+    if(!a?.done)plots.set(key,{s,rank:{check,explanation,ready,main:d===h?d:0,hour:ready?trend(h1):0,stage:a?.stage||0,quality:good(z)},zones:[z],best:z,groups:[],t3:a?a.t3:barrier([h4,day],s,z.t2),legend:'V29 · '+prefix+' · Mô phỏng · '+state+'\n'+levels})
     details.set(key,'V29 · '+state+'\n'+levels+'\n'+evidence)
     rows.push({score:(a&&!a.done?1000*a.stage:0)+rank(z),text})
    }

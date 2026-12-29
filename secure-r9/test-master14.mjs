@@ -762,9 +762,14 @@ for(const s of [1,-1]){
  sw.reset();tick(1);live(1);time+=500;live(-3);assert.equal(alarms.length,0)
  sw.reset();events.length=0
  v.x.conflict=true;tick(1.7);assert.equal(events.length,0)
+ const check35=()=>[...sw.plots.values()][0].rank.check
+ assert.match(check35(),/^Theo dõi/)
  v.x.conflict=false;tick(1.7);tick(1);tick(0);tick(0)
+ assert.match(check35(),/^Chờ xác nhận/)
  assert.deepEqual(events.map(e=>e.id.at(-1)),['1','2','3'])
- z.confirm=now-1;tick(.2);tick(0);tick(2);tick(2);tick(5)
+ z.confirm=now-1;tick(.2)
+ assert.equal(check35(),'Đã xác nhận · Entry 6/6')
+ tick(0);tick(2);tick(2);tick(5)
  assert.deepEqual(events.map(e=>e.id.at(-1)),['1','2','3','4','5','6'])
  assert.ok(events.every(e=>e.text.includes('Entry 100')&&e.text.includes(s>0?'LONG':'SHORT')))
  sw.reset();events.length=0;tick(.1);tick(2);assert.match(events.at(-1).text,/HỦY/)

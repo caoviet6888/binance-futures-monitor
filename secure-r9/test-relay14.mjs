@@ -1,5 +1,6 @@
 import {readFileSync} from "node:fs"
 import assert from 'node:assert/strict'
+import {confluence28} from './confluence28.mjs'
 import worker,{SignalGuardR121} from './worker.mjs'
 const calls=[],guards=new Map(),origin='https://dev.example',key='a'.repeat(64)
 const env={APP_PASSWORD:'local-test-only',APP_SESSION_KEY:'b'.repeat(64),AUTH_LIMIT:{limit:async()=>({success:true})},ASSETS:{},SIGNAL_GUARD:{idFromName:x=>x,get(name){
@@ -237,10 +238,26 @@ try{
  }
  await btc34(48125.37,true);await btc34(47930.93);await btc34(48125.37)
  tab=tab34();await btc34(47930.93);now34+=16000;await btc34(47930.93)
+ assert.equal(tab('root').preview35('BTC1h:LONG',now34)[3],48125.37)
+ assert.equal(tab('root').preview35('BTC1h:LONG',1800021600000),null)
+ assert.equal(tab('root').preview35('BTC1h:SHORT',now34),null)
  assert.equal(messages34.length,1)
  assert.equal(messages34[0][0][5][3],48125.37)
  console.log('PASS BTC H1 A/B/A lock across tab reload')
  const watchSource=readFileSync(new URL('./watch14.mjs',import.meta.url),'utf8')
+ const join35=confluence28({})
+ const chart35=new Function('join28','label','entry',watchSource.slice(watchSource.indexOf(' function chart35'),watchSource.indexOf(' function priceLabels30'))+';return chart35')(join35,f=>f.at(-1).toUpperCase()+f.slice(0,-1),{fmt:v=>String(+v.toFixed(2))})
+ const sent35=[48940.7,48487.42,48597.41,48542.41,48359.1,48960,49438,49580,3.47]
+ const live35={s:1,best:{e:48125.37,w:40},legend:'LIVE'}
+ const peers35=[{f:'15m',s:1,e:48612.24,w:28.94},{f:'4h',s:1,e:48580.035,w:93.575},{f:'5m',s:-1,e:48590,w:1}]
+ const draw35=chart35(live35,sent35,1,'1h',peers35)
+ assert.equal(draw35.groups.length,1)
+ assert.ok(draw35.legend.includes('48583.3 – 48597.41')&&draw35.legend.includes('Telegram V34'))
+ assert.equal(draw35.groups[0].count,3)
+ assert.deepEqual([draw35.best.e,draw35.best.sl,draw35.best.t1,draw35.best.t2,draw35.t3],sent35.slice(3,8))
+ assert.equal(chart35(live35,null,1,'1h',peers35).best.e,48125.37)
+ assert.equal(chart35(null,null,1,'1h',peers35),null)
+ console.log('PASS V35 BTC triple overlap, side isolation, Telegram chart levels, expiry and LIVE fallback')
  const rank32=new Function(watchSource.slice(watchSource.indexOf(' function rank32'),watchSource.indexOf(' const panel31='))+';return rank32')()
  const now32=1800000000000,samples=new Map()
  function bars32(f,s){
@@ -268,6 +285,8 @@ try{
  assert.deepEqual(a32.groups.map(g=>g.frames),['M5+M15','H1','H4'])
  assert.deepEqual([a32.groups[0].lo,a32.groups[0].hi],[102,103])
  assert.equal(a32.top.score,75)
+ assert.match(a32.top.diagnostic,/Xu hướng 6.6/)
+ assert.match(run32([plan32('M5',100,1,.64)]).head,/R.R dưới 1,5/)
  assert.equal(run32(inputs.slice().reverse()).head,a32.head)
  assert.equal(JSON.stringify(inputs),snapshot)
  assert.ok(!run32([plan32('M5',100,1,.64)]).top)

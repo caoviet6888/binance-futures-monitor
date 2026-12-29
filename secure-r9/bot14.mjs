@@ -362,6 +362,11 @@ export function mount14(make,relay,makeTape){
  const cache34='viet14.preview34'
  try{rr34.checked=sessionStorage.getItem('viet14.rr34')==='1'}catch{}
  rr34.addEventListener('change',()=>{try{sessionStorage.setItem('viet14.rr34',rr34.checked?'1':'0')}catch{}})
+ root.preview35=(key,now)=>{
+  const p=previews30.get(key)
+  if(!active29()||!p||p.closed||p.reason||!(now<p.expires))return null
+  return p.levels.slice()
+ }
  function save34(){
   try{sessionStorage.setItem(cache34,JSON.stringify([...previews30]))}catch{}
  }
