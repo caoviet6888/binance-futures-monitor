@@ -42,3 +42,21 @@
  html body #radarStandalone20 .vietReleaseBadgeR1561{font-size:11px!important}
  html.vrPasswordModalR6 body :is(#pcDesk,#pcDivider,#r148IndependentChart){visibility:hidden!important;pointer-events:none!important}
 }
+@media(min-width:1100px){
+ html.pcChart body main#radarStandalone20{padding-inline:4px!important}
+ html.pcChart body #radarStandalone20 #vr1,html.pcChart body #radarStandalone20 #vr249controls{padding:3px!important}
+ html body #radarStandalone20 #vr249controls .vr249grid{gap:6px!important}
+ html body #radarStandalone20 #vr249controls .vr267botCell{display:grid!important;grid-template-columns:minmax(0,1fr) 118px!important;gap:4px!important;padding:6px!important;align-items:center!important}
+ html body #radarStandalone20 #vr249controls .vr267botCell>*{grid-row:auto!important;grid-column:1/-1!important;box-sizing:border-box;min-width:0!important;max-width:100%!important;margin:0!important}
+ html body #radarStandalone20 #vr249controls .vr267botCell>:is(.vr249bot,strong):first-child,html body #radarStandalone20 #vr249controls .vr267botCell>.vr249bot{grid-area:1/1/2/2!important}
+ html body #radarStandalone20 #vr249controls .vr267botCell>.vr274run{grid-area:1/2/2/3!important;min-height:36px!important}
+ html body #radarStandalone20 #vr249controls .vr267botCell .vr1321config>summary{min-height:0!important;padding:5px!important;box-sizing:border-box}
+ html body #radarStandalone20 #vr249controls .vr267botCell .vr1321config>summary:before{content:"Cấu hình · ";color:#77dfc6}
+ html body #radarStandalone20 #vr249controls .vr267botCell .vietReleaseBadgeR1561{display:none!important}
+ html body #radarStandalone20 #vr249controls .vr267botCell button:not(.vr274run){min-height:29px!important;padding:4px!important}
+ html body #radarStandalone20 #vr249controls .vr267botCell .pcPick{background:#174337!important;color:#96f6da!important;border:1px solid #418c7b!important}
+ html body #radarStandalone20 #vr249controls .pcPick[hidden]{display:none!important}
+ html body #radarStandalone20 #vr249controls .vr267botCell .vr276status{font-size:12px!important}
+ html body #radarStandalone20 #vr249controls :is(#vietBot14,#vietBot13,#bot07LaunchDock){min-width:0!important;padding:7px!important;overflow-x:auto}
+ html body #radarStandalone20 #vr249controls .vr249grid>*{min-width:0!important;max-width:100%!important;box-sizing:border-box;overflow-wrap:anywhere}
+}

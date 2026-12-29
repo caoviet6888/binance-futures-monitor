@@ -5,7 +5,7 @@
  const save=(k,v)=>{try{localStorage.setItem('vr.pc1.'+k,v)}catch{}}
  const bar=document.createElement('header')
  bar.id='pcDesk'
- bar.innerHTML=`<div class="pcLine"><strong><svg width="27" height="27" viewBox="0 0 28 28" aria-hidden="true"><path d="M5 4v20m9-18v15m9-20v17" stroke="currentColor" stroke-width="2"/><path d="M5 10v10m9-11v7m9-11v6" stroke="currentColor" stroke-width="6"/></svg>VIET ROBOT <small>PC V1</small></strong>
+ bar.innerHTML=`<div class="pcLine"><strong><svg width="27" height="27" viewBox="0 0 28 28" aria-hidden="true"><path d="M5 4v20m9-18v15m9-20v17" stroke="currentColor" stroke-width="2"/><path d="M5 10v10m9-11v7m9-11v6" stroke="currentColor" stroke-width="6"/></svg>VIET ROBOT <small>PC V1.1</small></strong>
  <form><input aria-label="Mã hợp đồng PC" maxlength="26" autocomplete="off" spellcheck="false" required><select aria-label="Khung biểu đồ PC"></select><button class="pcAccent">Mở biểu đồ</button></form>
  <div class="pcQuick"></div><span class="pcSpace"></span>
  <button data-expand>Phóng to</button><button data-grid>Chỉ xem bot</button><button data-lockpc>Khóa</button></div>
@@ -37,6 +37,7 @@
   const el=id==='top'?null:document.querySelector(targets[id])
   if(id!=='top'&&!el)return message('Chưa tải mục '+id)
   expand(false)
+  if(el?.closest('[data-fold1321="1"]'))by('vr1321fold')?.click()
   for(const b of nav.querySelectorAll('button'))b.setAttribute('aria-current',String(b.dataset.go===id))
   if(!el){window.scrollTo(0,0);return}
   if(el.matches('details'))el.open=true
@@ -86,20 +87,20 @@
   $('[data-grid]').textContent=shown?'Chỉ xem bot':'Chia đôi'
  }
  new MutationObserver(sync).observe(document.body,{childList:true})
- let width=Number(read('width'))||0
+ let width=Number(read('widthV11'))||0
  function size(w,commit=false){
-  const min=446,max=Math.max(min,Math.min(innerWidth*.59,innerWidth-580))
-  width=Math.round(Math.min(max,Math.max(min,w||innerWidth*.402)))
+  const min=370,max=Math.max(min,Math.min(innerWidth*.59,innerWidth-580))
+  width=Math.round(Math.min(max,Math.max(min,w||Math.min(480,innerWidth*.27))))
   doc.style.setProperty('--pc-left',width+'px')
   for(const [k,n] of Object.entries({min,max:Math.floor(max),now:width}))rail.setAttribute('aria-value'+k,n)
-  if(commit)save('width',width)
+  if(commit)save('widthV11',width)
  }
  rail.onpointerdown=e=>rail.setPointerCapture(e.pointerId)
  rail.onpointermove=e=>{if(rail.hasPointerCapture(e.pointerId))size(e.clientX)}
  rail.onpointerup=e=>{size(e.clientX,true);rail.releasePointerCapture(e.pointerId)}
  rail.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();size(width+(e.key==='ArrowLeft'?-24:24),true)}}
  rail.ondblclick=()=>size(0,true)
- addEventListener('resize',()=>size(Number(read('width'))||0))
+ addEventListener('resize',()=>size(Number(read('widthV11'))||0))
  function init(){
   size(width)
   const v=window.r148IndependentViewer
@@ -114,4 +115,74 @@
  }
  wide.addEventListener('change',init)
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init()
+})()
+;(()=>{
+ const wide=matchMedia('(min-width:1100px)')
+ const find=(root,sel)=>root.querySelector(sel)
+ function setup(cell){
+  const run=find(cell,'.vr274run')
+  if(!run||find(cell,'.pcPick'))return
+  const main=cell.dataset.botR46==='01'
+  const quick=document.createElement('button')
+  quick.type='button';quick.className='pcPick';quick.hidden=true
+  run.after(quick)
+  function sides(){
+   return ['long','short'].map((side,i)=>{
+    const toggle=find(cell,main?'[data-toggle="'+side+'"]':'.vr267direction[data-side="'+(i?-1:1)+'"]')
+    const grid=find(cell,(main?'[data-main-r3-directions] details':'.r46side')+'[data-side="'+side+'"]')
+    const buttons=grid?[...grid.querySelectorAll('button[aria-pressed]:not([data-toggle])')]:[]
+    return {side,grid,btn:buttons.find(b=>b.dataset.tf==='15m'||b.textContent.trim()==='M15'),picked:buttons.some(b=>b.getAttribute('aria-pressed')==='true'),enabled:toggle?.getAttribute('aria-pressed')==='true'}
+   }).filter(x=>x.enabled)
+  }
+  function refresh(){
+   const rows=sides()
+   const visible=wide.matches&&run.dataset.running==='false'&&run.dataset.ready==='false'&&rows.length&&rows.every(x=>x.btn&&!x.picked)
+   quick.hidden=!visible
+   const label='Chọn M15 cho '+rows.map(x=>x.side.toUpperCase()).join(' + ')
+   if(quick.textContent!==label)quick.textContent=label
+  }
+  quick.onclick=()=>{
+   const rows=sides()
+   if(run.dataset.running==='true'||rows.some(x=>x.picked||!x.btn))return
+   for(const row of rows)row.btn.click()
+   refresh()
+   run.focus({preventScroll:true})
+  }
+  run.addEventListener('click',()=>{
+   if(!wide.matches||run.dataset.running==='true'||run.dataset.ready==='true')return
+   const config=find(cell,'.vr1321config')
+   if(!config)return
+   if(cell.closest('[data-fold1321="1"]'))document.getElementById('vr1321fold')?.click()
+   config.open=true
+   const missing=find(cell,'.vr276status')?.textContent||''
+   for(const el of cell.querySelectorAll('.vr273frames'))el.open=el.matches('.vr274groupPicker')?missing.includes('nhóm mã'):true
+   const rows=sides()
+   for(const row of rows)if(row.grid&&!row.picked)row.grid.open=true
+   if(!rows.length&&main)for(const box of cell.querySelectorAll('[data-main-r3-directions] details'))box.open=true
+   cell.scrollIntoView({block:'start'})
+  })
+  const changes=new MutationObserver(records=>{
+   if(records.some(r=>r.oldValue!==r.target.getAttribute(r.attributeName)))refresh()
+  })
+  changes.observe(cell,{subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['data-ready','data-running','aria-pressed']})
+  wide.addEventListener('change',refresh)
+  refresh()
+ }
+ document.addEventListener('click',e=>{
+  if(wide.matches&&e.target.closest?.('#bot07StartDock')&&window.b07CanStart1322?.()===false){
+   const dock=document.getElementById('bot07LaunchDock')
+   const first=dock?.querySelector('.b1320pick details')
+   if(first){first.open=true;dock.scrollIntoView({block:'start'})}
+  }
+ },true)
+ function init(){
+  const root=document.getElementById('vr249controls')
+  if(!root||root.inert||!find(root,'[data-main-r3-directions]'))return false
+  root.querySelectorAll('.vr267botCell[data-bot-r46]').forEach(setup)
+  return true
+ }
+ if(!init()){
+  const observer=new MutationObserver(()=>{if(init())observer.disconnect()})
+  observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['inert']})
+ }
 })()

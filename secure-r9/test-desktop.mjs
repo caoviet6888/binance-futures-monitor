@@ -30,8 +30,26 @@ try{
   assert.ok(m.header[2]>1000&&m.main[0]<12&&m.main[2]+m.main[0]<=m.chart[0]&&m.canvas[2]>375&&m.canvas[3]>210)
   assert.ok(m.bots.every(b=>b[0]+b[2]<=m.chart[0]))
  }
+ await page.waitForSelector('.pcPick:visible')
+ assert.ok((await measure()).chart[2]>1380)
+ const runs=await page.evaluate(()=>[...document.querySelectorAll('.vr267botCell .vr274run')].map(run=>{
+   const cell=run.closest('.vr267botCell'),pick=cell.querySelector('.pcPick')
+   const layout=cell.querySelector('.vr1321config').getBoundingClientRect().top>=run.getBoundingClientRect().bottom-1
+   if(!pick.hidden)pick.click()
+   const ready=run.dataset.ready
+   run.click()
+   const on=run.dataset.running
+   if(on==='true')run.click()
+   return [layout,ready,on,run.dataset.running]
+ }))
+ console.log('PC start/stop',runs)
+ assert.deepEqual(runs,Array(6).fill([true,'true','true','false']))
  await page.click('#pcDesk [data-go="14"]')
  await page.waitForTimeout(300)
+ await page.click('#vietBot14 [data-run14]')
+ await page.waitForFunction(()=>document.querySelector('[data-run14]').textContent==='Dừng')
+ await page.click('#vietBot14 [data-run14]')
+ console.log('PASS PC 01–06 and 14 start and stop')
  console.log('PC 14',await page.locator('#vietBot14').boundingBox())
  await page.click('#pcDesk [data-expand]')
  await page.waitForTimeout(200)
@@ -46,3 +64,4 @@ try{
  assert.equal(await page.locator('#pcDesk').isVisible(),false)
  console.log('PASS PC lock, quick switch, bot navigation',errors.slice(0,3))
 }finally{await browser.close();server.close()}
+
