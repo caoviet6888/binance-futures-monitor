@@ -99,7 +99,7 @@
  rail.onpointerup=e=>{size(e.clientX,true);rail.releasePointerCapture(e.pointerId)}
  rail.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();size(width+(e.key==='ArrowLeft'?-24:24),true)}}
  rail.ondblclick=()=>size(0,true)
- addEventListener('resize',()=>size(width))
+ addEventListener('resize',()=>size(Number(read('width'))||0))
  function init(){
   size(width)
   const v=window.r148IndependentViewer

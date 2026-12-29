@@ -58,3 +58,31 @@ jobs:
           timeout 120s node .github/test-r1481-chart-browser.mjs
           timeout 100s node .github/test-r1484-bot10-browser.mjs
           timeout 100s node .github/test-bot07-entry-sos-browser.mjs
+      - name: Publish isolated PC Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || ! "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ ]]; then
+            echo "::error::Existing Cloudflare deployment credentials unavailable."
+            exit 1
+          fi
+          node -e 'const c=JSON.parse(require("fs").readFileSync("secure-r9/wrangler-pc.jsonc","utf8"));if(c.name!=="viet-robot-r157-pc"||c.services[0].service!=="viet-robot-r157-dev"||c.main!=="pc-worker.mjs"||!c.assets.run_worker_first)throw Error("Wrong PC target")'
+          npx --yes wrangler@4.162.0 deploy --config secure-r9/wrangler-pc.jsonc --keep-vars
+      - name: Verify protected PC host
+        run: |
+          set -euo pipefail
+          url='https://viet-robot-r157-pc.trump6888.workers.dev'
+          for path in / /index.html /session/status; do
+            code=$(curl --retry 4 --retry-delay 3 --retry-all-errors --max-time 20 -sS -o /tmp/pc-response -w '%{http_code}' "$url$path")
+            if [[ "$path" == '/session/status' ]]; then
+              test "$code" = 401
+            else
+              test "$code" = 200
+              grep -q 'Nhập mật khẩu' /tmp/pc-response
+              if grep -q 'id="pcDesk"' /tmp/pc-response; then exit 1; fi
+            fi
+          done
+          echo "PASS PC login and session checks $url"
