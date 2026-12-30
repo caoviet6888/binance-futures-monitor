@@ -1,4 +1,4 @@
-import {sample01,stc01} from './main-ema01.mjs';
+import {divergence01,sample01,stc01} from './main-ema01.mjs';
 import {signalIdentity} from './worker.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -15,15 +15,46 @@ for(const sign of [1,-1]){
  };
  assert.equal(read(2).arm,sign);
  assert.equal(read(2).hit,0);
- const before=read(6),first=read(7);
- assert.equal(before.arm,sign);assert.equal(before.color,sign);
- assert.equal(first.hit,sign);assert.equal(first.color,sign);
- assert.ok((first.dif-first.dea)*sign>0&&(first.rsi-50)*sign>0);
- const closes=sequence(sign,7);
+ const closes=sequence(sign,2);
+ closes[closes.length-1]=100+sign*(93.4-100);
+ const r=bars(closes),last=r.at(-1);
+ const noWick=sample01(r,span,now);
+ assert.equal(noWick.hit,0);
+ assert.equal(noWick.arm,sign);
+ last[sign===1?2:3]=noWick.c;
+ const first=sample01(r,span,now,noWick);
+ assert.equal(first.hit,sign);
+ assert.ok(sign*(first.rsi-50)<0&&first.rsiOK&&!first.divergence);
+ assert.ok(sign*(first.a-first.c)<0);
  for(const n of [20,50])assert.ok(Math.abs(first[n===20?'b':'c']-closes.slice(-n).reduce((x,y)=>x+y)/n)<1e-9);
- assert.equal(read(7,.99).hit,0);assert.equal(read(7,0).hit,0);
- assert.equal(read(7,2,first).hit,0);
- assert.equal(read(8).hit,0);
+ last[5]=.65;
+ const low=sample01(r,span,now);
+ assert.equal(low.hit,0);assert.equal(low.touch,sign);
+ last[5]=1.2;
+ assert.equal(sample01(r,span,now+500,low).hit,sign);
+ assert.equal(sample01(r,span,now+500,low).color,sign);
+ const next=r.concat([[t+span,last[4],last[4],last[4],last[4],2,t+2*span-1]]);
+ assert.equal(sample01(next,span,now+span,low).hit,0);
+ const prices=bars(Array(90).fill(100)),rsis=prices.map(()=>50);
+ const col=sign===1?3:2;
+ prices[76][col]=100-sign;prices[86][col]=100-sign*2;
+ rsis[76]=50-sign*20;rsis[86]=50-sign*10;
+ assert.equal(divergence01(prices,rsis,sign),true);
+ rsis[86]=rsis[76];assert.equal(divergence01(prices,rsis,sign),false);
+ prices[86][col]=100;prices[87][col]=100-sign*2;
+ assert.equal(divergence01(prices,rsis,sign),false);
+ // A confirmed divergence is sufficient even when the last RSI step opposes the setup.
+ let k=32,p=100;
+ const fixture=Array.from({length:120},(_,i)=>{
+  const o=t+(i-119)*span;k=k*16807%2147483647;p+=sign*(k/2147483647-.5);
+  return [o,p,p+.1,p-.1,p,1,o+span-1]
+ });
+ fixture.at(-1)[2]+=5;fixture.at(-1)[3]-=5;
+ const diverging=sample01(fixture,span,now);
+ assert.ok(sign*(p-fixture.at(-2)[4])<0&&diverging.divergence);
+ assert.equal(diverging.hit,sign);
+ for(const row of fixture.slice(0,-1))row[col]=100-sign*30;
+ assert.equal(sample01(fixture,span,now).hit,0);
  const reverse=sample01(bars(sequence(sign,6).concat(100-sign*30)),span,now);
  assert.notEqual(reverse.arm,sign);assert.notEqual(reverse.hit,sign);
  assert.equal(read(7,NaN),null);
@@ -45,7 +76,7 @@ const calls=[];let socket,tick;
 const env={Date:class extends Date{static now(){return now}},BOT07_FRAMES13:['15m'],localStorage:{getItem:()=>null,setItem(){}},
  document:{getElementById:element,createElement:element},setTimeout,clearTimeout,setInterval:f=>{tick=f},clearInterval(){},AbortController,
  WebSocket:class{constructor(){socket=this;this.readyState=1}send(){}close(){}},
- fetch:async()=>({ok:true,json:async()=>bars(sequence(sign,6).concat(100+sign*.5))}),
+ fetch:async()=>({ok:true,json:async()=>bars(sequence(sign,3))}),
  bot07Relay18:{enabled:()=>true,send:async(id,text)=>{assert.equal(signalIdentity({id,text})?.key,id);calls.push(text);return 'SENT'}}};
 env.window=env;vm.runInNewContext(source,env);
 const bot=env.main07R1;
@@ -61,7 +92,7 @@ assert.ok(calls[0].includes(sign===1?'LONG':'SHORT'));
 assert.match(calls[0],/BTCUSDT · M15\nEMA9 × SMA20 .* SMA50 · MACD RSI VOL STC/);
 bot.stop();move(105);assert.equal(calls.length,1);
 }
-console.log('PASS BOT01 V2 mirrored multi-bar touch, reversal, volume, MACD RSI STC, V190, WS and Telegram dedup');
+console.log('PASS BOT01 V3 price wick, RSI slope without 50, pivot divergence, late volume, reversal, volume, MACD RSI STC, V190, WS and Telegram dedup');
 
 // Verify the actual group resolver emitted in the page with independent inputs.
 const selection=['btceth','micro','sector:AI','list','custom272:1'];
